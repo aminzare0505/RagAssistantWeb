@@ -1,7 +1,10 @@
 import { History, MessageSquare } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 
+import type { Conversation, MessageEnum } from '@/api/types/chat';
 import { EmptyState } from '@/components/shared/empty-state';
+import { ErrorState } from '@/components/shared/error-state';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -12,195 +15,172 @@ import { ChatEmptyState } from '../components/chat-empty-state';
 import { ChatMessageList } from '../components/chat-message-list';
 import { ConversationHistory } from '../components/conversation-history';
 import {
+  mapConversation,
+  mapDetails,
+  toWireHistory,
   useConversation,
   useConversations,
-  mapDetails,
-  mapConversation,
   useSendMessage,
 } from '../hooks/use-chat';
-import type { ChatConversation } from '../types';
-import type { MessageEnum } from '@/api/types/chat';
+import type { ChatConversation, ChatMessage } from '../types';
 
 const DEFAULT_PAGE = 1;
-const DEFAULT_PAGE_SIZE = 20;
+const CONVERSATION_PAGE_SIZE = 20;
+const DETAIL_PAGE_SIZE = 50;
+const TITLE_MAX_LENGTH = 48;
+
+/** Only a user turn is ever appended client-side; the rest comes from the server. */
+const USER_ROLE: MessageEnum = 1;
+
+function titleFromContent(content: string): string {
+  const [firstLine = ''] = content.split('\n');
+  const trimmed = firstLine.trim();
+  return trimmed.length > TITLE_MAX_LENGTH
+    ? `${trimmed.slice(0, TITLE_MAX_LENGTH - 1)}…`
+    : trimmed;
+}
 
 export function ChatPage() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const { conversationId: conversationIdParam } = useParams();
+
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
-  const [streamingMessage, setStreamingMessage] = useState<{
-    id: string;
-    role: 'assistant';
-    content: string;
-    createdAt: string;
-    sources: {
-      id: string;
-      documentName: string | null;
-      page: number | null;
-      score: number | null;
-      snippet: string | null;
-    }[];
-  } | null>(null);
+  const [pendingMessages, setPendingMessages] = useState<ChatMessage[]>([]);
 
-  const conversationsQuery = useConversations(DEFAULT_PAGE, DEFAULT_PAGE_SIZE);
-  const conversationId = activeConversationId;
-  const detailsQuery = useConversation(conversationId ?? 0, DEFAULT_PAGE, 50);
-  const sendMessage = useSendMessage();
-
-  const isLoading = conversationsQuery.isLoading || detailsQuery.isLoading;
-  const conversations = conversationsQuery.data ?? null;
-  const activeConversation =
-    conversationId !== null && detailsQuery.data
-      ? mapDetails(detailsQuery.data)
+  const parsedConversationId = conversationIdParam
+    ? Number.parseInt(conversationIdParam, 10)
+    : null;
+  const activeId =
+    parsedConversationId !== null && Number.isFinite(parsedConversationId) && parsedConversationId > 0
+      ? parsedConversationId
       : null;
 
-  const allConversations: ChatConversation[] = conversations?.items
-    ? conversations.items.map((item) => mapConversation(item))
-    : [];
+  const conversationsQuery = useConversations(DEFAULT_PAGE, CONVERSATION_PAGE_SIZE);
+  const detailsQuery = useConversation(activeId ?? 0, DEFAULT_PAGE, DETAIL_PAGE_SIZE);
+  const sendMessage = useSendMessage();
 
-  const activeId = activeConversation?.id ?? null;
+  const allConversations: ChatConversation[] =
+    conversationsQuery.data?.items?.map((item) => mapConversation(item)) ?? [];
 
-  const selectConversation = useCallback((id: string) => {
-    const numericId = Number.parseInt(id, 10);
-    if (Number.isNaN(numericId)) {
-      return;
-    }
-    setActiveConversationId(numericId);
-    setStreamingMessage(null);
-    setHistoryOpen(false);
-  }, []);
+  const activeConversation =
+    activeId !== null && detailsQuery.data ? mapDetails(detailsQuery.data) : null;
+
+  const isGenerating = sendMessage.isPending || sendMessage.isGenerating;
+  const isLoading =
+    conversationsQuery.isLoading || (activeId !== null && detailsQuery.isLoading);
+  const loadError = activeId !== null ? detailsQuery.error : null;
+
+  const messages: ChatMessage[] = [
+    ...(activeConversation?.messages ?? []),
+    ...pendingMessages,
+  ];
+
+  const selectConversation = useCallback(
+    (id: string) => {
+      setPendingMessages([]);
+      setHistoryOpen(false);
+      void navigate(`/chat/${id}`);
+    },
+    [navigate],
+  );
 
   const startNewChat = useCallback(() => {
-    setActiveConversationId(null);
-    setStreamingMessage(null);
+    setPendingMessages([]);
     setHistoryOpen(false);
-  }, []);
-
-  const deleteConversation = useCallback(() => {
-    // Backend has no conversation delete endpoint in the current contract.
-  }, []);
+    void navigate('/chat');
+  }, [navigate]);
 
   const onSend = useCallback(
-    (content: string) => {
-      const numericConversationId =
-        conversationId !== null ? conversationId : null;
-
-      const userMessageType: MessageEnum = 1;
-      const assistantMessageType: MessageEnum = 3;
-
-      if (!activeConversation) {
-        const history = [
-          { messageType: userMessageType, text: content, documentId: null },
-        ];
-
-        sendMessage.mutate(
-          {
-            conversations: history,
-            conversationId: null,
-            title: content.slice(0, 48),
-            onChunk: (text: string) => {
-              setStreamingMessage((prev) => {
-                if (prev) {
-                  return { ...prev, content: prev.content + text };
-                }
-                return {
-                  id: 'streaming',
-                  role: 'assistant',
-                  content: text,
-                  createdAt: new Date().toISOString(),
-                  sources: [],
-                };
-              });
-            },
-          },
-          {
-            onSettled: () => {
-              setStreamingMessage(null);
-              void conversationsQuery.refetch();
-            },
-          },
-        );
+    (rawContent: string) => {
+      const content = rawContent.trim();
+      if (!content || isGenerating) {
         return;
       }
 
-      const existingMessages = activeConversation.messages.map((m) => ({
-        messageType: m.role === 'user' ? userMessageType : assistantMessageType,
-        text: m.content,
-        documentId: null,
-      }));
-      const history = [
-        ...existingMessages,
-        { messageType: userMessageType, text: content, documentId: null },
+      const userMessage: ChatMessage = {
+        id: `pending-user-${Date.now()}`,
+        role: 'user',
+        content,
+        createdAt: new Date().toISOString(),
+        sources: [],
+      };
+      setPendingMessages([userMessage]);
+
+      const history: Conversation[] = [
+        ...(activeConversation ? toWireHistory(activeConversation.messages) : []),
+        { messageType: USER_ROLE, text: content, documentId: null },
       ];
+
+      const onChunk = (text: string) => {
+        setPendingMessages((current) => {
+          const assistantId = 'pending-assistant';
+          const existing = current.find((message) => message.id === assistantId);
+          if (existing) {
+            return current.map((message) =>
+              message.id === assistantId
+                ? { ...message, content: message.content + text }
+                : message,
+            );
+          }
+          return [
+            ...current,
+            {
+              id: assistantId,
+              role: 'assistant' as const,
+              content: text,
+              createdAt: new Date().toISOString(),
+              sources: [],
+            },
+          ];
+        });
+      };
 
       sendMessage.mutate(
         {
           conversations: history,
-          conversationId: numericConversationId,
-          title: null,
-          onChunk: (text: string) => {
-            setStreamingMessage((prev) => {
-              if (prev) {
-                return { ...prev, content: prev.content + text };
-              }
-              return {
-                id: 'streaming',
-                role: 'assistant',
-                content: text,
-                createdAt: new Date().toISOString(),
-                sources: [],
-              };
-            });
-          },
+          conversationId: activeId,
+          title: activeId === null ? titleFromContent(content) : null,
+          onChunk,
         },
         {
-          onSettled: () => {
-            setStreamingMessage(null);
-            void detailsQuery.refetch();
+          onSuccess: () => {
+            setPendingMessages([]);
+            if (activeId === null) {
+              void conversationsQuery.refetch().then((result) => {
+                const newest = result.data?.items?.[0];
+                if (newest) {
+                  void navigate(`/chat/${newest.id}`, { replace: true });
+                }
+              });
+            } else {
+              void detailsQuery.refetch();
+            }
+          },
+          onError: () => {
+            setPendingMessages([]);
+            if (activeId === null) {
+              void conversationsQuery.refetch();
+            } else {
+              void detailsQuery.refetch();
+            }
           },
         },
       );
     },
-    [
-      activeConversation,
-      conversationId,
-      detailsQuery,
-      conversationsQuery,
-      sendMessage,
-    ],
+    [activeConversation, activeId, conversationsQuery, detailsQuery, isGenerating, navigate, sendMessage],
   );
 
   const stopGeneration = useCallback(() => {
     sendMessage.stopGeneration();
-    setStreamingMessage(null);
+    setPendingMessages([]);
   }, [sendMessage]);
-
-  const messages = activeConversation
-    ? [...activeConversation.messages, streamingMessage].filter(
-        Boolean,
-      ) as {
-      id: string;
-      role: 'user' | 'assistant';
-      content: string;
-      createdAt: string;
-      sources: {
-        id: string;
-        documentName: string | null;
-        page: number | null;
-        score: number | null;
-        snippet: string | null;
-      }[];
-    }[]
-    : [];
 
   return (
     <div className="flex h-[calc(100dvh-12rem)] min-h-[26rem] flex-col gap-3 lg:h-[calc(100dvh-11.5rem)] lg:gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{t.nav.chat}</h1>
-          <p className="mt-1 max-w-3xl text-xs leading-6 text-muted-foreground">
-            {t.chat.previewNotice}
-          </p>
         </div>
         <Button
           type="button"
@@ -218,12 +198,9 @@ export function ChatPage() {
         <aside className="hidden w-72 shrink-0 border-e bg-sidebar/40 lg:block">
           <ConversationHistory
             conversations={allConversations}
-            activeId={activeId}
-            search=""
-            onSearchChange={() => {}}
+            activeId={activeConversation?.id ?? null}
             onSelect={selectConversation}
             onNewChat={startNewChat}
-            onDelete={deleteConversation}
           />
         </aside>
 
@@ -239,18 +216,22 @@ export function ChatPage() {
               <EmptyState
                 icon={MessageSquare}
                 title={t.loading.generic}
-                description={t.chat.previewNotice}
+                description={t.chat.loadingDescription}
               />
             </div>
-          ) : !activeConversation ? (
+          ) : loadError ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-              <EmptyState
-                icon={MessageSquare}
-                title={t.chat.noConversationsTitle}
-                description={t.chat.noConversationsDescription}
+              <ErrorState
+                title={t.chat.loadErrorTitle}
+                description={t.chat.loadErrorDescription}
                 action={
-                  <Button type="button" size="sm" onClick={startNewChat}>
-                    {t.chat.newChat}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void detailsQuery.refetch()}
+                  >
+                    {t.chat.loadErrorRetry}
                   </Button>
                 }
               />
@@ -260,15 +241,11 @@ export function ChatPage() {
               <ChatEmptyState onSuggestion={onSend} />
             </div>
           ) : (
-            <ChatMessageList
-              messages={messages}
-              isGenerating={sendMessage.isPending || sendMessage.isGenerating}
-              onRegenerate={() => {}}
-            />
+            <ChatMessageList messages={messages} isGenerating={isGenerating} />
           )}
 
           <ChatComposer
-            isGenerating={sendMessage.isPending || sendMessage.isGenerating}
+            isGenerating={isGenerating}
             onSend={onSend}
             onStop={stopGeneration}
           />
@@ -280,18 +257,9 @@ export function ChatPage() {
           <DialogTitle className="sr-only">{t.chat.historyTitle}</DialogTitle>
           <ConversationHistory
             conversations={allConversations}
-            activeId={activeId}
-            search=""
-            onSearchChange={() => {}}
-            onSelect={(id) => {
-              selectConversation(id);
-              setHistoryOpen(false);
-            }}
-            onNewChat={() => {
-              startNewChat();
-              setHistoryOpen(false);
-            }}
-            onDelete={deleteConversation}
+            activeId={activeConversation?.id ?? null}
+            onSelect={selectConversation}
+            onNewChat={startNewChat}
           />
         </DialogContent>
       </Dialog>

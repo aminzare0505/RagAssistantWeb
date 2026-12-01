@@ -11,16 +11,20 @@ interface MessageSourcesProps {
   sources: ChatSource[];
 }
 
+function sourceLabel(
+  source: ChatSource,
+  formatId: (value: number) => string,
+  fallback: string,
+): string {
+  return source.documentId === null ? fallback : formatId(source.documentId);
+}
+
 export function MessageSources({ sources }: MessageSourcesProps) {
   const { t, language } = useLanguage();
   const [isOpen, setOpen] = useState(false);
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
-  const toggleSource = (id: string) => {
-    setExpandedIds((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
-    );
-  };
+  const documentLabel = (documentId: number) =>
+    t.chat.sourceDocument.replace('{id}', formatNumber(documentId, language));
 
   return (
     <div className="mt-3 rounded-lg border bg-muted/20">
@@ -49,47 +53,28 @@ export function MessageSources({ sources }: MessageSourcesProps) {
       {isOpen ? (
         <ul className="space-y-1.5 border-t p-2">
           {sources.map((source) => {
-            const isExpanded = expandedIds.includes(source.id);
             return (
-              <li key={source.id} className="rounded-md border bg-background/60">
-                <button
-                  type="button"
-                  onClick={() => toggleSource(source.id)}
-                  aria-expanded={isExpanded}
-                  aria-label={`${
-                    isExpanded ? t.chat.collapseSource : t.chat.expandSource
-                  }: ${source.documentName}`}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-start text-xs"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{source.documentName}</span>
-                    <span className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
-                      {source.page !== null ? (
-                        <span>
-                          {t.chat.sourcePage}: {formatNumber(source.page, language)}
-                        </span>
-                      ) : null}
-                      {source.score !== null ? (
-                        <span>
-                          {t.chat.sourceScore}: {formatScore(source.score, language)}
-                        </span>
-                      ) : null}
-                    </span>
+              <li
+                key={source.id}
+                className="flex items-center justify-between gap-2 rounded-md border bg-background/60 px-3 py-2 text-xs"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium" dir="auto">
+                    {sourceLabel(source, documentLabel, t.chat.sourceUnknownDocument)}
                   </span>
-                  <ChevronDown
-                    aria-hidden
-                    className={cn(
-                      'size-4 shrink-0 text-muted-foreground transition-transform',
-                      isExpanded && 'rotate-180',
-                    )}
-                  />
-                </button>
-                {isExpanded && source.snippet ? (
-                  <p className="border-t px-3 py-2 text-xs leading-6 text-muted-foreground">
-                    <span className="sr-only">{t.chat.sourceSnippet}: </span>
-                    {source.snippet}
-                  </p>
-                ) : null}
+                  <span className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
+                    {source.page !== null ? (
+                      <span>
+                        {t.chat.sourcePage}: {formatNumber(source.page, language)}
+                      </span>
+                    ) : null}
+                    {source.score !== null ? (
+                      <span>
+                        {t.chat.sourceScore}: {formatScore(source.score, language)}
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
               </li>
             );
           })}

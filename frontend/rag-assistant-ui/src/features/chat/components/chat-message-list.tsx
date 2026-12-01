@@ -9,17 +9,11 @@ import { ChatMessageItem } from './chat-message-item';
 interface ChatMessageListProps {
   messages: ChatMessage[];
   isGenerating: boolean;
-  onRegenerate: () => void;
 }
 
-export function ChatMessageList({ messages, isGenerating, onRegenerate }: ChatMessageListProps) {
+export function ChatMessageList({ messages, isGenerating }: ChatMessageListProps) {
   const { t } = useLanguage();
   const listRef = useRef<HTMLDivElement>(null);
-  const lastMessage = messages.at(-1);
-  const lastAssistantId = [...messages]
-    .reverse()
-    .find((message) => message.role === 'assistant')?.id;
-  const canRegenerate = lastMessage?.role === 'assistant' && lastMessage.id === lastAssistantId;
 
   useEffect(() => {
     const node = listRef.current;
@@ -54,19 +48,13 @@ export function ChatMessageList({ messages, isGenerating, onRegenerate }: ChatMe
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
         {messages.map((message) => (
-          <ChatMessageItem
-            key={message.id}
-            message={message}
-            isGenerating={isGenerating}
-            canRegenerate={canRegenerate && message.id === lastAssistantId}
-            onRegenerate={onRegenerate}
-          />
+          <ChatMessageItem key={message.id} message={message} />
         ))}
 
         {isGenerating ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Spinner size="sm" label={t.chat.previewReplyNotice} />
-            <span aria-hidden>{t.chat.previewReplyNotice}…</span>
+            <Spinner size="sm" label={t.chat.generating} />
+            <span aria-hidden>{t.chat.generating}…</span>
           </p>
         ) : null}
       </div>

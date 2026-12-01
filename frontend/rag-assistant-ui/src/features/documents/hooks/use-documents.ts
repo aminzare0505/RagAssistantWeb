@@ -1,8 +1,9 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type {
+  CreateDocumentRequest,
+  UpdateDocumentRequest,
+} from '@/api/types/documents';
 
 import {
   createDocument,
@@ -11,120 +12,61 @@ import {
   listDocuments,
   updateDocument,
 } from '../api/documents-api';
-import {
-  filterDocuments,
-  sortDocuments,
-  type DocumentQuery,
-} from '../lib/query';
-import type { CreateDocumentRequest, UpdateDocumentRequest } from '@/api/types/documents';
-import type { DocumentRecord } from '../types';
-import { useLanguage } from '@/i18n/use-language';
+import { toDocumentRecord } from '../lib/document-mapping';
+import type { DocumentQuery } from '../lib/query';
 
-function mapDocument(dto: {
-  id: number;
-  fileName: string;
-  type: number;
-  status: number;
-  collectionName: string | null;
-  sizeInBytes: number | null;
-  creationDate: string | null;
-}): DocumentRecord {
-  return {
-    id: String(dto.id),
-    fileName: dto.fileName,
-    fileType: 'pdf',
-    sizeBytes: dto.sizeInBytes ?? 0,
-    uploadedAt: dto.creationDate ?? new Date().toISOString(),
-    status: mapFileStatus(dto.status),
-    progress: null,
-  };
+export interface DocumentPage {
+  items: ReturnType<typeof toDocumentRecord>[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
 }
-
-function mapFileStatus(status: number): DocumentRecord['status'] {
-  switch (status) {
-    case 1:
-      return 'uploaded';
-    case 2:
-      return 'indexed';
-    case 3:
-      return 'failed';
-    case 4:
-      return 'processing';
-    case 5:
-      return 'chunking';
-    default:
-      return 'uploaded';
-  }
-}
-
-export type DocumentStatus = DocumentRecord['status'];
 
 /**
- * Query hook: list documents with search, status/type filtering, sorting, and paging.
- * Calls GET /api/documents via the authenticated HTTP client, then applies
- * client-side filtering and sorting since the backend only supports search/page/pageSize.
+ * Query hook: list documents with search and paging, driven by the URL state.
+ * The backend list endpoint supports only `search`, `page`, and `pageSize`, so
+ * no client-side filtering or sorting is applied.
  */
 export function useDocuments(query: DocumentQuery) {
-  const { language } = useLanguage();
-
   return useQuery({
     queryKey: ['documents', query],
-    queryFn: () => listDocuments(query.q || null, query.page, query.size),
-    select: (data) => {
-      if (!data || !data.items) {
-        return { items: [], page: query.page, pageSize: query.size, totalCount: 0, totalPages: 0 };
-      }
-      const mapped = data.items.map(mapDocument);
-      const filtered = filterDocuments(mapped, query);
-      const sorted = sortDocuments(filtered, query.sort, language);
-      const totalCount = sorted.length;
-      const totalPages = Math.ceil(totalCount / query.size) || 1;
-      const start = (query.page - 1) * query.size;
-      const pageItems = sorted.slice(start, start + query.size);
-
-      return {
-        items: pageItems,
-        page: query.page,
-        pageSize: query.size,
-        totalCount,
-        totalPages,
-      };
-    },
+    queryFn: () => listDocuments(query.q.trim() || null, query.page, query.size),
+    select: (data): DocumentPage => ({
+      items: (data?.items ?? []).map(toDocumentRecord),
+      page: data?.page ?? query.page,
+      pageSize: data?.pageSize ?? query.size,
+      totalCount: data?.totalCount ?? 0,
+      totalPages: data?.totalPages ?? 0,
+    }),
     staleTime: 30_000,
   });
 }
 
-/**
- * Query hook: get a single document by id.
- */
+/** Query hook: get a single document by id. */
 export function useDocument(id: string) {
   return useQuery({
     queryKey: ['document', id],
     queryFn: () => getDocument(Number(id)),
     enabled: id.length > 0,
     staleTime: 30_000,
-    select: (data) => (data ? mapDocument(data) : null),
+    select: (data) => (data ? toDocumentRecord(data) : null),
   });
 }
 
-/**
- * Mutation hook: upload a new document.
- */
+/** Mutation hook: upload a new document. */
 export function useCreateDocument() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: CreateDocumentRequest & { file: File }) =>
-      createDocument(request),
+    mutationFn: (request: CreateDocumentRequest & { file: File }) => createDocument(request),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['documents'] });
     },
   });
 }
 
-/**
- * Mutation hook: update a document's metadata.
- */
+/** Mutation hook: update a document's metadata. No file is sent. */
 export function useUpdateDocument() {
   const queryClient = useQueryClient();
 
@@ -133,13 +75,12 @@ export function useUpdateDocument() {
       updateDocument(Number(id), request),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['documents'] });
+      void queryClient.invalidateQueries({ queryKey: ['document'] });
     },
   });
 }
 
-/**
- * Mutation hook: delete a document by id.
- */
+/** Mutation hook: delete a document by id. */
 export function useDeleteDocument() {
   const queryClient = useQueryClient();
 

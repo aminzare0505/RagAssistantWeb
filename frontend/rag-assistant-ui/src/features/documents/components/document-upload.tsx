@@ -6,7 +6,7 @@ import { useLanguage } from '@/i18n/use-language';
 import { cn } from '@/lib/utils';
 
 import { formatBytes } from '../lib/format';
-import { PREVIEW_MAX_FILE_BYTES } from '../lib/validation';
+import { ACCEPT_ATTRIBUTE, MAX_UPLOAD_BYTES } from '../lib/validation';
 
 interface DocumentUploadProps {
   onUpload: (files: File[]) => void;
@@ -40,10 +40,6 @@ export function DocumentUpload({ onUpload, isUploading }: DocumentUploadProps) {
         <CardDescription>{t.documents.uploadDescription}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs leading-6">
-          {t.documents.uploadPreviewNote}
-        </p>
-
         <button
           type="button"
           aria-describedby={hintId}
@@ -77,7 +73,7 @@ export function DocumentUpload({ onUpload, isUploading }: DocumentUploadProps) {
           ref={inputRef}
           type="file"
           multiple
-          accept="application/pdf,.pdf"
+          accept={ACCEPT_ATTRIBUTE}
           aria-label={t.documents.chooseFiles}
           tabIndex={-1}
           className="sr-only"
@@ -93,7 +89,7 @@ export function DocumentUpload({ onUpload, isUploading }: DocumentUploadProps) {
         <div id={hintId} className="space-y-1 text-xs leading-6 text-muted-foreground">
           <p>
             {t.documents.uploadHintTypes}{' '}
-            {t.documents.uploadHintSize(formatBytes(PREVIEW_MAX_FILE_BYTES, language))}
+            {t.documents.uploadHintSize(formatBytes(MAX_UPLOAD_BYTES, language))}
           </p>
           <p>{t.documents.serverValidatesNote}</p>
         </div>

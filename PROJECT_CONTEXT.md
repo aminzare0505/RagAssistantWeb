@@ -2,7 +2,7 @@
 
 > **Purpose:** Give any AI agent or developer the verified state of this repository and its backend dependency without re-exploring everything.
 > **Generated / verified:** 2026-11-22
-> **This repository:** documentation plus the **frontend foundation, layout/design system, authentication, and mock-data chat, documents, data-sources, and settings UI previews** at `frontend/rag-assistant-ui/`. No product feature is connected to a backend except authentication; chat, documents, data sources, and settings are previews.
+> **This repository:** documentation plus the **frontend foundation, layout/design system, authentication, API-backed chat and documents, and mock-data data-sources and settings UI previews** at `frontend/rag-assistant-ui/`. Chat and documents now call the source-verified backend HTTP contracts; data sources and settings remain previews.
 > **Backend baseline:** `../RagAssistantApi` at commit `afd92ec` (`Chat Method`), branch `main`. **The working tree is dirty** at inspection on 2026-11-16; the backend was read only and not modified from this repository.
 > **Backend reachability:** On 2026-11-22, `https://localhost:7189/swagger/index.html` and `/swagger/v1/swagger.json` returned HTTP 200. A GET to `/api/auth/login` through the Vite proxy returned HTTP 405, confirming the request reached the POST-only API route. Login/token behavior was not exercised. A prior `dotnet run` attempt on 2026-11-17 failed JWT secret validation; the current listening process/configuration was not inspected.
 > **Instruction precedence:** `AGENTS.md` and `Docs/Ai/*` govern work. This file is a map; read the source before changing it.
@@ -42,22 +42,22 @@ Frontend foundation, layout/design system, authentication, and chat, documents, 
 | Build | `package.json`, `package-lock.json`, `vite.config.ts`, three `tsconfig*.json`, `index.html` with no-flash theme/language bootstrap |
 | Quality | `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, `.env.example` |
 | App shell | `src/main.tsx`, `src/app/*` (router, providers, navigation, page title, error boundary), `src/layouts/*` (app shell, sidebar, header, mobile navigation sheet, navigation list) |
-| Pages/routes | Login, home, chat preview, documents preview + document details preview, data sources list/form/details previews, settings preview (`/settings` and `/settings/:section`), static `/design-system` reference, route-loading fallback, 404, route error |
+| Pages/routes | Login, home, chat (`/chat` and `/chat/:conversationId`), documents + document details, data sources list/form/details previews, settings preview (`/settings` and `/settings/:section`), static `/design-system` reference, route-loading fallback, 404, route error |
 | Design system | Semantic tokens (including sidebar and code-highlight tokens), light/dark themes, Radix-backed primitives in `src/components/ui`, shared `EmptyState`/`ErrorState`/`PreviewStateControl`, native-select `Select`, `Badge`, `Progress` |
 | Internationalization | Typed `fa`/`en` catalogs, `LanguageProvider`, `<html lang/dir>` switching, Radix `DirectionProvider` |
 | Transport | `src/api/http-client.ts` (bearer, timeout, abort, envelope parsing, single-flight refresh), `src/api/api-error.ts`, `src/api/types/*` |
 | Session | `src/auth/token-store.ts` (access in memory, refresh in `sessionStorage`), `src/auth/jwt.ts` (display-only decoding), `src/auth/session-events.ts` |
 | Auth feature | `src/features/auth/*`: `AuthProvider`, `RequireAuth`, `AuthLayout`, login page + schema + error mapping, safe `returnTo`, account `UserMenu`; plus a **development-only** preview admin sign-in (`preview/preview-admin-session.ts`) that issues no token and makes no request |
-| Chat preview | `src/features/chat/*`: page, conversation history/search/delete dialog, message list, Markdown + highlighted code, copy/regenerate actions, expandable mock sources, composer (Enter/Shift+Enter, stop, disabled attachment), empty/generating states, mock data and preview hook; **no HTTP calls** |
-| Documents preview | `src/features/documents/*`: list with URL-owned search/status/type/sort/page state, drag-and-drop + picker upload with validation and an indeterminate (never percentage) preview phase, status badges, delete confirmation, `/documents/:documentId` details route, empty/loading/error/filtered states, module-scoped in-memory store; **no HTTP calls** |
+| Chat | `src/features/chat/*`: URL-owned active conversation (`/chat/:conversationId`), conversation history, message list, Markdown + highlighted code, copy, honest source chips (document id/page/score, no invented names), composer (Enter/Shift+Enter, stop), streaming via `POST /api/Chat/stream`, empty/generating/error states. **Calls the backend**; regenerate, attach, and conversation delete are omitted because no endpoint exists |
+| Documents | `src/features/documents/*`: server-driven list with URL-owned search/page/pageSize state, drag-and-drop + picker upload as `multipart/form-data`, status badges, delete confirmation, `/documents/:documentId` details route, empty/loading/error/filtered states. **Calls the backend**; status/type/sort filters and retry are omitted because the list endpoint exposes no such parameters |
 | Data sources preview | `src/features/data-sources/*`: list, add/edit forms (RHF + Zod), delete confirmation, `/data-sources/:sourceId` details with connection metadata and a keyboard-accessible schema tree, module-scoped in-memory store, DEV-only loading/error control; SQL Server only, connection test disabled, **no HTTP calls and no browser database access** |
 | Settings preview | `src/features/settings/*`: `/settings` + `/settings/:section` with General, Appearance, AI model, Embedding, and Retrieval sections; Appearance is real (existing providers), General is read-only, AI/Retrieval are in-memory validated drafts seeded from source-verified defaults, Embedding is server-managed/read-only; **no HTTP calls** |
 | Shared helpers | `src/lib/format-date.ts` (locale-cached date formatting used by chat, documents, and data sources), `src/components/shared/preview-state-control.tsx` (DEV-only ready/loading/error switch) |
 | Markdown | `react-markdown@10.1.0` with `rehype-highlight@7.0.2`; raw HTML disabled; `remark-gfm` is **not** installed, so Markdown tables/GFM are unsupported |
-| Tests | Vitest + RTL harness with Radix jsdom stubs, session seeding, fetch stub helpers; 230 tests in 27 files |
-| Not present | `e2e/`, Playwright, TanStack devtools, Zustand, `remark-gfm`, self-hosted font files, change-password/logout-all UI, real chat/documents/data-source/settings API integration |
+| Tests | Vitest + RTL harness with Radix jsdom stubs, session seeding, fetch stub helpers; 219 tests in 29 files (chat/documents integration task, 2026-11-29) |
+| Not present | `e2e/`, Playwright, TanStack devtools, Zustand, `remark-gfm`, self-hosted font files, change-password/logout-all UI, real data-source/settings API integration |
 
-**Do not claim any product feature beyond authentication is integrated, or that chat, document management, data sources, or settings work.** The application renders a responsive shell, navigation, a design-system reference, and chat/documents/data-sources/settings UI previews backed by isolated mock data. The only backend calls are `login`, `refresh`, and `logout`; no other page makes a network call. The development-only preview sign-in is not authentication: it creates a local admin identity with no token, is unavailable in production builds, and is documented in §5 (AD-20).
+**Chat and documents are wired to the source-verified backend contracts but are not runtime-verified against a signed-in session.** The application renders a responsive shell, navigation, a design-system reference, API-backed chat and documents, and data-sources/settings previews backed by isolated mock data. Besides `login`, `refresh`, and `logout`, the only backend calls are the chat list/details/stream routes and the documents list/details/create/update/delete routes. Authenticated chat and document flows have not been executed from this workspace (no credentials), so do not claim they are runtime-verified; route reachability is live-verified through anonymous `401` responses. Data sources and settings still make no network calls. The development-only preview sign-in is not authentication: it creates a local admin identity with no token, is unavailable in production builds, and is documented in §5 (AD-20).
 
 ### 1.1 Verified commands and results (latest run 2026-11-17)
 
@@ -240,13 +240,13 @@ Node: the toolchain was resolved on 2026-11-15 with a portable Node 24.22.3 LTS 
 ### 4.2 Structural decisions
 
 - Independent SPA, separately deployable; no shared code with the backend.
-- Feature-based modules: `auth` (implemented), `chat`, `documents`, `data-sources`, `settings` (UI previews with mock data).
+- Feature-based modules: `auth` (implemented), `chat` and `documents` (API-backed), `data-sources` and `settings` (UI previews with mock data).
 - API access only through a typed client layer; no `fetch` in components. Implemented in `src/api/http-client.ts`.
 - Access token in memory; refresh token in `sessionStorage` as an interim measure. Implemented in `src/auth/token-store.ts`.
 - Single-flight refresh, retried once on 401; refresh itself is never retried. Implemented.
 - Route protection via `RequireAuth` with a restoring spinner and safe `returnTo`. Implemented.
 - Same-origin reverse proxy in production; Vite `/api` proxy in development to `https://localhost:7189` (required because the backend has no CORS). The Vite proxy disables certificate verification for this localhost development certificate only.
-- No streaming implementation until a backend contract exists.
+- Chat streaming via `POST /api/Chat/stream` (Server-Sent Events), implemented against the verified contract; the reader also honors the abort signal so the composer's stop control ends the turn.
 - Persian-first design with logical CSS properties and self-hosted Vazirmatn.
 - Bilingual shell (`fa`/`en`) with runtime direction switching; light/dark/system themes persisted outside React and applied before first paint.
 - Responsive shell: fixed sidebar at `lg`, navigation sheet below `lg`, sticky header, content capped at `max-w-6xl`.
@@ -258,8 +258,8 @@ Node: the toolchain was resolved on 2026-11-15 with a portable Node 24.22.3 LTS 
 | Module | Plan | Current status |
 |---|---|---|
 | Authentication | Login, refresh, logout, protected routes; logout-all and change password when UI exists | **Implemented**: login, session restore, logout, guards, account menu. No register page (no backend endpoint). HTTPS/proxy reachability verified; login/token flow not yet runtime-tested |
-| Chat | Conversations, messages, markdown, code, citations, stop, regenerate | **UI preview implemented** with isolated mock data (history/search/delete, Markdown + highlighted code, copy/regenerate, expandable sources, composer, stop, empty/generating states). No network calls; real integration **blocked** |
-| Documents | Upload, progress, status, list, delete, details | **UI preview implemented** with isolated mock data: URL-owned list search/status/type/sort/pagination, drag-and-drop + picker upload with PDF/empty/10 MB preview checks, indeterminate (never percentage) preview phase, six status badges, delete confirmation, `/documents/:documentId` details. No network calls and no processing simulation; real integration **blocked** |
+| Chat | Conversations, messages, markdown, code, citations, stop, regenerate | **API-integrated (source-verified)**: `GET /api/Chat`, `GET /api/Chat/{id}`, `POST /api/Chat/stream` (SSE). URL-owned active conversation, streaming with stop, honest source chips, composer, empty/generating/error states. Regenerate/attachment/delete-conversation have no endpoint and are omitted. Authenticated runtime not yet executed |
+| Documents | Upload, progress, status, list, delete, details | **API-integrated (source-verified)**: `GET/POST /api/documents`, `GET/PUT/DELETE /api/documents/{id}`. Server-side paging/search only (no status/type/sort params), multipart upload with a `FileType` derived from the file name, status badges, delete confirmation, `/documents/:documentId` details. Authenticated runtime not yet executed; the create path is additionally constrained by a backend `[FromBody]`/`IFormFile` mismatch (see §7) |
 | Data sources | Config, schema, permissions, source selection | **UI preview implemented** with isolated mock data: list with status/last-sync, add/edit forms with Zod validation, delete confirmation, `/data-sources/:sourceId` details with connection metadata and a keyboard-accessible schema tree. SQL Server is offered as a labelled example only (no type registry exists), the connection test is disabled with a reason, and passwords are never stored or re-displayed. No network calls; real integration **blocked** |
 | Settings | Model, retrieval, embedding, preferences | **UI preview implemented**: `/settings` + `/settings/:section` with General (read-only session/build info), Appearance (real theme/language persistence), AI model (drafts in memory), Embedding (read-only server-managed), and Retrieval (drafts in memory, similarity threshold disabled). No settings endpoint is called; server configuration is unchanged |
 
@@ -280,12 +280,13 @@ Node: the toolchain was resolved on 2026-11-15 with a portable Node 24.22.3 LTS 
 | AD-09 | No direct infrastructure access | Yes (no such dependency exists) | Security boundary |
 | AD-10 | Persian-first, bilingual (`fa`/`en`) RTL/LTR shell | Yes; font stack prefers Vazirmatn but font files are not bundled yet | Logical CSS, runtime direction switch |
 | AD-11 | Versions pinned in `package-lock.json` at scaffold | Yes | Reproducible builds |
-| AD-12 | No streaming until a contract exists | Yes | Chat is not real-time |
+| AD-12 | Chat streaming only against the verified SSE contract (`POST /api/Chat/stream`); stop aborts the read | Implemented | Replies stream in real time; the endpoint persists a turn only when the body ends with a user message and the model produced text |
 | AD-13 | Radix-backed vendored primitives; no animation/i18n library | Yes | Accessible overlays and menus; two CSS keyframes |
 | AD-14 | Persist only `theme` and `language` in `localStorage` | Yes | No sensitive data in browser storage |
-| AD-15 | Chat ships as an honest UI preview with isolated mock data and no invented DTOs | Implemented | UI is usable and reviewable; integration remains blocked |
-| AD-16 | Documents ships as an honest UI preview with isolated mock data and no invented DTOs | Implemented | Same consequence as AD-15; upload shows an indeterminate preview phase and never simulates processing |
-| AD-17 | List query state (`q`, `status`, `type`, `sort`, `page`, `size`) lives in URL search params, defaults omitted, `replace` writes | Implemented for documents | Reload, shared links, and back/forward restore the same view |
+| AD-15 | Chat is wired to the verified backend contract with no invented DTOs; unsupported actions (regenerate, attach, delete conversation) are omitted instead of faked | Implemented | Real conversations and streamed replies; a signed-in runtime check is still pending |
+| AD-16 | Documents is wired to the verified backend contract with no invented DTOs; the list uses only the server-supported `search`/`page`/`pageSize` | Implemented | Real upload/list/details/delete; status/type/sort filters and retry were removed rather than faked. Upload depends on the backend `[FromBody]`/`IFormFile` mismatch being resolved |
+| AD-17 | Documents list query state (`q`, `page`, `size`) lives in URL search params, defaults omitted, `replace` writes | Implemented for documents | Reload, shared links, and back/forward restore the same view |
+| AD-21 | Active chat conversation id lives in the URL (`/chat/:conversationId`); a new conversation is created by omitting `conversationId`, then the newest conversation id is loaded from the list | Implemented | Reload and refresh keep the open conversation; no client-side conversation identity was invented |
 | AD-18 | Data sources ships as an honest UI preview: list, add/edit/delete, details, and schema browser over isolated mock data; SQL Server only, connection test disabled, credentials transient | Implemented | CRUD UI is reviewable without inventing a single endpoint or storing a secret; `mock/` must be deleted when the contract lands |
 | AD-19 | Settings ships as an honest preview: Appearance persists in this browser; General is read-only; AI/Retrieval are session-only validated drafts; Embedding is read-only server-managed; unsupported options are disabled | Implemented | Users can exercise the layout and validation without implying server persistence; nothing is sent to the backend |
 | AD-20 | A development-only preview admin sign-in lets reviewers reach authenticated pages without contacting the API: no token, no request, a sessionStorage marker guarded by `import.meta.env.DEV`, visible bilingual labelling, and UI-only roles | Implemented | Flow review is unblocked without faking authentication; production builds contain no marker check and the UI is absent |
@@ -336,17 +337,16 @@ Node: the toolchain was resolved on 2026-11-15 with a portable Node 24.22.3 LTS 
 | Self-hosted font | Not bundled; the Vazirmatn stack falls back to `Segoe UI`/`Tahoma` |
 | Real API/browser integration | Partially verified: dev proxy reaches API; login/token behavior remains unverified |
 | Authentication screenshots | Not produced; the browser tool reported an unavailable viewport |
-| Chat backend integration | **Not implemented by design**: no HTTP call, no DTO, no persistence. All data is mock and replies are simulated locally with a timer |
+| Chat backend integration | **Implemented against source-verified contracts** (2026-11-29): `GET /api/Chat`, `GET /api/Chat/{id}`, `POST /api/Chat/stream`. Reachability live-verified by anonymous `401`; authenticated turns not executed from this workspace (no credentials). SSE was parsed against the controller source, not observed live |
 | Chat Markdown tables | Not supported: `remark-gfm` is not installed, so GFM tables/strikethrough/task lists do not render |
-| Chat message relocalization | Mock messages are generated in the language active when the conversation was seeded; switching language afterwards does not retranslate existing message content |
-| Real regenerate/stop/attachment | Regenerate rotates mock replies; stop cancels the local timer; attachment is disabled because no upload endpoint exists |
-| Documents backend integration | **Not implemented by design**: no HTTP call, no request, no DTO, no persistence. All records come from `src/features/documents/mock/` and live only in a module-scoped in-memory store for the lifetime of the tab |
-| Documents status values | Preview labels only (`uploaded`/`processing`/`chunking`/`embedding`/`indexed`/`failed`); the backend has no status field, enum, or transition graph |
-| Documents processing progress | Never shown: the view model allows `progress`, but every preview record has `progress: null`, so the UI renders an explicit "not reported" note instead of a percentage |
-| Documents retry | Disabled with a visible explanation and `aria-describedby`; there is no retry endpoint |
-| Documents loading/error states | Reachable only through the `import.meta.env.DEV` preview-state control. The control is stripped from production builds; the state field and its render branches remain in the chunk but nothing can set a non-ready state, so both states are unreachable in production |
-| Documents upload validation | Client checks are convenience only: PDF extension/MIME, non-zero size, and a 10 MB **preview** ceiling. The real server-side type, size, and count limits are undocumented |
-| Documents filters vs new uploads | A document added while a filter/search is active can be filtered out of the visible list; the UI announces the addition instead of clearing filters |
+| Chat message relocalization | Message content comes from the server; switching language afterwards does not retranslate stored message text (only UI chrome is localized) |
+| Chat regenerate/stop/attachment | Stop aborts the stream read; regenerate and attachment are omitted because no endpoint exists. The chat contract has no regenerate route, and `POST /api/Chat/stream` cannot replace an existing assistant turn without producing a duplicate persisted message |
+| Documents backend integration | **Implemented against source-verified contracts** (2026-11-29): `GET`/`POST /api/documents`, `GET`/`PUT`/`DELETE /api/documents/{id}`. Reachability live-verified by anonymous `401`; authenticated requests not executed from this workspace. The `POST /api/documents` path binds `CreateDocumentRequest` with `[FromBody]` while the DTO holds `IFormFile`, so multipart create may answer 415/500 (frontend bug to report, no backend change made) |
+| Documents status values | Mapped from the verified `FileStatus` enum: `0` unknown, `1` uploaded, `2` indexed, `3` failed, `4` processing, `5` processed. The old preview-only `chunking`/`embedding` labels are gone |
+| Documents processing progress | Never shown: the API exposes no per-document percentage, and the view model has no `progress` field. The details page states this explicitly |
+| Documents retry | Omitted (button removed on the list; details keep a disabled control with a visible reason). There is no retry endpoint |
+| Documents loading/error states | Now real: the list, details, and mutations render loading skeletons, empty/filtered states, and an error state with a retry that refetches the server |
+| Documents upload validation | Client checks are convenience only: supported extensions (`pdf/doc/docx/xls/xlsx/txt/csv`), non-zero size, and a 10 MB client ceiling. Rejected files are listed and never sent. The server remains authoritative |
 | Documents detail document title | Details pages keep the "Documents" document title (`usePageTitle` is path-based) |
 | Documents formatting helpers | Resolved 2026-11-17: locale-cached date formatting moved to `src/lib/format-date.ts` and is shared by chat, documents, and data sources. `formatBytes`/`truncateMiddle` remain documents-local |
 | Data sources backend integration | **Not implemented by design**: no HTTP call, no endpoint, no DTO, no persistence. Records come from `src/features/data-sources/mock/` and live only in a module-scoped store for the lifetime of the tab |
@@ -450,14 +450,17 @@ Do not implement product features before the relevant contracts are verified and
 | Session expiry events | `frontend/rag-assistant-ui/src/auth/session-events.ts` |
 | Auth provider and guard | `frontend/rag-assistant-ui/src/features/auth/` |
 | Login page | `frontend/rag-assistant-ui/src/features/auth/routes/login-page.tsx` |
-| Chat preview page | `frontend/rag-assistant-ui/src/features/chat/routes/chat-page.tsx` |
-| Chat mock data (delete when a contract exists) | `frontend/rag-assistant-ui/src/features/chat/mock/mock-data.ts` |
-| Chat preview state hook | `frontend/rag-assistant-ui/src/features/chat/hooks/use-chat-preview.ts` |
+| Chat page | `frontend/rag-assistant-ui/src/features/chat/routes/chat-page.tsx` |
+| Chat API client and SSE parser | `frontend/rag-assistant-ui/src/features/chat/api/chat-api.ts` |
+| Chat query/mutation hooks | `frontend/rag-assistant-ui/src/features/chat/hooks/use-chat.ts` |
+| Chat wire types | `frontend/rag-assistant-ui/src/api/types/chat.ts` |
 | Chat Markdown/code rendering | `frontend/rag-assistant-ui/src/features/chat/components/markdown-message.tsx`, `code-block.tsx` |
 | Documents list page | `frontend/rag-assistant-ui/src/features/documents/routes/documents-page.tsx` |
 | Documents details page | `frontend/rag-assistant-ui/src/features/documents/routes/document-details-page.tsx` |
-| Documents preview view models | `frontend/rag-assistant-ui/src/features/documents/types.ts` |
-| Documents mock data and store (delete when a contract exists) | `frontend/rag-assistant-ui/src/features/documents/mock/` |
+| Documents view models | `frontend/rag-assistant-ui/src/features/documents/types.ts` |
+| Documents API client | `frontend/rag-assistant-ui/src/features/documents/api/documents-api.ts` |
+| Documents DTO mapping | `frontend/rag-assistant-ui/src/features/documents/lib/document-mapping.ts` |
+| Documents wire types | `frontend/rag-assistant-ui/src/api/types/documents.ts` |
 | Documents query/validation/format libs | `frontend/rag-assistant-ui/src/features/documents/lib/` |
 | Documents upload and query hooks | `frontend/rag-assistant-ui/src/features/documents/hooks/` |
 | Data sources list/form/details routes | `frontend/rag-assistant-ui/src/features/data-sources/routes/` |

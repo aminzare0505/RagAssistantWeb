@@ -1,36 +1,32 @@
-import {
-  useMutation,
-  useQuery,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import {
-  getConversation,
-  listConversations,
-  streamChat,
-  type ChatStreamEvent,
-} from '../api/chat-api';
 import type {
   ChatConversationDto,
   ChatDetailsDto,
+  Conversation,
   MessageEnum,
 } from '@/api/types/chat';
-import type { ChatConversation, ChatMessage, ChatSource } from '../types';
 
-function roleFromEnum(value: MessageEnum): ChatRole {
+import { getConversation, listConversations, streamChat } from '../api/chat-api';
+import type { ChatConversation, ChatMessage, ChatRole, ChatSource } from '../types';
+
+/** The backend also emits System/Manager/Unknown messages; the UI shows user and assistant turns. */
+const USER_ROLE: MessageEnum = 1;
+const ASSISTANT_ROLE: MessageEnum = 3;
+
+function roleFromEnum(value: MessageEnum): ChatRole | null {
   switch (value) {
-    case 1:
+    case USER_ROLE:
       return 'user';
-    case 3:
+    case ASSISTANT_ROLE:
       return 'assistant';
     default:
-      return 'user';
+      return null;
   }
 }
 
-type ChatRole = 'user' | 'assistant';
-
-function mapSource(source: {
+export function mapSource(source: {
   id: number;
   documentId: number | null;
   pageNumber: number | null;
@@ -38,34 +34,42 @@ function mapSource(source: {
 }): ChatSource {
   return {
     id: String(source.id),
-    documentName: null,
+    documentId: source.documentId,
     page: source.pageNumber,
     score: source.score,
-    snippet: null,
   };
 }
 
-function mapMessage(dto: {
-  id: number;
-  role: MessageEnum;
-  content: string;
-  createdAt: string;
+function mapMessage(details: {
+  message: {
+    id: number;
+    role: MessageEnum;
+    content: string;
+    sequence: number;
+    createdAt: string;
+  };
   sources: readonly {
     id: number;
     documentId: number | null;
     pageNumber: number | null;
     score: number | null;
   }[];
-}): ChatMessage {
+}): ChatMessage | null {
+  const role = roleFromEnum(details.message.role);
+  if (role === null) {
+    return null;
+  }
+
   return {
-    id: String(dto.id),
-    role: roleFromEnum(dto.role),
-    content: dto.content,
-    createdAt: dto.createdAt,
-    sources: dto.sources.map(mapSource),
+    id: String(details.message.id),
+    role,
+    content: details.message.content,
+    createdAt: details.message.createdAt,
+    sources: details.sources.map(mapSource),
   };
 }
 
+/** Header-only view of a conversation, used by the history list. */
 export function mapConversation(dto: ChatConversationDto): ChatConversation {
   return {
     id: String(dto.id),
@@ -75,26 +79,31 @@ export function mapConversation(dto: ChatConversationDto): ChatConversation {
   };
 }
 
+/** Full conversation with its message page, ordered by the backend sequence. */
 export function mapDetails(dto: ChatDetailsDto): ChatConversation {
+  const messages = [...dto.messages]
+    .sort((left, right) => left.message.sequence - right.message.sequence)
+    .map(mapMessage)
+    .filter((message): message is ChatMessage => message !== null);
+
   return {
     id: String(dto.conversation.id),
     title: dto.conversation.title,
     updatedAt: dto.conversation.updatedAt,
-    messages: dto.messages.map((m) =>
-      mapMessage({
-        id: m.message.id,
-        role: m.message.role,
-        content: m.message.content,
-        createdAt: m.message.createdAt,
-        sources: m.sources,
-      }),
-    ),
+    messages,
   };
 }
 
-/**
- * Query hook: list the authenticated user's conversations.
- */
+/** Convert the UI history into the wire `Conversation[]` the stream endpoint expects. */
+export function toWireHistory(messages: readonly ChatMessage[]): Conversation[] {
+  return messages.map((message) => ({
+    messageType: message.role === 'user' ? USER_ROLE : ASSISTANT_ROLE,
+    text: message.content,
+    documentId: null,
+  }));
+}
+
+/** Query hook: the authenticated user's conversations, newest activity first. */
 export function useConversations(page: number, pageSize: number) {
   return useQuery({
     queryKey: ['conversations', page, pageSize],
@@ -103,9 +112,7 @@ export function useConversations(page: number, pageSize: number) {
   });
 }
 
-/**
- * Query hook: get a single conversation's details and messages.
- */
+/** Query hook: one conversation's header and message page. */
 export function useConversation(id: number, page: number, pageSize: number) {
   return useQuery({
     queryKey: ['conversation', id, page, pageSize],
@@ -115,13 +122,22 @@ export function useConversation(id: number, page: number, pageSize: number) {
   });
 }
 
+interface SendMessageVariables {
+  conversations: readonly Conversation[];
+  conversationId: number | null;
+  title: string | null;
+  onChunk: (text: string) => void;
+}
+
 /**
- * Mutation hook: stream a new turn via POST /api/Chat/stream.
+ * Mutation hook for one streaming turn.
  *
- * The mutation function accepts conversation history plus a chunk callback.
- * Returns `{ mutate, isPending, ... }` plus `isGenerating` and `stopGeneration`.
+ * The backend persists the turn only when the request body ends with a user
+ * message, so the caller refetches the conversation (or the list, for a new
+ * conversation) after the stream completes.
  */
 export function useSendMessage() {
+  const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
   const streamController = useRef<AbortController | null>(null);
 
@@ -131,16 +147,7 @@ export function useSendMessage() {
       conversationId,
       title,
       onChunk,
-    }: {
-      conversations: readonly {
-        messageType: MessageEnum;
-        text: string;
-        documentId: number | null;
-      }[];
-      conversationId: number | null;
-      title: string | null;
-      onChunk: (text: string) => void;
-    }) => {
+    }: SendMessageVariables) => {
       setIsGenerating(true);
       const controller = new AbortController();
       streamController.current = controller;
@@ -150,11 +157,9 @@ export function useSendMessage() {
           conversations,
           conversationId,
           title,
-          (event: ChatStreamEvent) => {
+          (event) => {
             if (event.type === 'chunk') {
               onChunk(event.text);
-            } else if (event.type === 'error') {
-              throw new Error(event.message);
             }
           },
           controller.signal,
@@ -164,6 +169,9 @@ export function useSendMessage() {
         setIsGenerating(false);
       }
     },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
   });
 
   const stopGeneration = useCallback(() => {
@@ -172,9 +180,5 @@ export function useSendMessage() {
     setIsGenerating(false);
   }, []);
 
-  return {
-    ...mutation,
-    isGenerating,
-    stopGeneration,
-  };
+  return { ...mutation, isGenerating, stopGeneration };
 }

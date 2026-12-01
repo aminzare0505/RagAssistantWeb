@@ -1,13 +1,15 @@
 /**
  * Client-side upload checks are a UX convenience only. The server is
- * authoritative for type and size; no documented server limit exists yet, so
- * the size cap below is a preview-only limit.
+ * authoritative for type and size; the size cap below is a client-side guard
+ * so an accidental large file is caught before the request leaves the browser.
  */
 
-export const PREVIEW_MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-export const ACCEPTED_MIME_TYPE = 'application/pdf';
-export const ACCEPTED_EXTENSION = '.pdf';
+/** Mirrors the backend `FileType` extensions, including the `.docx`/`.xlsx` aliases. */
+export const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'csv'] as const;
+
+export const ACCEPT_ATTRIBUTE = ACCEPTED_EXTENSIONS.map((extension) => `.${extension}`).join(',');
 
 export type FileValidationError =
   | 'unsupported-type'
@@ -28,6 +30,10 @@ function fileKey(name: string, size: number): string {
   return `${name.trim().toLocaleLowerCase()}:${size}`;
 }
 
+function extensionOf(fileName: string): string {
+  return fileName.toLowerCase().split('.').pop() ?? '';
+}
+
 /** First failing rule wins: empty → type → size → duplicate. */
 export function validateDocumentFile(
   file: File,
@@ -37,15 +43,11 @@ export function validateDocumentFile(
     return { ok: false, error: 'empty-file' };
   }
 
-  const hasPdfExtension = file.name.toLocaleLowerCase().endsWith(ACCEPTED_EXTENSION);
-  const reportedType = file.type.toLocaleLowerCase();
-  const hasForeignType = reportedType.length > 0 && reportedType !== ACCEPTED_MIME_TYPE;
-
-  if (!hasPdfExtension || hasForeignType) {
+  if (!(ACCEPTED_EXTENSIONS as readonly string[]).includes(extensionOf(file.name))) {
     return { ok: false, error: 'unsupported-type' };
   }
 
-  if (file.size > PREVIEW_MAX_FILE_BYTES) {
+  if (file.size > MAX_UPLOAD_BYTES) {
     return { ok: false, error: 'too-large' };
   }
 

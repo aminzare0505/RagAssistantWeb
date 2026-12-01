@@ -26,12 +26,11 @@ const DOCUMENT_5 = {
   creationDate: '2026-10-28T16:30:00.000Z',
 };
 
-async function renderDetails(id: string, fetchMock?: FetchMock) {
+function renderDetails(id: string, fetchMock?: FetchMock) {
   if (fetchMock) {
     vi.stubGlobal('fetch', fetchMock);
   }
-  const view = renderApp({ initialPath: `/documents/${id}` });
-  return view;
+  return renderApp({ initialPath: `/documents/${id}` });
 }
 
 beforeEach(() => {
@@ -42,7 +41,7 @@ describe('document details page', () => {
   it('renders the file name and the available metadata', async () => {
     const fetchMock = vi.fn<FetchMock>();
     fetchMock.mockResolvedValue(jsonResponse(apiEnvelope(DOCUMENT_1)));
-    await renderDetails('1', fetchMock);
+    renderDetails('1', fetchMock);
 
     await screen.findByRole('heading', { level: 1, name: 'راهنمای استقرار.pdf' });
 
@@ -51,14 +50,14 @@ describe('document details page', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(fa.documents.metadataTitle)).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText(fa.documents.detailsPreviewNote)).toBeInTheDocument();
+    expect(screen.getByText(fa.documents.statusSourceNote)).toBeInTheDocument();
     expect(screen.getAllByText('PDF').length).toBeGreaterThan(0);
   });
 
   it('omits processing progress and explains why it is unavailable', async () => {
     const fetchMock = vi.fn<FetchMock>();
     fetchMock.mockResolvedValue(jsonResponse(apiEnvelope(DOCUMENT_5)));
-    await renderDetails('5', fetchMock);
+    renderDetails('5', fetchMock);
 
     await screen.findByRole('heading', { level: 1, name: DOCUMENT_5.fileName });
 
@@ -93,10 +92,10 @@ describe('document details page', () => {
   it('links back to the documents list', async () => {
     const fetchMock = vi.fn<FetchMock>();
     fetchMock.mockResolvedValue(jsonResponse(apiEnvelope(DOCUMENT_1)));
-    await renderDetails('2', fetchMock);
+    renderDetails('2', fetchMock);
 
     expect(
-      screen.getByRole('link', { name: fa.documents.backToDocuments }),
+      await screen.findByRole('link', { name: fa.documents.backToDocuments }),
     ).toHaveAttribute('href', '/documents');
   });
 
@@ -105,10 +104,10 @@ describe('document details page', () => {
     fetchMock.mockResolvedValue(
       new Response(null, { status: 404 }),
     );
-    await renderDetails('999', fetchMock);
+    renderDetails('999', fetchMock);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: fa.documents.notFoundTitle }),
+      await screen.findByRole('heading', { level: 1, name: fa.documents.notFoundTitle }),
     ).toBeInTheDocument();
     expect(screen.getByText(fa.documents.notFoundDescription)).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: fa.primaryNavigation })).toBeInTheDocument();
@@ -117,7 +116,7 @@ describe('document details page', () => {
   it('disables retry processing and explains why', async () => {
     const fetchMock = vi.fn<FetchMock>();
     fetchMock.mockResolvedValue(jsonResponse(apiEnvelope(DOCUMENT_1)));
-    await renderDetails('1', fetchMock);
+    renderDetails('1', fetchMock);
 
     await screen.findByRole('heading', { level: 1, name: DOCUMENT_1.fileName });
 

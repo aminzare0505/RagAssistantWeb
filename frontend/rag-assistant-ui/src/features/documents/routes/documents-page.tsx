@@ -1,5 +1,5 @@
 import { FileText, SearchX } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
@@ -15,7 +15,20 @@ import { DocumentUpload } from '../components/document-upload';
 import { DocumentsLoading } from '../components/documents-loading';
 import { useDocumentsQuery } from '../hooks/use-documents-query';
 import { useDocuments, useCreateDocument, useDeleteDocument } from '../hooks/use-documents';
+import { fileTypeFromFileName } from '../lib/document-mapping';
+import { hasActiveFilters } from '../lib/query';
+import { validateDocumentFile, type FileValidationError } from '../lib/validation';
 import type { DocumentRecord } from '../types';
+
+const VALIDATION_KEYS: Record<
+  FileValidationError,
+  'unsupportedType' | 'emptyFile' | 'tooLarge' | 'duplicate'
+> = {
+  'unsupported-type': 'unsupportedType',
+  'empty-file': 'emptyFile',
+  'too-large': 'tooLarge',
+  duplicate: 'duplicate',
+};
 
 export function DocumentsPage() {
   const { t } = useLanguage();
@@ -28,30 +41,62 @@ export function DocumentsPage() {
 
   const [pendingDelete, setPendingDelete] = useState<DocumentRecord | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
 
   const { data: pagedResult, isLoading, error, refetch } = listQuery;
-  const items: DocumentRecord[] = [...(pagedResult?.items ?? [])];
+  const items = useMemo<DocumentRecord[]>(
+    () => [...(pagedResult?.items ?? [])],
+    [pagedResult],
+  );
   const total = pagedResult?.totalCount ?? 0;
   const totalPages = pagedResult?.totalPages ?? 0;
 
   const handleUpload = useCallback(
     async (files: File[]) => {
+      const existing = items.map((document) => ({
+        name: document.fileName,
+        size: document.sizeBytes,
+      }));
+      const accepted: File[] = [];
+      const rejected: string[] = [];
+
       for (const file of files) {
+        const result = validateDocumentFile(file, [
+          ...existing,
+          ...accepted.map((acceptedFile) => ({
+            name: acceptedFile.name,
+            size: acceptedFile.size,
+          })),
+        ]);
+        if (result.ok) {
+          accepted.push(file);
+        } else {
+          rejected.push(`${file.name}: ${t.documents.validation[VALIDATION_KEYS[result.error]]}`);
+        }
+      }
+
+      setUploadErrors(rejected);
+
+      let failed = false;
+      for (const file of accepted) {
         try {
           await createDocument.mutateAsync({
-            type: 1,
+            type: fileTypeFromFileName(file.name),
             fileName: file.name,
             collectionName: null,
             sizeInBytes: file.size,
             file,
           });
         } catch {
-          // Upload errors are surfaced by the error state and refetch.
+          failed = true;
         }
+      }
+      if (failed) {
+        setUploadErrors((current) => [...current, t.documents.uploadFailed]);
       }
       void refetch();
     },
-    [createDocument, refetch],
+    [createDocument, items, refetch, t],
   );
 
   const handleDelete = useCallback(
@@ -59,7 +104,7 @@ export function DocumentsPage() {
       deleteDocument.mutate(document.id, {
         onSettled: () => {
           void refetch();
-          setAnnouncement(t.documents.deletedFromPreviewList(document.fileName));
+          setAnnouncement(t.documents.deletedAnnouncement(document.fileName));
         },
       });
     },
@@ -94,14 +139,25 @@ export function DocumentsPage() {
         isUploading={createDocument.isPending}
       />
 
+      {uploadErrors.length > 0 ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        >
+          <p className="font-medium">{t.documents.uploadRejectedTitle}</p>
+          <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
+            {uploadErrors.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <Card>
         <DocumentToolbar
           query={query}
           total={total}
           onSearchChange={documentsQuery.setSearch}
-          onStatusChange={documentsQuery.setStatus}
-          onTypeChange={documentsQuery.setType}
-          onSortChange={documentsQuery.setSort}
           onPageSizeChange={documentsQuery.setPageSize}
         />
 
@@ -110,7 +166,7 @@ export function DocumentsPage() {
             <DocumentsLoading />
           ) : items.length === 0 ? (
             <div className="p-4">
-              {query.q.trim() !== '' || query.status !== 'all' || query.type !== 'all' ? (
+              {hasActiveFilters(query) ? (
                 <EmptyState
                   icon={SearchX}
                   title={t.documents.filteredEmptyTitle}

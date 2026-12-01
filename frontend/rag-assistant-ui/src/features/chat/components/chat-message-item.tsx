@@ -1,6 +1,5 @@
-import { Bot, RefreshCw, UserRound } from 'lucide-react';
+import { Bot, UserRound } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/i18n/use-language';
 import { cn } from '@/lib/utils';
 
@@ -12,17 +11,9 @@ import { MessageSources } from './message-sources';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
-  isGenerating: boolean;
-  canRegenerate: boolean;
-  onRegenerate: () => void;
 }
 
-export function ChatMessageItem({
-  message,
-  isGenerating,
-  canRegenerate,
-  onRegenerate,
-}: ChatMessageItemProps) {
+export function ChatMessageItem({ message }: ChatMessageItemProps) {
   const { t, language } = useLanguage();
   const isUser = message.role === 'user';
   const roleLabel = isUser ? t.chat.userRole : t.chat.assistantRole;
@@ -46,11 +37,6 @@ export function ChatMessageItem({
           {time ? (
             <time dateTime={message.createdAt}>{time}</time>
           ) : null}
-          {isUser ? null : (
-            <span className="rounded-full border bg-muted/40 px-2 py-0.5 text-[10px]">
-              {t.chat.previewReplyNotice}
-            </span>
-          )}
         </header>
 
         {isUser ? (
@@ -77,20 +63,6 @@ export function ChatMessageItem({
             getText={() => message.content}
             className="h-8 px-2"
           />
-          {!isUser && canRegenerate ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onRegenerate}
-              disabled={isGenerating}
-              title={t.chat.regenerateUnavailable}
-              className="h-8 px-2 text-xs text-muted-foreground"
-            >
-              <RefreshCw aria-hidden />
-              {t.chat.regenerate}
-            </Button>
-          ) : null}
         </div>
       </div>
     </article>

@@ -1,10 +1,11 @@
 /**
  * Backend-verified wire DTOs for the chat feature.
  *
- * Source: RagAssistantApi controllers (ChatController.cs) and
- * RagAssistant.Application.Models.Chat. Shown as source-verified only;
- * the API cannot start (JWT secret < 32 chars), so these are not
- * runtime-verified.
+ * Verified against the running service's OpenAPI document
+ * (`https://localhost:7189/swagger/v1/swagger.json`) and the backend source
+ * (ChatController.cs, RagAssistant.Application.Models.Chat) on 2026-11-29.
+ * Route reachability is live-verified; an authenticated chat turn has not been
+ * executed from this workspace.
  */
 
 export type MessageEnum = 0 | 1 | 2 | 3 | 4;

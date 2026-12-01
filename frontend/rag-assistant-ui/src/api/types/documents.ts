@@ -1,33 +1,34 @@
 /**
  * Backend-verified wire DTOs for the documents feature.
  *
- * Source: RagAssistantApi controllers (DocumentsController.cs) and
- * RagAssistant.Application.Models.Documents. Shown as source-verified only;
- * the API cannot start (JWT secret < 32 chars), so these are not
- * runtime-verified.
+ * Verified against the running service's OpenAPI document
+ * (`https://localhost:7189/swagger/v1/swagger.json`) and the backend source
+ * (DocumentsController.cs, RagAssistant.Application.Models.Documents,
+ * RagAssistant.Domain.Enums) on 2026-11-29. Route reachability is live-verified;
+ * authenticated requests have not been executed from this workspace.
  */
 
 export type FileType = 0 | 1 | 2 | 3 | 4 | 5;
 
-export const FILE_TYPE: Record<string, FileType> = {
+export const FILE_TYPE = {
   unknown: 0,
   pdf: 1,
   doc: 2,
   xls: 3,
   txt: 4,
   csv: 5,
-} as const;
+} as const satisfies Record<string, FileType>;
 
 export type FileStatus = 0 | 1 | 2 | 3 | 4 | 5;
 
-export const FILE_STATUS: Record<string, FileStatus> = {
+export const FILE_STATUS = {
   unknown: 0,
   uploaded: 1,
   indexed: 2,
   failed: 3,
   processing: 4,
-  chunked: 5,
-} as const;
+  processed: 5,
+} as const satisfies Record<string, FileStatus>;
 
 export interface DocumentDto {
   id: number;

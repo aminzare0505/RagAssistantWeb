@@ -25,7 +25,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <HomePage /> },
               {
-                path: 'chat',
+                path: 'chat/:conversationId?',
                 hydrateFallbackElement,
                 lazy: async () => {
                   const { ChatPage } = await import('@/features/chat');

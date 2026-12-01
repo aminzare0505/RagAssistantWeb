@@ -1,9 +1,9 @@
 import {
-  Blocks,
   CircleAlert,
   CircleCheck,
+  CircleHelp,
   Clock,
-  Layers,
+  Database,
   Upload,
   type LucideIcon,
 } from 'lucide-react';
@@ -21,11 +21,11 @@ interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<DocumentStatus, StatusStyle> = {
+  unknown: { icon: CircleHelp, tone: 'neutral', iconClassName: 'text-muted-foreground' },
   uploaded: { icon: Upload, tone: 'neutral', iconClassName: 'text-muted-foreground' },
   processing: { icon: Clock, tone: 'info', iconClassName: 'text-info' },
-  chunking: { icon: Blocks, tone: 'info', iconClassName: 'text-info' },
-  embedding: { icon: Layers, tone: 'info', iconClassName: 'text-info' },
-  indexed: { icon: CircleCheck, tone: 'success', iconClassName: 'text-success' },
+  processed: { icon: CircleCheck, tone: 'success', iconClassName: 'text-success' },
+  indexed: { icon: Database, tone: 'info', iconClassName: 'text-info' },
   failed: { icon: CircleAlert, tone: 'destructive', iconClassName: 'text-destructive' },
 };
 

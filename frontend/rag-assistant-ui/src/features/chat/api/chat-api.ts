@@ -1,16 +1,16 @@
-import { buildUrl } from '@/api/http-client';
-import { request } from '@/api/http-client';
-import { getAccessToken } from '@/auth/token-store';
-import {
-  type ChatConversationDtoPagedResultApiResponse,
-  type ChatDetailsDtoApiResponse,
-  type Conversation,
+import { ApiError } from '@/api/api-error';
+import { request, requestStream } from '@/api/http-client';
+import type {
+  ChatConversationDtoPagedResultApiResponse,
+  ChatDetailsDtoApiResponse,
+  Conversation,
 } from '@/api/types/chat';
 
 const CHAT_BASE = '/api/Chat';
 
 /**
  * List the authenticated user's conversations, newest activity first.
+ * `GET /api/Chat?page&pageSize`
  */
 export async function listConversations(
   page: number,
@@ -23,7 +23,8 @@ export async function listConversations(
 }
 
 /**
- * Get a conversation's header, a page of messages, and their sources.
+ * Get a conversation header, a page of messages in sequence order, and the
+ * sources of every message. `GET /api/Chat/{id}?page&pageSize`
  */
 export async function getConversation(
   id: number,
@@ -37,25 +38,138 @@ export async function getConversation(
 }
 
 /**
- * SSE chat stream event types returned by POST /api/Chat/stream.
+ * Events surfaced while a chat turn streams.
+ * A failed stream rejects the promise instead of emitting an error event.
  */
-export type ChatStreamEvent =
-  | { type: 'chunk'; text: string }
-  | { type: 'done' }
-  | { type: 'error'; message: string };
+export type ChatStreamEvent = { type: 'chunk'; text: string } | { type: 'done' };
+
+export interface ChatSseParser {
+  push: (text: string) => void;
+  flush: () => void;
+}
 
 /**
- * Stream a chat conversation via Server-Sent Events.
+ * Incremental Server-Sent Events parser for the chat stream.
  *
- * Calls POST /api/Chat/stream with the conversation history. The backend
- * responds with text/event-stream; each `data:` frame is a JSON-encoded
- * text chunk, terminated by `[DONE]` or an `error` event.
+ * The backend writes `data: <json-encoded text>` frames, terminates the turn
+ * with `data: "[DONE]"`, or reports a failure as
+ * `event: error\ndata: "<message>"`. Exported so it can be unit tested without
+ * a live stream.
+ */
+export function createChatSseParser(
+  onEvent: (event: ChatStreamEvent) => void,
+): ChatSseParser {
+  let buffer = '';
+  let finished = false;
+
+  const handleFrame = (frame: string): boolean => {
+    let eventType = 'message';
+    const dataLines: string[] = [];
+
+    for (const rawLine of frame.split('\n')) {
+      const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+      if (line.startsWith(':')) {
+        continue;
+      }
+      if (line.startsWith('event:')) {
+        eventType = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).replace(/^ /, ''));
+      }
+    }
+
+    if (dataLines.length === 0) {
+      return false;
+    }
+
+    const data = dataLines.join('\n');
+
+    if (eventType === 'error') {
+      throw new ApiError('server', decodeSseText(data) ?? 'Chat streaming failed');
+    }
+
+    if (data === '[DONE]') {
+      onEvent({ type: 'done' });
+      return true;
+    }
+
+    const chunk = decodeSseText(data);
+    if (chunk !== null) {
+      onEvent({ type: 'chunk', text: chunk });
+    }
+    return false;
+  };
+
+  return {
+    push(text: string) {
+      if (finished) {
+        return;
+      }
+      buffer += text;
+
+      let separator = findFrameSeparator(buffer);
+      while (separator !== -1) {
+        const frame = buffer.slice(0, separator.index);
+        buffer = buffer.slice(separator.index + separator.length);
+        if (handleFrame(frame)) {
+          finished = true;
+          buffer = '';
+          return;
+        }
+        separator = findFrameSeparator(buffer);
+      }
+    },
+    flush() {
+      if (finished) {
+        return;
+      }
+      finished = true;
+
+      if (buffer.trim().length > 0) {
+        const frame = buffer;
+        buffer = '';
+        if (handleFrame(frame)) {
+          return;
+        }
+      }
+
+      // A stream that ends without [DONE] still completed the answer.
+      onEvent({ type: 'done' });
+    },
+  };
+}
+
+function findFrameSeparator(buffer: string): { index: number; length: number } | -1 {
+  const lf = buffer.indexOf('\n\n');
+  const crlf = buffer.indexOf('\r\n\r\n');
+
+  if (lf === -1 && crlf === -1) {
+    return -1;
+  }
+  if (crlf !== -1 && (lf === -1 || crlf < lf)) {
+    return { index: crlf, length: 4 };
+  }
+  return { index: lf, length: 2 };
+}
+
+/** `[DONE]` and chunks arrive JSON-encoded; plain text frames are tolerated. */
+function decodeSseText(data: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(data);
+    return typeof parsed === 'string' ? parsed : null;
+  } catch {
+    return data;
+  }
+}
+
+/**
+ * Stream a chat turn via `POST /api/Chat/stream`.
  *
- * @param conversations - Full conversation history (must end with a user message)
+ * @param conversations - Full history ending with the new user message
  * @param conversationId - Existing conversation id, or null to create a new one
- * @param title - Optional title for a new conversation
- * @param onEvent - Callback for each parsed stream event
- * @param signal - AbortSignal to cancel the stream
+ * @param title - Optional title when a new conversation is created
+ * @param onEvent - Called per streamed chunk and once when the turn ends
+ * @param signal - AbortSignal wired to the composer's stop control
  */
 export async function streamChat(
   conversations: readonly Conversation[],
@@ -64,98 +178,70 @@ export async function streamChat(
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const url = new URL(buildUrl(CHAT_BASE + '/stream'));
+  const params = new URLSearchParams();
   if (conversationId !== null) {
-    url.searchParams.set('conversationId', String(conversationId));
+    params.set('conversationId', String(conversationId));
   }
-  if (title !== null && title !== '') {
-    url.searchParams.set('title', title);
+  if (title !== null && title.trim() !== '') {
+    params.set('title', title);
   }
+  const query = params.toString();
 
-  const token = getAccessToken();
-  const headers: Record<string, string> = {
-    Accept: 'text/event-stream',
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+  const options = {
+    method: 'POST',
+    body: conversations,
+    ...(signal ? { signal } : {}),
+  } satisfies Parameters<typeof requestStream>[1];
 
-  const controller = new AbortController();
-  const combinedSignal = signal
-    ? AbortSignal.any([signal, controller.signal])
-    : controller.signal;
+  await requestStream(
+    `${CHAT_BASE}/stream${query ? `?${query}` : ''}`,
+    options,
+    async (response) => {
+      if (!response.body) {
+        throw new ApiError('contract', 'Streaming response has no body');
+      }
 
-  try {
-    const response = await fetch(url.toString(), {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(conversations),
-      signal: combinedSignal,
-    });
+      const parser = createChatSseParser(onEvent);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
 
-    if (!response.ok || !response.body) {
-      throw new Error(`Stream failed with HTTP ${response.status}`);
-    }
+      // A stop request must interrupt the read even when the response body does
+      // not surface the abort on its own, so race every read against the signal.
+      let rejectAbort: (() => void) | null = null;
+      const abortPromise = signal
+        ? new Promise<never>((_, reject) => {
+            rejectAbort = () => reject(new ApiError('aborted', 'Request was aborted'));
+          })
+        : null;
+      const handleAbort = () => rejectAbort?.();
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        buffer += decoder.decode(value, { stream: true });
-
-        let newlineIndex: number;
-        while ((newlineIndex = buffer.indexOf('\n\n')) >= 0) {
-          const frame = buffer.slice(0, newlineIndex);
-          buffer = buffer.slice(newlineIndex + 2);
-
-          const lines = frame.split('\n');
-          let eventType = 'data';
-          let data = '';
-
-          for (const line of lines) {
-            if (line.startsWith('event: ')) {
-              eventType = line.slice(7);
-            } else if (line.startsWith('data: ')) {
-              data += line.slice(6);
-            }
-          }
-
-          if (eventType === 'error') {
-            onEvent({ type: 'error', message: data });
-            return;
-          }
-
-          if (data === '[DONE]') {
-            onEvent({ type: 'done' });
-            return;
-          }
-
-          if (data) {
-            try {
-              const chunk: unknown = JSON.parse(data);
-              if (typeof chunk === 'string') {
-                onEvent({ type: 'chunk', text: chunk });
-              }
-            } catch {
-              // Ignore unparseable frames.
-            }
-          }
+      if (signal && abortPromise) {
+        // Keep a rejected promise from becoming an unhandled rejection when the
+        // stream completes before the caller stops it.
+        void abortPromise.catch(() => {});
+        if (signal.aborted) {
+          handleAbort();
+        } else {
+          signal.addEventListener('abort', handleAbort, { once: true });
         }
       }
-    } finally {
-      reader.releaseLock();
-    }
-  } catch (error) {
-    if ((error as DOMException).name === 'AbortError') {
-      return;
-    }
-    throw error;
-  }
+
+      try {
+        for (;;) {
+          const result = abortPromise
+            ? await Promise.race([reader.read(), abortPromise])
+            : await reader.read();
+          if (result.done) {
+            break;
+          }
+          parser.push(decoder.decode(result.value, { stream: true }));
+        }
+        parser.push(decoder.decode());
+        parser.flush();
+      } finally {
+        signal?.removeEventListener('abort', handleAbort);
+        reader.releaseLock();
+      }
+    },
+  );
 }
