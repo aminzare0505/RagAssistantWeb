@@ -1,0 +1,178 @@
+@page "/login"
+@layout EmptyLayout
+@using System.ComponentModel.DataAnnotations
+@inject IAuthenticationService AuthenticationService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Sign in · RagAssistant</PageTitle>
+
+<div class="login-page">
+    <div class="login-shell">
+        <section class="login-intro">
+            <span class="login-badge" aria-hidden="true">RAG</span>
+            <h1 class="login-title">RagAssistant</h1>
+            <p class="login-tagline">Search, summarise and chat with your own documents.</p>
+            <ul class="login-points">
+                <li>Answers grounded in your document collections</li>
+                <li>Documents managed from a single place</li>
+                <li>Access controlled by your account permissions</li>
+            </ul>
+        </section>
+
+        <section class="login-card card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h2 class="h4 mb-1">Sign in</h2>
+                <p class="text-muted small mb-4">
+                    Use the username and password of your RagAssistant account.
+                </p>
+
+                <EditForm Model="_model" OnValidSubmit="HandleSubmitAsync" class="login-form">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Username</label>
+                        <InputText id="username"
+                                   class="form-control form-control-lg"
+                                   @bind-Value="_model.Username"
+                                   autocomplete="username"
+                                   autocapitalize="none"
+                                   spellcheck="false"
+                                   placeholder="your.username"
+                                   aria-required="true"
+                                   disabled="@_isSubmitting" />
+                        <ValidationMessage For="() => _model.Username"
+                                           class="validation-message d-block small mt-1" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-group input-group-lg password-group">
+                            <InputText id="password"
+                                       type="@(_showPassword ? "text" : "password")"
+                                       class="form-control"
+                                       @bind-Value="_model.Password"
+                                       autocomplete="current-password"
+                                       aria-required="true"
+                                       disabled="@_isSubmitting" />
+                            <button type="button"
+                                    class="btn btn-outline-secondary password-toggle"
+                                    @onclick="TogglePasswordVisibility"
+                                    aria-pressed="@(_showPassword ? "true" : "false")"
+                                    aria-label="@(_showPassword ? "Hide password" : "Show password")"
+                                    disabled="@_isSubmitting">
+                                @(_showPassword ? "Hide" : "Show")
+                            </button>
+                        </div>
+                        <ValidationMessage For="() => _model.Password"
+                                           class="validation-message d-block small mt-1" />
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger d-flex align-items-start gap-2 py-2 px-3 small"
+                             role="alert"
+                             aria-live="assertive">
+                            <span aria-hidden="true">&#9888;</span>
+                            <span>@_errorMessage</span>
+                        </div>
+                    }
+
+                    <button type="submit"
+                            class="btn btn-primary btn-lg w-100 login-submit"
+                            disabled="@_isSubmitting">
+                        @if (_isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span>Signing in…</span>
+                        }
+                        else
+                        {
+                            <span>Sign in</span>
+                        }
+                    </button>
+                </EditForm>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private readonly LoginModel _model = new();
+
+    private bool _isSubmitting;
+    private bool _showPassword;
+    private bool _alreadyAuthenticated;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null)
+        {
+            return;
+        }
+
+        var state = await AuthenticationState;
+        _alreadyAuthenticated = state.User.Identity?.IsAuthenticated == true;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && _alreadyAuthenticated)
+        {
+            NavigationManager.NavigateTo(ReturnUrlValidator.Sanitize(ReturnUrl), replace: true);
+        }
+    }
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+
+    private async Task HandleSubmitAsync()
+    {
+        if (_isSubmitting)
+        {
+            // Guards against a second submit while the first request is in flight.
+            return;
+        }
+
+        _isSubmitting = true;
+        _errorMessage = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await AuthenticationService.LoginAsync(_model.Username, _model.Password);
+
+            // The password is only needed for the request itself.
+            _model.Password = string.Empty;
+
+            if (!result.Succeeded)
+            {
+                _errorMessage = result.ErrorMessage ?? AuthenticationMessages.Unexpected;
+                return;
+            }
+
+            // The token store notifies the AuthenticationStateProvider, so the cascading
+            // authentication state is updated before navigating - no page reload required.
+            NavigationManager.NavigateTo(ReturnUrlValidator.Sanitize(ReturnUrl));
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    public sealed class LoginModel
+    {
+        [Required(ErrorMessage = AuthenticationMessages.UsernameRequired)]
+        [StringLength(256, ErrorMessage = "The username is too long.")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = AuthenticationMessages.PasswordRequired)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

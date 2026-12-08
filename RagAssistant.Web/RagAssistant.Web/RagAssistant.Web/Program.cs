@@ -1,0 +1,45 @@
+using RagAssistant.Client;
+using RagAssistant.Web.Authentication;
+using RagAssistant.Web.Components;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// Api:BaseUrl / Api:TimeoutSeconds (validated at startup) and the token-free refresh channel.
+builder.Services.AddRagAssistantApiClient(builder.Configuration);
+
+// Token custody, authentication use cases, bearer handler and authentication state.
+// Must run after AddInteractiveServerComponents() so the framework's authentication state
+// provider can be replaced.
+builder.Services.AddRagAssistantAuthentication();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseHttpsRedirection();
+
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+
+// The component endpoints are anonymous at the HTTP level on purpose: this application has no
+// cookie/token authentication scheme reachable from a plain HTTP request (the tokens live in the
+// circuit-scoped store) and prerendering is disabled, so the HTTP response only contains the
+// application shell. Authorization is enforced inside the circuit by AuthorizeRouteView, which
+// redirects anonymous users to /login. Without AllowAnonymous() the authorization middleware would
+// try to challenge an unauthenticated HTTP request and fail because no authentication scheme exists.
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
+    .AllowAnonymous();
+
+app.Run();

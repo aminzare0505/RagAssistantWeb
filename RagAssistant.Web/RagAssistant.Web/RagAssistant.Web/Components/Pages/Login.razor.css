@@ -1,0 +1,116 @@
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1rem, 4vw, 3rem);
+    background:
+        radial-gradient(1100px 520px at 12% -10%, rgba(37, 140, 251, 0.16), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgba(58, 6, 71, 0.12), transparent 55%),
+        linear-gradient(180deg, #f7f9fc 0%, #eef2f8 100%);
+}
+
+.login-shell {
+    width: 100%;
+    max-width: 62rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 25rem);
+    gap: clamp(1.5rem, 5vw, 4rem);
+    align-items: center;
+}
+
+.login-intro {
+    color: #1f2937;
+}
+
+.login-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.85rem;
+    background: linear-gradient(135deg, #1b6ec2, #3a0647);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    box-shadow: 0 0.5rem 1.2rem rgba(27, 110, 194, 0.28);
+}
+
+.login-title {
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 1rem 0 0.5rem;
+}
+
+.login-tagline {
+    font-size: 1.05rem;
+    color: #4b5563;
+    max-width: 30rem;
+    margin-bottom: 0;
+}
+
+.login-points {
+    margin: 1.5rem 0 0;
+    padding-left: 1.1rem;
+    color: #4b5563;
+}
+
+.login-points li {
+    margin-bottom: 0.4rem;
+}
+
+.login-card {
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.login-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.password-group > .form-control {
+    border-right: 0;
+}
+
+.password-toggle {
+    min-width: 4.75rem;
+    font-size: 0.95rem;
+}
+
+.password-group > .form-control:focus {
+    z-index: 3;
+}
+
+@media (max-width: 991.98px) {
+    .login-shell {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 26rem;
+        gap: 1.75rem;
+    }
+
+    .login-intro {
+        text-align: center;
+    }
+
+    .login-tagline {
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .login-points {
+        display: none;
+    }
+
+    .login-card .card-body {
+        padding: 1.25rem !important;
+    }
+}

@@ -1,0 +1,54 @@
+@inherits LayoutComponentBase
+@inject IAuthenticationService AuthenticationService
+@inject NavigationManager NavigationManager
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <AuthorizeView>
+                <Authorized>
+                    <div class="user-area">
+                        <span class="user-chip" title="@context.User.Identity?.Name">
+                            <span class="user-avatar" aria-hidden="true">@ToUser(context.User).Initials</span>
+                            <span class="user-name">@ToUser(context.User).DisplayName</span>
+                        </span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="SignOutAsync">
+                            Sign out
+                        </button>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="login">Sign in</a>
+                </NotAuthorized>
+            </AuthorizeView>
+            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank" rel="noopener">About</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss" role="button" aria-label="Dismiss">&#10005;</span>
+</div>
+
+@code {
+    private static AuthenticationUser ToUser(System.Security.Claims.ClaimsPrincipal principal)
+        => AuthenticationUser.FromPrincipal(principal);
+
+    private async Task SignOutAsync()
+    {
+        await AuthenticationService.LogoutAsync();
+
+        // The authentication state is already anonymous; send the user to a page that can render.
+        NavigationManager.NavigateTo("login", replace: true);
+    }
+}

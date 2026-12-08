@@ -1,0 +1,29 @@
+@inject NavigationManager NavigationManager
+
+@* Anonymous users are sent to the sign-in page; the original path is carried in returnUrl. *@
+<div class="auth-status" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+    <span>Redirecting to sign in…</span>
+</div>
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var relativePath = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        var path = relativePath.Split('?', '#')[0];
+
+        if (path.Equals("login", StringComparison.OrdinalIgnoreCase))
+        {
+            // Never bounce the sign-in page onto itself.
+            return;
+        }
+
+        var returnUrl = Uri.EscapeDataString("/" + relativePath);
+        NavigationManager.NavigateTo($"login?returnUrl={returnUrl}", replace: true);
+    }
+}

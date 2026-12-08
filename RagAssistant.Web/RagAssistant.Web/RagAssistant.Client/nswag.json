@@ -1,0 +1,27 @@
+{
+  "runtime": "Net100",
+  "documentGenerator": {
+    "fromDocument": {
+      "url": "https://localhost:7189/swagger/v1/swagger.json"
+    }
+  },
+  "codeGenerators": {
+    "openApiToCSharpClient": {
+      "className": "{controller}Client",
+      "namespace": "RagAssistant.Client.Generated",
+      "operationGenerationMode": "MultipleClientsFromOperationId",
+      "generateClientClasses": true,
+      "generateClientInterfaces": true,
+      "injectHttpClient": true,
+      "disposeHttpClient": false,
+      "useBaseUrl": false,
+      "generateBaseUrlProperty": false,
+      "generateOptionalParameters": true,
+      "generateNullableReferenceTypes": true,
+      "jsonLibrary": "SystemTextJson",
+      "generateDtoTypes": true,
+      "output": "Generated/RagAssistantApiClient.cs"
+    }
+  }
+}
+
