@@ -1,0 +1,1230 @@
+@page "/documents"
+@attribute [Authorize]
+@implements IDisposable
+@inject IDocumentService DocumentService
+@inject IAuthenticationService AuthenticationService
+
+<PageTitle>Documents · RagAssistant</PageTitle>
+
+<div class="documents-page">
+    <header class="documents-header">
+        <div class="documents-heading">
+            <span class="documents-eyebrow">Library</span>
+            <h1>Documents</h1>
+            <p class="documents-subtitle">
+                Upload the files your assistant can search, and keep their metadata up to date.
+            </p>
+        </div>
+
+        <div class="documents-header-actions">
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    @onclick="RefreshAsync"
+                    disabled="@_isLoading">
+                <span class="spinner-border spinner-border-sm me-1 @(_isLoading ? string.Empty : "visually-hidden")"
+                      aria-hidden="true"></span>
+                Refresh
+            </button>
+            @if (_canCreate)
+            {
+                <button type="button" class="btn btn-primary" @onclick="OpenUploadDialog">
+                    Upload document
+                </button>
+            }
+        </div>
+    </header>
+
+    <section class="documents-toolbar" aria-label="Document filters">
+        <div class="documents-search">
+            <label class="visually-hidden" for="documents-search">Search documents</label>
+            <div class="input-group">
+                <span class="input-group-text" aria-hidden="true">&#128269;</span>
+                <input id="documents-search"
+                       type="search"
+                       class="form-control"
+                       placeholder="Search by file or collection name"
+                       maxlength="256"
+                       value="@_search"
+                       @oninput="OnSearchInputAsync"
+                       @onkeydown="OnSearchKeyDown"
+                       disabled="@_isLoading" />
+                @if (!string.IsNullOrEmpty(_search))
+                {
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            @onclick="ClearSearchAsync"
+                            aria-label="Clear search">
+                        Clear
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="documents-toolbar-meta">
+            <label class="visually-hidden" for="documents-page-size">Documents per page</label>
+            <select id="documents-page-size"
+                    class="form-select form-select-sm"
+                    @bind="_pageSize"
+                    @bind:after="OnPageSizeChangedAsync"
+                    disabled="@_isLoading">
+                @foreach (var size in PageSizes)
+                {
+                    <option value="@size">@size per page</option>
+                }
+            </select>
+
+            @if (_pageData is not null)
+            {
+                <span class="documents-count">
+                    @_pageData.TotalCount @(_pageData.TotalCount == 1 ? "document" : "documents")
+                </span>
+            }
+        </div>
+    </section>
+
+    @if (_notice is not null)
+    {
+        <div class="alert alert-success d-flex align-items-start gap-2 py-2 px-3" role="status" aria-live="polite">
+            <span aria-hidden="true">&#10003;</span>
+            <span class="flex-grow-1">@_notice</span>
+            <button type="button" class="btn-close" aria-label="Dismiss" @onclick="DismissNotice"></button>
+        </div>
+    }
+
+    @if (_loadError is not null)
+    {
+        <div class="alert alert-danger py-2 px-3" role="alert" aria-live="assertive">
+            <div class="d-flex align-items-start gap-2">
+                <span aria-hidden="true">&#9888;</span>
+                <div class="flex-grow-1">
+                    <div>@_loadError</div>
+                    @if (_loadErrors.Count > 0)
+                    {
+                        <ul class="mb-0 mt-1 small">
+                            @foreach (var error in _loadErrors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RefreshAsync">Retry</button>
+            </div>
+        </div>
+    }
+
+    <section class="documents-card" aria-busy="@(_isLoading ? "true" : "false")">
+        <div class="documents-progress @(_isLoading ? "is-active" : string.Empty)" aria-hidden="true"></div>
+
+        <div class="table-responsive">
+            <table class="table documents-table align-middle mb-0">
+                <caption class="visually-hidden">Documents available to the assistant</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Document</th>
+                        <th scope="col" class="d-none d-sm-table-cell">Type</th>
+                        <th scope="col" class="d-none d-md-table-cell">Size</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="d-none d-lg-table-cell">Added</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_isLoading && _documents.Count == 0)
+                    {
+                        @for (var row = 0; row < 4; row++)
+                        {
+                            <tr class="documents-skeleton-row" aria-hidden="true">
+                                <td><span class="documents-skeleton w-75"></span></td>
+                                <td class="d-none d-sm-table-cell"><span class="documents-skeleton w-50"></span></td>
+                                <td class="d-none d-md-table-cell"><span class="documents-skeleton w-50"></span></td>
+                                <td><span class="documents-skeleton w-75"></span></td>
+                                <td class="d-none d-lg-table-cell"><span class="documents-skeleton w-75"></span></td>
+                                <td><span class="documents-skeleton w-50 ms-auto"></span></td>
+                            </tr>
+                        }
+                    }
+                    else if (_documents.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <div class="documents-empty">
+                                    <span class="documents-empty-icon" aria-hidden="true">&#128196;</span>
+                                    @if (!string.IsNullOrWhiteSpace(_search))
+                                    {
+                                        <h2 class="h6 mb-1">No documents match your search</h2>
+                                        <p class="text-muted small mb-3">
+                                            Try a different file or collection name.
+                                        </p>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ClearSearchAsync">
+                                            Clear search
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <h2 class="h6 mb-1">No documents yet</h2>
+                                        <p class="text-muted small mb-3">
+                                            Upload a PDF, Word, Excel, text or CSV file to get started.
+                                        </p>
+                                        @if (_canCreate)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-primary" @onclick="OpenUploadDialog">
+                                                Upload document
+                                            </button>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var document in _documents)
+                        {
+                            var type = DocumentTypeInfo.From(document.Type);
+                            var status = DocumentStatusInfo.From(document.Status);
+
+                            <tr>
+                                <td>
+                                    <div class="documents-name">
+                                        <span class="doc-type @type.CssClass" aria-hidden="true">@type.ShortLabel</span>
+                                        <div class="documents-name-text">
+                                            <span class="documents-name-title" title="@DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                                @DocumentFormat.DisplayName(document.FileName, document.Id)
+                                            </span>
+                                            <span class="documents-name-meta">
+                                                @if (!string.IsNullOrWhiteSpace(document.CollectionName))
+                                                {
+                                                    <span class="documents-collection">@document.CollectionName</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">No collection</span>
+                                                }
+                                                <span class="documents-meta-separator" aria-hidden="true">·</span>
+                                                <span class="d-lg-none">@DocumentFormat.Created(document.CreationDate)</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="d-none d-sm-table-cell">
+                                    <span class="documents-type-label">@type.Label</span>
+                                </td>
+                                <td class="d-none d-md-table-cell">
+                                    <span class="documents-size">@DocumentFormat.Size(document.SizeInBytes)</span>
+                                </td>
+                                <td>
+                                    <span class="badge @status.BadgeClass documents-status" title="@status.Description">
+                                        @if (status.IsBusy)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                                        }
+                                        @status.Label
+                                    </span>
+                                </td>
+                                <td class="d-none d-lg-table-cell">
+                                    <span class="documents-date" title="@DocumentFormat.CreatedFull(document.CreationDate)">
+                                        @DocumentFormat.Created(document.CreationDate)
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="documents-actions">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                @onclick="() => OpenDetailsAsync(document)"
+                                                aria-label="View details for @DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                            Details
+                                        </button>
+                                        @if (_canUpdate)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary"
+                                                    @onclick="() => OpenEditDialog(document)"
+                                                    aria-label="Edit @DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                                Edit
+                                            </button>
+                                        }
+                                        @if (_canDelete)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    @onclick="() => AskDelete(document)"
+                                                    aria-label="Delete @DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                                Delete
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (_pageData is not null && _pageData.TotalCount > 0)
+        {
+            var pageData = _pageData;
+
+            <footer class="documents-pagination">
+                <span class="documents-range">
+                    @(RangeStart)–@(RangeEnd) of @pageData.TotalCount
+                </span>
+                <div class="documents-pager">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            @onclick="() => GoToPageAsync(1)"
+                            disabled="@(!CanGoPrevious)">
+                        First
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            @onclick="() => GoToPageAsync(_page - 1)"
+                            disabled="@(!CanGoPrevious)">
+                        Previous
+                    </button>
+                    <span class="documents-page-indicator">
+                        Page @_page of @(Math.Max(pageData.TotalPages, 1))
+                    </span>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            @onclick="() => GoToPageAsync(_page + 1)"
+                            disabled="@(!CanGoNext)">
+                        Next
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            @onclick="() => GoToPageAsync(pageData.TotalPages)"
+                            disabled="@(!CanGoNext)">
+                        Last
+                    </button>
+                </div>
+            </footer>
+        }
+    </section>
+</div>
+
+@if (_showUpload)
+{
+    <div class="documents-modal" @onclick="CloseUploadFromBackdrop">
+        <div class="documents-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="upload-dialog-title"
+             tabindex="-1"
+             @ref="_dialogRef"
+             @onkeydown="OnDialogKeyDown"
+             @onclick:stopPropagation="true">
+            <header class="documents-dialog-header">
+                <h2 id="upload-dialog-title" class="h5 mb-0">Upload document</h2>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseUpload" disabled="@_isUploading"></button>
+            </header>
+
+            <div class="documents-dialog-body">
+                <p class="text-muted small">
+                    The file is stored by the API and queued for processing. Supported formats:
+                    PDF, Word, Excel, text and CSV.
+                </p>
+
+                <div class="upload-picker @(_uploadFile is null ? string.Empty : "has-file")">
+                    <InputFile id="document-file"
+                               class="visually-hidden"
+                               accept="@DocumentTypeInfo.AcceptAttribute"
+                               OnChange="OnFileSelected"
+                               disabled="@_isUploading" />
+                    <label for="document-file" class="btn btn-outline-primary btn-sm">Choose file</label>
+                    @if (_uploadFile is null)
+                    {
+                        <span class="upload-hint">
+                            No file selected · up to @DocumentFormat.Size(DocumentUploadLimits.MaxBytes)
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="upload-file">
+                            <span class="upload-file-name" title="@_uploadFile.Name">@_uploadFile.Name</span>
+                            <span class="upload-file-size">@DocumentFormat.Size(_uploadFile.Size)</span>
+                        </span>
+                    }
+                </div>
+
+                @if (_uploadFile is not null && _uploadTypeValue != 0)
+                {
+                    var selectedType = DocumentTypeInfo.From((FileType)_uploadTypeValue);
+                    <p class="small text-muted mt-2 mb-3">
+                        Detected type: <span class="badge text-bg-secondary">@selectedType.Label</span>
+                    </p>
+                }
+
+                <div class="mb-3 mt-3">
+                    <label class="form-label" for="upload-collection">
+                        Collection <span class="text-muted fw-normal">(optional)</span>
+                    </label>
+                    <input id="upload-collection"
+                           class="form-control"
+                           maxlength="256"
+                           placeholder="e.g. contracts-2026"
+                           @bind="_uploadCollection"
+                           @bind:event="oninput"
+                           disabled="@_isUploading" />
+                    <div class="form-text">Letters, digits, underscores and hyphens only.</div>
+                </div>
+
+                @if (_uploadErrors.Count > 0)
+                {
+                    <div class="alert alert-danger py-2 px-3 small mb-0" role="alert" aria-live="assertive">
+                        <ul class="mb-0 ps-3">
+                            @foreach (var error in _uploadErrors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+
+            <footer class="documents-dialog-footer">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseUpload" disabled="@_isUploading">
+                    Cancel
+                </button>
+                <button type="button"
+                        class="btn btn-primary"
+                        @onclick="UploadAsync"
+                        disabled="@(_isUploading || _uploadFile is null)">
+                    @if (_isUploading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        <span>Uploading…</span>
+                    }
+                    else
+                    {
+                        <span>Upload</span>
+                    }
+                </button>
+            </footer>
+        </div>
+    </div>
+}
+
+@if (_showDetails && _detailsDocument is not null)
+{
+    var detailsType = DocumentTypeInfo.From(_detailsDocument.Type);
+    var detailsStatus = DocumentStatusInfo.From(_detailsDocument.Status);
+
+    <div class="documents-modal" @onclick="CloseDetailsFromBackdrop">
+        <div class="documents-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="details-dialog-title"
+             tabindex="-1"
+             @ref="_dialogRef"
+             @onkeydown="OnDialogKeyDown"
+             @onclick:stopPropagation="true">
+            <header class="documents-dialog-header">
+                <h2 id="details-dialog-title" class="h5 mb-0">Document details</h2>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDetails"></button>
+            </header>
+
+            <div class="documents-dialog-body">
+                @if (_detailsLoading)
+                {
+                    <p class="text-muted small mb-2" role="status">
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        Refreshing details…
+                    </p>
+                }
+
+                @if (_detailsError is not null)
+                {
+                    <div class="alert alert-warning py-2 px-3 small" role="alert">@_detailsError</div>
+                }
+
+                <div class="documents-detail-title">
+                    <span class="doc-type @detailsType.CssClass" aria-hidden="true">@detailsType.ShortLabel</span>
+                    <div>
+                        <div class="documents-detail-name">@DocumentFormat.DisplayName(_detailsDocument.FileName, _detailsDocument.Id)</div>
+                        <span class="badge @detailsStatus.BadgeClass">@detailsStatus.Label</span>
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-2">@detailsStatus.Description</p>
+
+                <dl class="documents-detail-list">
+                    <dt>Identifier</dt>
+                    <dd>#@_detailsDocument.Id</dd>
+
+                    <dt>Type</dt>
+                    <dd>@detailsType.Label</dd>
+
+                    <dt>Collection</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(_detailsDocument.CollectionName) ? "—" : _detailsDocument.CollectionName)</dd>
+
+                    <dt>Size</dt>
+                    <dd>@DocumentFormat.Size(_detailsDocument.SizeInBytes)</dd>
+
+                    <dt>Added</dt>
+                    <dd title="@DocumentFormat.CreatedFull(_detailsDocument.CreationDate)">
+                        @DocumentFormat.Created(_detailsDocument.CreationDate)
+                    </dd>
+
+                    <dt>Status</dt>
+                    <dd>@detailsStatus.Label</dd>
+                </dl>
+            </div>
+
+            <footer class="documents-dialog-footer">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseDetails">Close</button>
+                @if (_canUpdate)
+                {
+                    <button type="button" class="btn btn-outline-primary" @onclick="EditFromDetails">
+                        Edit metadata
+                    </button>
+                }
+                @if (_canDelete)
+                {
+                    <button type="button" class="btn btn-outline-danger" @onclick="DeleteFromDetails">
+                        Delete
+                    </button>
+                }
+            </footer>
+        </div>
+    </div>
+}
+
+@if (_showEdit && _editModel is not null)
+{
+    var editModel = _editModel;
+
+    <div class="documents-modal" @onclick="CloseEditFromBackdrop">
+        <div class="documents-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="edit-dialog-title"
+             tabindex="-1"
+             @ref="_dialogRef"
+             @onkeydown="OnDialogKeyDown"
+             @onclick:stopPropagation="true">
+            <EditForm Model="editModel" OnValidSubmit="SaveEditAsync" class="documents-form">
+                <header class="documents-dialog-header">
+                    <h2 id="edit-dialog-title" class="h5 mb-0">Edit document</h2>
+                    <button type="button" class="btn-close" aria-label="Close" @onclick="CloseEdit" disabled="@_isSaving"></button>
+                </header>
+
+                <div class="documents-dialog-body">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label" for="edit-file-name">File name</label>
+                        <InputText id="edit-file-name"
+                                   class="form-control"
+                                   @bind-Value="editModel.FileName"
+                                   disabled="@_isSaving" />
+                        <ValidationMessage For="() => editModel.FileName" class="validation-message small d-block mt-1" />
+                        <div class="form-text">The extension must stay compatible with the document type.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="edit-collection">
+                            Collection <span class="text-muted fw-normal">(optional)</span>
+                        </label>
+                        <InputText id="edit-collection"
+                                   class="form-control"
+                                   @bind-Value="editModel.CollectionName"
+                                   disabled="@_isSaving" />
+                        <ValidationMessage For="() => editModel.CollectionName" class="validation-message small d-block mt-1" />
+                        <div class="form-text">Letters, digits, underscores and hyphens only.</div>
+                    </div>
+
+                    <dl class="documents-detail-list documents-detail-list-compact">
+                        <dt>Type</dt>
+                        <dd>@DocumentTypeInfo.From(editModel.Type).Label (read-only)</dd>
+                        <dt>Size</dt>
+                        <dd>@DocumentFormat.Size(editModel.SizeInBytes) (read-only)</dd>
+                    </dl>
+
+                    @if (_editError is not null)
+                    {
+                        <div class="alert alert-danger py-2 px-3 small mb-0" role="alert" aria-live="assertive">
+                            <div>@_editError</div>
+                            @if (_editErrors.Count > 0)
+                            {
+                                <ul class="mb-0 mt-1 ps-3">
+                                    @foreach (var error in _editErrors)
+                                    {
+                                        <li>@error</li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <footer class="documents-dialog-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="CloseEdit" disabled="@_isSaving">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" disabled="@_isSaving">
+                        @if (_isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                            <span>Saving…</span>
+                        }
+                        else
+                        {
+                            <span>Save changes</span>
+                        }
+                    </button>
+                </footer>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@if (_showDelete && _deleteTarget is not null)
+{
+    <div class="documents-modal" @onclick="CloseDeleteFromBackdrop">
+        <div class="documents-dialog documents-dialog-sm"
+             role="alertdialog"
+             aria-modal="true"
+             aria-labelledby="delete-dialog-title"
+             aria-describedby="delete-dialog-description"
+             tabindex="-1"
+             @ref="_dialogRef"
+             @onkeydown="OnDialogKeyDown"
+             @onclick:stopPropagation="true">
+            <header class="documents-dialog-header">
+                <h2 id="delete-dialog-title" class="h5 mb-0">Delete document</h2>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDelete" disabled="@_isDeleting"></button>
+            </header>
+
+            <div class="documents-dialog-body">
+                <p id="delete-dialog-description" class="mb-2">
+                    Delete <strong>@DocumentFormat.DisplayName(_deleteTarget.FileName, _deleteTarget.Id)</strong>?
+                </p>
+                <p class="text-muted small mb-0">
+                    The document and its indexed content will be removed. Documents cited by chat
+                    messages cannot be deleted.
+                </p>
+
+                @if (_deleteError is not null)
+                {
+                    <div class="alert alert-danger py-2 px-3 small mt-3 mb-0" role="alert" aria-live="assertive">
+                        @_deleteError
+                    </div>
+                }
+            </div>
+
+            <footer class="documents-dialog-footer">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseDelete" disabled="@_isDeleting">
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-danger" @onclick="ConfirmDeleteAsync" disabled="@_isDeleting">
+                    @if (_isDeleting)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        <span>Deleting…</span>
+                    }
+                    else
+                    {
+                        <span>Delete document</span>
+                    }
+                </button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly int[] PageSizes = [10, 20, 50, 100];
+
+    private readonly List<DocumentDto> _documents = [];
+    private readonly List<string> _loadErrors = [];
+    private readonly List<string> _uploadErrors = [];
+    private readonly List<string> _editErrors = [];
+
+    private DocumentDtoPagedResult? _pageData;
+    private string _search = string.Empty;
+    private int _page = 1;
+    private int _pageSize = 20;
+    private bool _isLoading;
+    private string? _loadError;
+    private string? _notice;
+    private int _loadVersion;
+
+    private bool _permissionsKnown;
+    private bool _canCreate;
+    private bool _canUpdate;
+    private bool _canDelete;
+
+    private CancellationTokenSource? _searchCts;
+    private ElementReference _dialogRef;
+
+    private bool _showUpload;
+    private IBrowserFile? _uploadFile;
+    private int _uploadTypeValue;
+    private string? _uploadCollection;
+    private bool _isUploading;
+
+    private bool _showDetails;
+    private DocumentDto? _detailsDocument;
+    private bool _detailsLoading;
+    private string? _detailsError;
+
+    private bool _showEdit;
+    private EditDocumentModel? _editModel;
+    private bool _isSaving;
+    private string? _editError;
+
+    private bool _showDelete;
+    private DocumentDto? _deleteTarget;
+    private bool _isDeleting;
+    private string? _deleteError;
+
+    private bool CanGoPrevious => _page > 1;
+
+    private bool CanGoNext => _pageData is not null && _page < _pageData.TotalPages;
+
+    private int RangeStart => ((_page - 1) * _pageSize) + 1;
+
+    private int RangeEnd => _pageData is null
+        ? 0
+        : Math.Min(_page * _pageSize, _pageData.TotalCount);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthenticationService.GetCurrentUserAsync();
+
+        // UI gating only. When the token carries no permission claims the actions stay visible and
+        // the API remains the authority (a 403 is surfaced as a clear message).
+        _permissionsKnown = user is { Permissions.Count: > 0 };
+        _canCreate = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Create);
+        _canUpdate = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Update);
+        _canDelete = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Delete);
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync(bool keepNotice = false)
+    {
+        var version = ++_loadVersion;
+
+        _isLoading = true;
+        _loadError = null;
+        _loadErrors.Clear();
+
+        if (!keepNotice)
+        {
+            _notice = null;
+        }
+
+        StateHasChanged();
+
+        var result = await DocumentService.GetDocumentsAsync(
+            string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
+            _page,
+            _pageSize);
+
+        if (version != _loadVersion)
+        {
+            // A newer request superseded this one.
+            return;
+        }
+
+        _isLoading = false;
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            _pageData = null;
+            _documents.Clear();
+            _loadError = result.Message ?? DocumentMessages.ListFailed;
+            _loadErrors.AddRange(result.Errors);
+            return;
+        }
+
+        _pageData = result.Value;
+        _documents.Clear();
+        _documents.AddRange(result.Value.Items ?? []);
+
+        if (result.Value.TotalPages > 0 && _page > result.Value.TotalPages)
+        {
+            // The last page disappeared (for example after a delete); reload the new last page.
+            _page = result.Value.TotalPages;
+            await LoadAsync(keepNotice: true);
+        }
+    }
+
+    private async Task RefreshAsync() => await LoadAsync(keepNotice: true);
+
+    private async Task OnSearchInputAsync(ChangeEventArgs args)
+    {
+        _search = args.Value?.ToString() ?? string.Empty;
+
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+
+        try
+        {
+            await Task.Delay(350, cts.Token);
+
+            if (cts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _page = 1;
+            await LoadAsync();
+        }
+        catch (TaskCanceledException)
+        {
+            // A newer keystroke replaced this search.
+        }
+    }
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs args)
+    {
+        if (!string.Equals(args.Key, "Enter", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _searchCts?.Cancel();
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task ClearSearchAsync()
+    {
+        _searchCts?.Cancel();
+        _search = string.Empty;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task OnPageSizeChangedAsync()
+    {
+        _page = 1;
+        await LoadAsync(keepNotice: true);
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        var target = Math.Max(1, page);
+
+        if (_pageData is not null && _pageData.TotalPages > 0)
+        {
+            target = Math.Min(target, _pageData.TotalPages);
+        }
+
+        if (target == _page)
+        {
+            return;
+        }
+
+        _page = target;
+        await LoadAsync(keepNotice: true);
+    }
+
+    private void DismissNotice() => _notice = null;
+
+    private void OpenUploadDialog()
+    {
+        _showUpload = true;
+        _uploadFile = null;
+        _uploadTypeValue = 0;
+        _uploadCollection = null;
+        _uploadErrors.Clear();
+        _ = FocusDialogAsync();
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs args)
+    {
+        _uploadErrors.Clear();
+        _uploadFile = args.File;
+        _uploadTypeValue = (int)DocumentTypeInfo.TypeFromFileName(args.File.Name);
+
+        if (_uploadTypeValue == 0)
+        {
+            _uploadErrors.Add(DocumentMessages.UnsupportedFileType);
+        }
+        else if (args.File.Size > DocumentUploadLimits.MaxBytes)
+        {
+            _uploadErrors.Add(DocumentMessages.FileTooLarge);
+        }
+    }
+
+    private async Task UploadAsync()
+    {
+        if (_isUploading)
+        {
+            return;
+        }
+
+        _uploadErrors.Clear();
+
+        if (_uploadFile is null)
+        {
+            _uploadErrors.Add(DocumentMessages.FileRequired);
+            return;
+        }
+
+        if (_uploadTypeValue == 0)
+        {
+            _uploadErrors.Add(DocumentMessages.UnsupportedFileType);
+            return;
+        }
+
+        var collectionErrors = DocumentMetadataValidator.ValidateCollectionName(_uploadCollection);
+
+        if (collectionErrors.Count > 0)
+        {
+            _uploadErrors.AddRange(collectionErrors);
+            return;
+        }
+
+        _isUploading = true;
+
+        try
+        {
+            await using var stream = _uploadFile.OpenReadStream(DocumentUploadLimits.MaxBytes);
+
+            var result = await DocumentService.UploadAsync(
+                new DocumentUpload(
+                    (FileType)_uploadTypeValue,
+                    _uploadFile.Name,
+                    string.IsNullOrWhiteSpace(_uploadCollection) ? null : _uploadCollection.Trim(),
+                    _uploadFile.Size,
+                    stream));
+
+            if (!result.IsSuccess)
+            {
+                _uploadErrors.Add(result.Message ?? DocumentMessages.UploadFailed);
+                _uploadErrors.AddRange(result.Errors);
+                return;
+            }
+
+            var uploadedName = DocumentFormat.DisplayName(_uploadFile.Name);
+
+            ResetUploadState();
+            _notice = $"{DocumentMessages.UploadSucceeded} \"{uploadedName}\"";
+            _page = 1;
+            await LoadAsync(keepNotice: true);
+        }
+        catch (IOException)
+        {
+            // OpenReadStream throws when the browser file exceeds the transport guard.
+            _uploadErrors.Add(DocumentMessages.FileTooLarge);
+        }
+        finally
+        {
+            _isUploading = false;
+        }
+    }
+
+    private void CloseUpload()
+    {
+        if (_isUploading)
+        {
+            return;
+        }
+
+        ResetUploadState();
+    }
+
+    private void ResetUploadState()
+    {
+        _showUpload = false;
+        _uploadFile = null;
+        _uploadTypeValue = 0;
+        _uploadCollection = null;
+        _uploadErrors.Clear();
+    }
+
+    private void CloseUploadFromBackdrop()
+    {
+        if (!_isUploading)
+        {
+            CloseUpload();
+        }
+    }
+
+    private async Task OpenDetailsAsync(DocumentDto document)
+    {
+        _showDetails = true;
+        _detailsDocument = document;
+        _detailsError = null;
+        _detailsLoading = true;
+        _ = FocusDialogAsync();
+
+        var result = await DocumentService.GetDocumentAsync(document.Id);
+
+        _detailsLoading = false;
+
+        if (result.IsSuccess && result.Value is not null)
+        {
+            _detailsDocument = result.Value;
+        }
+        else
+        {
+            _detailsError = result.Message ?? DocumentMessages.DetailsFailed;
+        }
+    }
+
+    private void CloseDetails()
+    {
+        _showDetails = false;
+        _detailsDocument = null;
+        _detailsError = null;
+        _detailsLoading = false;
+    }
+
+    private void CloseDetailsFromBackdrop() => CloseDetails();
+
+    private void EditFromDetails()
+    {
+        if (_detailsDocument is null)
+        {
+            return;
+        }
+
+        var document = _detailsDocument;
+        CloseDetails();
+        OpenEditDialog(document);
+    }
+
+    private void OpenEditDialog(DocumentDto document)
+    {
+        _editModel = new EditDocumentModel
+        {
+            Id = document.Id,
+            Type = document.Type,
+            SizeInBytes = document.SizeInBytes,
+            FileName = document.FileName ?? string.Empty,
+            CollectionName = document.CollectionName,
+        };
+
+        _editError = null;
+        _editErrors.Clear();
+        _showEdit = true;
+        _ = FocusDialogAsync();
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (_isSaving || _editModel is null)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _editError = null;
+        _editErrors.Clear();
+
+        try
+        {
+            var result = await DocumentService.UpdateMetadataAsync(
+                _editModel.Id,
+                _editModel.Type,
+                _editModel.FileName.Trim(),
+                string.IsNullOrWhiteSpace(_editModel.CollectionName) ? null : _editModel.CollectionName.Trim(),
+                _editModel.SizeInBytes);
+
+            if (!result.IsSuccess)
+            {
+                _editError = result.Message ?? DocumentMessages.UpdateFailed;
+                _editErrors.AddRange(result.Errors);
+                return;
+            }
+
+            ResetEditState();
+            _notice = DocumentMessages.UpdateSucceeded;
+            await LoadAsync(keepNotice: true);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void CloseEdit()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        ResetEditState();
+    }
+
+    private void ResetEditState()
+    {
+        _showEdit = false;
+        _editModel = null;
+        _editError = null;
+        _editErrors.Clear();
+    }
+
+    private void CloseEditFromBackdrop()
+    {
+        if (!_isSaving)
+        {
+            CloseEdit();
+        }
+    }
+
+    private void AskDelete(DocumentDto document)
+    {
+        _deleteTarget = document;
+        _deleteError = null;
+        _showDelete = true;
+        _ = FocusDialogAsync();
+    }
+
+    private void DeleteFromDetails()
+    {
+        if (_detailsDocument is null)
+        {
+            return;
+        }
+
+        var document = _detailsDocument;
+        CloseDetails();
+        AskDelete(document);
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_isDeleting || _deleteTarget is null)
+        {
+            return;
+        }
+
+        _isDeleting = true;
+        _deleteError = null;
+
+        try
+        {
+            var result = await DocumentService.DeleteAsync(_deleteTarget.Id);
+
+            if (!result.IsSuccess)
+            {
+                _deleteError = result.Message ?? DocumentMessages.DeleteFailed;
+                return;
+            }
+
+            var wasLastOnPage = _documents.Count == 1;
+
+            _showDelete = false;
+            _deleteTarget = null;
+            _notice = DocumentMessages.DeleteSucceeded;
+
+            if (wasLastOnPage && _page > 1)
+            {
+                _page--;
+            }
+
+            await LoadAsync(keepNotice: true);
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
+
+    private void CloseDelete()
+    {
+        if (_isDeleting)
+        {
+            return;
+        }
+
+        _showDelete = false;
+        _deleteTarget = null;
+        _deleteError = null;
+    }
+
+    private void CloseDeleteFromBackdrop()
+    {
+        if (!_isDeleting)
+        {
+            CloseDelete();
+        }
+    }
+
+    private async Task FocusDialogAsync()
+    {
+        await Task.Yield();
+
+        try
+        {
+            await _dialogRef.FocusAsync();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException)
+        {
+            // The dialog was closed before it rendered.
+        }
+    }
+
+    private void OnDialogKeyDown(KeyboardEventArgs args)
+    {
+        if (!string.Equals(args.Key, "Escape", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (_showDelete)
+        {
+            CloseDelete();
+        }
+        else if (_showEdit)
+        {
+            CloseEdit();
+        }
+        else if (_showUpload)
+        {
+            CloseUpload();
+        }
+        else if (_showDetails)
+        {
+            CloseDetails();
+        }
+    }
+
+    public void Dispose()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+    }
+
+    /// <summary>
+    /// Edit model for the metadata dialog. Validation mirrors the backend rules; the API validates
+    /// again and remains authoritative.
+    /// </summary>
+    public sealed class EditDocumentModel : IValidatableObject
+    {
+        public int Id { get; set; }
+
+        public FileType Type { get; set; }
+
+        public long? SizeInBytes { get; set; }
+
+        public string FileName { get; set; } = string.Empty;
+
+        public string? CollectionName { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            foreach (var error in DocumentMetadataValidator.ValidateFileName(FileName, Type))
+            {
+                yield return new ValidationResult(error, [nameof(FileName)]);
+            }
+
+            foreach (var error in DocumentMetadataValidator.ValidateCollectionName(CollectionName))
+            {
+                yield return new ValidationResult(error, [nameof(CollectionName)]);
+            }
+        }
+    }
+}

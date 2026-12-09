@@ -1,6 +1,8 @@
 using RagAssistant.Client;
 using RagAssistant.Web.Authentication;
+using RagAssistant.Web.Chat;
 using RagAssistant.Web.Components;
+using RagAssistant.Web.Documents;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,12 @@ builder.Services.AddRagAssistantApiClient(builder.Configuration);
 // Must run after AddInteractiveServerComponents() so the framework's authentication state
 // provider can be replaced.
 builder.Services.AddRagAssistantAuthentication();
+
+// Document use cases: wrap the circuit-scoped generated client; no HTTP in components.
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+
+// Chat use cases: paged reads via the generated client, answers via the SSE streaming client.
+builder.Services.AddScoped<IChatService, ChatService>();
 
 var app = builder.Build();
 

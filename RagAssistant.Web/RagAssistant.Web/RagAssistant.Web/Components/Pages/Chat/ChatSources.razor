@@ -1,0 +1,45 @@
+@if (Sources.Count > 0)
+{
+    <details class="chat-sources">
+        <summary>
+            @Sources.Count @(Sources.Count == 1 ? "source" : "sources")
+        </summary>
+
+        <ul class="chat-source-list">
+            @foreach (var source in Sources)
+            {
+                <li class="chat-source">
+                    <span class="chat-source-name">@NameFor(source)</span>
+                    @if (source.PageNumber is int page)
+                    {
+                        <span class="chat-source-meta">page @(page)</span>
+                    }
+                    @if (source.Score is double score)
+                    {
+                        <span class="chat-source-meta">relevance @score.ToString("0.###", CultureInfo.InvariantCulture)</span>
+                    }
+                </li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ChatMessageSourceDto> Sources { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyDictionary<int, string?> DocumentNames { get; set; } = new Dictionary<int, string?>();
+
+    private string NameFor(ChatMessageSourceDto source)
+    {
+        if (source.DocumentId is not int documentId)
+        {
+            return "Unknown document";
+        }
+
+        return DocumentNames.TryGetValue(documentId, out var name) && !string.IsNullOrWhiteSpace(name)
+            ? name!
+            : $"Document #{documentId}";
+    }
+}

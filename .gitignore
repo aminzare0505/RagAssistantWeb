@@ -1,2 +1,9 @@
 /RagAssistantWebApp/frontend/rag-assistant-ui/node_modules
  
+/RagAssistant.Web/RagAssistant.Web/.vs
+/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/obj
+/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/bin
+/RagAssistant.Web/RagAssistant.Web/RagAssistant.Client/bin
+/RagAssistant.Web/RagAssistant.Web/RagAssistant.Client/obj
+/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web.Tests/bin
+/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web.Tests/obj

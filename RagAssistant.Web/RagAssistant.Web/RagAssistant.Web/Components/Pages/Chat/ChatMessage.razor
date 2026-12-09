@@ -1,0 +1,209 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<article class="chat-message @(Message.IsUser ? "is-user" : "is-assistant")">
+    <div class="chat-avatar" aria-hidden="true">@(Message.IsUser ? "You" : "AI")</div>
+
+    <div class="chat-bubble">
+        <header class="chat-message-header">
+            <span class="chat-role">@(Message.IsUser ? "You" : "Assistant")</span>
+            @if (Message.CreatedAt is DateTimeOffset createdAt)
+            {
+                <time class="chat-time" datetime="@createdAt.ToString("O", CultureInfo.InvariantCulture)">
+                    @createdAt.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+                </time>
+            }
+            @if (Message.IsStreaming)
+            {
+                <span class="chat-badge">Generating…</span>
+            }
+            else if (Message.WasStopped)
+            {
+                <span class="chat-badge chat-badge-warn">@ChatMessages.Stopped</span>
+            }
+            else if (!Message.IsPersisted)
+            {
+                <span class="chat-badge">@ChatMessages.NotSaved</span>
+            }
+        </header>
+
+        <div class="chat-message-body" dir="auto">
+            @if (Message.IsUser)
+            {
+                <p class="chat-user-text">@Message.Content</p>
+            }
+            else if (string.IsNullOrEmpty(Message.Content))
+            {
+                @if (Message.IsStreaming)
+                {
+                    <ChatTypingIndicator />
+                }
+            }
+            else
+            {
+                @foreach (var item in _blocks.Select((block, index) => (block, index)))
+                {
+                    if (item.block.Kind == ChatMarkdownBlockKind.Code)
+                    {
+                        <div class="chat-code">
+                            <div class="chat-code-header">
+                                <span class="chat-code-language">
+                                    @(string.IsNullOrEmpty(item.block.Language) ? "code" : item.block.Language)
+                                </span>
+                                <button type="button"
+                                        class="chat-copy"
+                                        @onclick="() => CopyAsync(item.index, item.block.Code)">
+                                    @(_copiedIndex == item.index ? "Copied" : "Copy")
+                                </button>
+                            </div>
+                            <pre><code>@item.block.Code</code></pre>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="chat-markdown">@((MarkupString)item.block.Html)</div>
+                    }
+                }
+
+                @if (Message.IsStreaming)
+                {
+                    <ChatTypingIndicator />
+                }
+            }
+        </div>
+
+        <ChatSources Sources="Message.Sources" DocumentNames="DocumentNames" />
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChatMessageView Message { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyDictionary<int, string?> DocumentNames { get; set; } = new Dictionary<int, string?>();
+
+    private IReadOnlyList<ChatMarkdownBlock> _blocks = [];
+    private string? _parsedContent;
+    private int _copiedIndex = -1;
+    private bool _forceRender;
+    private IJSObjectReference? _jsModule;
+
+    private string? _renderedContent;
+    private bool _renderedStreaming;
+    private bool _renderedStopped;
+    private int _renderedSourceCount = -1;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(_parsedContent, Message.Content, StringComparison.Ordinal))
+        {
+            _parsedContent = Message.Content;
+            _blocks = ChatMarkdown.Parse(Message.Content);
+        }
+    }
+
+    protected override bool ShouldRender()
+    {
+        if (_forceRender)
+        {
+            _forceRender = false;
+            return true;
+        }
+
+        if (string.Equals(_renderedContent, Message.Content, StringComparison.Ordinal)
+            && _renderedStreaming == Message.IsStreaming
+            && _renderedStopped == Message.WasStopped
+            && _renderedSourceCount == Message.Sources.Count)
+        {
+            return false;
+        }
+
+        _renderedContent = Message.Content;
+        _renderedStreaming = Message.IsStreaming;
+        _renderedStopped = Message.WasStopped;
+        _renderedSourceCount = Message.Sources.Count;
+
+        return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/chat.js");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone; nothing to copy to.
+        }
+    }
+
+    private async Task CopyAsync(int index, string? code)
+    {
+        if (string.IsNullOrEmpty(code))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_jsModule is not null)
+            {
+                await _jsModule.InvokeAsync<bool>("copyText", code);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        _copiedIndex = index;
+        _forceRender = true;
+        StateHasChanged();
+
+        _ = ClearCopiedAsync(index);
+    }
+
+    private async Task ClearCopiedAsync(int index)
+    {
+        await Task.Delay(1500);
+
+        if (_copiedIndex != index)
+        {
+            return;
+        }
+
+        _copiedIndex = -1;
+        _forceRender = true;
+
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The component was removed while the timer was pending.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_jsModule is not null)
+        {
+            try
+            {
+                await _jsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit already gone.
+            }
+        }
+    }
+}

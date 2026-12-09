@@ -1,0 +1,147 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="chat-composer">
+    <label class="visually-hidden" for="chat-input">Message</label>
+    <textarea id="chat-input"
+              class="chat-input"
+              rows="2"
+              maxlength="100000"
+              placeholder="Ask a question about your documents…"
+              @bind="_text"
+              @bind:event="oninput"
+              disabled="@Disabled"
+              @ref="_textarea"></textarea>
+
+    <div class="chat-composer-actions">
+        <span class="chat-hint">Enter to send · Shift + Enter for a new line</span>
+
+        @if (IsStreaming)
+        {
+            <button type="button" class="btn btn-outline-danger" @onclick="OnStop">
+                <span class="chat-stop-icon" aria-hidden="true">&#9632;</span>
+                Stop
+            </button>
+        }
+        else
+        {
+            <button type="button"
+                    class="btn btn-primary"
+                    @onclick="SubmitAsync"
+                    disabled="@(!CanSend || string.IsNullOrWhiteSpace(_text))">
+                Send
+            </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-warning py-2 px-3 small mt-2 mb-0" role="alert">
+            @Error
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public bool IsStreaming { get; set; }
+
+    [Parameter]
+    public bool CanSend { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSend { get; set; }
+
+    [Parameter]
+    public EventCallback OnStop { get; set; }
+
+    private readonly DotNetObjectReference<ChatComposer> _self;
+    private ElementReference _textarea;
+    private IJSObjectReference? _jsModule;
+    private string _text = string.Empty;
+    private bool _focusRequested = true;
+
+    public ChatComposer()
+    {
+        _self = DotNetObjectReference.Create(this);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/chat.js");
+                await _jsModule.InvokeVoidAsync("attachComposer", _textarea, _self);
+            }
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+        }
+
+        if (_focusRequested)
+        {
+            _focusRequested = false;
+
+            try
+            {
+                await _textarea.FocusAsync();
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException)
+            {
+                // The composer was removed before it could be focused.
+            }
+        }
+    }
+
+    [JSInvokable]
+    public Task SendFromKeyboard() => SubmitAsync();
+
+    private async Task SubmitAsync()
+    {
+        if (Disabled || IsStreaming || !CanSend)
+        {
+            return;
+        }
+
+        var text = _text.Trim();
+
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        await OnSend.InvokeAsync(text);
+
+        _text = string.Empty;
+        _focusRequested = true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _self.Dispose();
+
+        if (_jsModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _jsModule.InvokeVoidAsync("detachComposer", _textarea);
+            await _jsModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuit already gone.
+        }
+    }
+}

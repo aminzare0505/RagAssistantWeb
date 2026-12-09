@@ -1,0 +1,100 @@
+<aside class="chat-sidebar" aria-label="Conversations">
+    <div class="chat-sidebar-header">
+        <h2 class="chat-sidebar-title">Conversations</h2>
+        @if (CanCreate)
+        {
+            <button type="button" class="btn btn-sm btn-primary" @onclick="OnNewChat" disabled="@Disabled">
+                New chat
+            </button>
+        }
+    </div>
+
+    @if (IsLoading && Conversations.Count == 0)
+    {
+        <div class="chat-sidebar-skeleton" aria-hidden="true">
+            @for (var index = 0; index < 4; index++)
+            {
+                <span class="chat-sidebar-skeleton-row"></span>
+            }
+        </div>
+    }
+    else if (Error is not null)
+    {
+        <div class="chat-sidebar-error" role="alert">
+            <p class="mb-2">@Error</p>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="OnRetry">Retry</button>
+        </div>
+    }
+    else if (Conversations.Count == 0)
+    {
+        <div class="chat-sidebar-empty">
+            <p class="mb-1">No conversations yet.</p>
+            <p class="text-muted small mb-0">Start a new chat and your history will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="chat-conversation-list">
+            @foreach (var conversation in Conversations)
+            {
+                <li>
+                    <button type="button"
+                            class="chat-conversation @(conversation.Id == SelectedId ? "is-active" : string.Empty)"
+                            @onclick="() => OnSelect.InvokeAsync(conversation.Id)"
+                            disabled="@Disabled"
+                            aria-current="@(conversation.Id == SelectedId ? "true" : "false")">
+                        <span class="chat-conversation-title">
+                            @(string.IsNullOrWhiteSpace(conversation.Title) ? ChatMessages.UntitledConversation : conversation.Title)
+                        </span>
+                        <span class="chat-conversation-date">@FormatDate(conversation.UpdatedAt)</span>
+                    </button>
+                </li>
+            }
+        </ul>
+
+        @if (CanLoadMore)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary chat-load-more" @onclick="OnLoadMore" disabled="@Disabled">
+                Load more
+            </button>
+        }
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ChatConversationDto> Conversations { get; set; } = [];
+
+    [Parameter]
+    public long? SelectedId { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public bool CanCreate { get; set; }
+
+    [Parameter]
+    public bool CanLoadMore { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<long> OnSelect { get; set; }
+
+    [Parameter]
+    public EventCallback OnNewChat { get; set; }
+
+    [Parameter]
+    public EventCallback OnLoadMore { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    private static string FormatDate(DateTimeOffset value)
+        => value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+}

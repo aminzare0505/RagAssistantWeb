@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using RagAssistant.Client.Configuration;
 using RagAssistant.Client.Generated;
+using RagAssistant.Client.Streaming;
 using GeneratedClient = RagAssistant.Client.Generated.Client;
 
 namespace RagAssistant.Web.Authentication;
@@ -43,6 +44,8 @@ public static class AuthenticationExtensions
         services.TryAddScoped<AuthenticationHeaderHandler>();
         services.TryAddScoped<CircuitHttpClient>(CreateCircuitHttpClient);
         services.TryAddScoped<IClient>(static provider => new GeneratedClient(provider.GetRequiredService<CircuitHttpClient>().Client));
+        services.TryAddScoped<IChatStreamingClient>(static provider =>
+            new ChatStreamingClient(provider.GetRequiredService<CircuitHttpClient>().StreamingClient));
 
         services.AddAuthorization();
 
@@ -77,6 +80,16 @@ public static class AuthenticationExtensions
             Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds),
         };
 
-        return new CircuitHttpClient(httpClient);
+        // Streaming responses are not bounded by Api:TimeoutSeconds: the timeout would otherwise
+        // cancel a legitimate long-running answer. The request token remains the cancellation
+        // mechanism (the Stop button). Both clients share the same handler chain, so the bearer
+        // token and refresh behaviour are identical.
+        var streamingClient = new HttpClient(handler, disposeHandler: false)
+        {
+            BaseAddress = baseUri,
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+
+        return new CircuitHttpClient(httpClient, streamingClient);
     }
 }

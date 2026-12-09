@@ -11,13 +11,28 @@ namespace RagAssistant.Web.Authentication;
 /// </remarks>
 internal sealed class CircuitHttpClient : IDisposable
 {
-    public CircuitHttpClient(HttpClient client)
+    public CircuitHttpClient(HttpClient client, HttpClient streamingClient)
     {
         ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(streamingClient);
+
         Client = client;
+        StreamingClient = streamingClient;
     }
 
     public HttpClient Client { get; }
 
-    public void Dispose() => Client.Dispose();
+    /// <summary>
+    /// Client for long-running streaming requests. It shares the handler chain and base address of
+    /// <see cref="Client"/> but has no total timeout, because a model answer can legitimately take
+    /// longer than <c>Api:TimeoutSeconds</c>. Cancellation is driven by the request token.
+    /// </summary>
+    public HttpClient StreamingClient { get; }
+
+    public void Dispose()
+    {
+        // The streaming client does not own the handler; disposing the primary client disposes it.
+        StreamingClient.Dispose();
+        Client.Dispose();
+    }
 }

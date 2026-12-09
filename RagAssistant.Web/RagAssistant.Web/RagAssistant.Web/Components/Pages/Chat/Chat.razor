@@ -1,0 +1,663 @@
+@page "/chat"
+@attribute [Authorize]
+@implements IAsyncDisposable
+@using System.Diagnostics
+@inject IChatService ChatService
+@inject IDocumentService DocumentService
+@inject IAuthenticationService AuthenticationService
+@inject IJSRuntime JS
+
+<PageTitle>Chat · RagAssistant</PageTitle>
+
+<div class="chat-page">
+    <ChatSidebar Conversations="_conversations"
+                 SelectedId="_selectedConversationId"
+                 IsLoading="_conversationsLoading"
+                 Error="@_conversationsError"
+                 CanCreate="_canCreate"
+                 CanLoadMore="HasMoreConversations"
+                 Disabled="_isStreaming"
+                 OnSelect="SelectConversationAsync"
+                 OnNewChat="StartNewChat"
+                 OnLoadMore="LoadMoreConversationsAsync"
+                 OnRetry="RefreshConversationsAsync" />
+
+    <section class="chat-main" aria-label="Conversation">
+        <header class="chat-main-header">
+            <div class="chat-main-heading">
+                <h1 class="chat-title">@_conversationTitle</h1>
+                <p class="chat-subtitle">
+                    @if (_messagesLoading)
+                    {
+                        <span>Loading messages…</span>
+                    }
+                    else if (_totalMessages > 0)
+                    {
+                        <span>@_totalMessages @(_totalMessages == 1 ? "message" : "messages")</span>
+                    }
+                    else
+                    {
+                        <span>Ask a question about your documents.</span>
+                    }
+                </p>
+            </div>
+
+            @if (_isStreaming)
+            {
+                <span class="chat-streaming-pill" role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    Generating…
+                </span>
+            }
+        </header>
+
+        @if (!_canRead)
+        {
+            <div class="alert alert-warning m-3 mb-0" role="alert">
+                @ChatMessages.Forbidden
+            </div>
+        }
+
+        @if (_messagesError is not null)
+        {
+            <div class="alert alert-danger m-3 mb-0 py-2 px-3" role="alert">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <span>@_messagesError</span>
+                    @if (_selectedConversationId is not null)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RetryMessagesAsync">
+                            Retry
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="chat-messages" @ref="_messagesRef" role="log" aria-live="polite" aria-relevant="additions text">
+            @if (_hasEarlier)
+            {
+                <button type="button"
+                        class="chat-load-earlier"
+                        @onclick="LoadEarlierAsync"
+                        disabled="@_messagesLoading">
+                    Load earlier messages
+                </button>
+            }
+
+            @if (_messagesLoading && _messages.Count == 0)
+            {
+                <div class="chat-message-skeleton" aria-hidden="true">
+                    <span class="chat-skeleton-bubble"></span>
+                    <span class="chat-skeleton-bubble chat-skeleton-bubble-right"></span>
+                    <span class="chat-skeleton-bubble"></span>
+                </div>
+            }
+            else if (_messages.Count == 0)
+            {
+                <div class="chat-empty">
+                    <span class="chat-empty-icon" aria-hidden="true">&#128172;</span>
+                    <h2 class="h6 mb-1">Start the conversation</h2>
+                    <p class="text-muted small mb-0">
+                        Ask about the documents in your library. Answers are grounded in the
+                        sources the assistant retrieves.
+                    </p>
+                </div>
+            }
+            else
+            {
+                @foreach (var message in _messages)
+                {
+                    <ChatMessage @key="message" Message="message" DocumentNames="_documentNames" />
+                }
+            }
+        </div>
+
+        <ChatComposer Disabled="@(!_canCreate || _conversationUnresolved)"
+                      IsStreaming="_isStreaming"
+                      CanSend="CanSend"
+                      Error="@_streamError"
+                      OnSend="SendAsync"
+                      OnStop="StopStreaming" />
+    </section>
+</div>
+
+@code {
+    private const int ConversationPageSize = 50;
+    private const int MessagePageSize = 100;
+    private const int MaxResolvedSourceDocuments = 30;
+
+    private readonly List<ChatConversationDto> _conversations = [];
+    private readonly List<ChatMessageView> _messages = [];
+    private readonly Dictionary<int, string?> _documentNames = [];
+
+    private ChatConversationDtoPagedResult? _conversationPage;
+    private int _conversationListPage = 1;
+    private bool _conversationsLoading;
+    private string? _conversationsError;
+
+    private long? _selectedConversationId;
+    private string _conversationTitle = ChatMessages.NewConversation;
+    private bool _messagesLoading;
+    private string? _messagesError;
+    private int _loadedPage = 1;
+    private int _totalMessages;
+    private bool _hasEarlier;
+
+    private bool _isStreaming;
+    private string? _streamError;
+    private bool _conversationUnresolved;
+    private CancellationTokenSource? _streamCts;
+
+    private bool _canRead;
+    private bool _canCreate;
+
+    private int _loadVersion;
+    private bool _scrollPending;
+    private bool _disposed;
+    private ElementReference _messagesRef;
+    private IJSObjectReference? _jsModule;
+
+    private bool CanSend => _canCreate && !_isStreaming && !_conversationUnresolved;
+
+    private bool HasMoreConversations
+        => _conversationPage is not null && _conversationListPage < _conversationPage.TotalPages;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthenticationService.GetCurrentUserAsync();
+
+        // UI gating only; the API remains authoritative. When the token carries no permission
+        // claims, the controls stay visible and a 403 is surfaced as a message.
+        var permissionsKnown = user is { Permissions.Count: > 0 };
+        _canRead = !permissionsKnown || user!.HasPermission(ChatPermissions.Read);
+        _canCreate = !permissionsKnown || user!.HasPermission(ChatPermissions.Create);
+
+        if (!_canRead)
+        {
+            _conversationsError = ChatMessages.Forbidden;
+            return;
+        }
+
+        await LoadConversationsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/chat.js");
+                await _jsModule.InvokeVoidAsync("initMessages", _messagesRef);
+            }
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+        }
+
+        if (_scrollPending && _jsModule is not null)
+        {
+            _scrollPending = false;
+
+            try
+            {
+                await _jsModule.InvokeVoidAsync("scrollIfSticky", _messagesRef);
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit already gone.
+            }
+        }
+    }
+
+    private async Task LoadConversationsAsync(int page = 1, bool append = false)
+    {
+        if (_conversationsLoading)
+        {
+            return;
+        }
+
+        _conversationsLoading = true;
+        _conversationsError = null;
+        StateHasChanged();
+
+        var result = await ChatService.GetConversationsAsync(page, ConversationPageSize);
+
+        _conversationsLoading = false;
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            _conversationsError = result.Message ?? ChatMessages.ListFailed;
+            return;
+        }
+
+        if (!append)
+        {
+            _conversations.Clear();
+        }
+
+        foreach (var conversation in result.Value.Items ?? [])
+        {
+            if (_conversations.All(existing => existing.Id != conversation.Id))
+            {
+                _conversations.Add(conversation);
+            }
+        }
+
+        _conversationPage = result.Value;
+        _conversationListPage = page;
+    }
+
+    private Task RefreshConversationsAsync() => LoadConversationsAsync(page: 1, append: false);
+
+    private Task LoadMoreConversationsAsync()
+        => HasMoreConversations
+            ? LoadConversationsAsync(_conversationListPage + 1, append: true)
+            : Task.CompletedTask;
+
+    private async Task SelectConversationAsync(long conversationId)
+    {
+        if (_isStreaming || conversationId == _selectedConversationId)
+        {
+            return;
+        }
+
+        _selectedConversationId = conversationId;
+        _conversationTitle = _conversations.FirstOrDefault(c => c.Id == conversationId)?.Title
+            ?? ChatMessages.UntitledConversation;
+        _conversationUnresolved = false;
+        _streamError = null;
+        _messagesError = null;
+        _messages.Clear();
+        _hasEarlier = false;
+        _totalMessages = 0;
+        _loadedPage = 1;
+
+        await LoadConversationMessagesAsync(conversationId, showLoading: true);
+    }
+
+    private void StartNewChat()
+    {
+        if (_isStreaming)
+        {
+            return;
+        }
+
+        _selectedConversationId = null;
+        _conversationTitle = ChatMessages.NewConversation;
+        _conversationUnresolved = false;
+        _streamError = null;
+        _messagesError = null;
+        _messages.Clear();
+        _hasEarlier = false;
+        _totalMessages = 0;
+        _loadedPage = 1;
+        _scrollPending = true;
+    }
+
+    private async Task LoadConversationMessagesAsync(long conversationId, bool showLoading)
+    {
+        var version = ++_loadVersion;
+
+        if (showLoading)
+        {
+            _messagesLoading = true;
+            StateHasChanged();
+        }
+
+        var result = await ChatService.GetConversationAsync(conversationId, 1, MessagePageSize);
+
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            _messagesLoading = false;
+            _messagesError = result.Message ?? ChatMessages.DetailsFailed;
+            return;
+        }
+
+        var details = result.Value;
+        var pageSize = details.PageSize > 0 ? details.PageSize : MessagePageSize;
+        var lastPage = details.TotalMessages == 0
+            ? 1
+            : (int)Math.Ceiling(details.TotalMessages / (double)pageSize);
+
+        if (lastPage > 1)
+        {
+            var latest = await ChatService.GetConversationAsync(conversationId, lastPage, pageSize);
+
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            if (!latest.IsSuccess || latest.Value is null)
+            {
+                _messagesLoading = false;
+                _messagesError = latest.Message ?? ChatMessages.DetailsFailed;
+                return;
+            }
+
+            details = latest.Value;
+        }
+
+        ApplyDetails(details);
+        _messagesLoading = false;
+        await ResolveSourceNamesAsync();
+        _scrollPending = true;
+    }
+
+    private void ApplyDetails(ChatDetailsDto details)
+    {
+        _messages.Clear();
+        _messages.AddRange((details.Messages ?? []).Select(ChatMessageView.FromDetails));
+        _loadedPage = details.Page;
+        _totalMessages = details.TotalMessages;
+        _hasEarlier = details.Page > 1;
+        _conversationTitle = string.IsNullOrWhiteSpace(details.Conversation.Title)
+            ? ChatMessages.UntitledConversation
+            : details.Conversation.Title;
+    }
+
+    private async Task LoadEarlierAsync()
+    {
+        if (_messagesLoading
+            || _selectedConversationId is not long conversationId
+            || _loadedPage <= 1)
+        {
+            return;
+        }
+
+        _messagesLoading = true;
+        StateHasChanged();
+
+        var result = await ChatService.GetConversationAsync(conversationId, _loadedPage - 1, MessagePageSize);
+
+        _messagesLoading = false;
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            _messagesError = result.Message ?? ChatMessages.DetailsFailed;
+            return;
+        }
+
+        var existingIds = _messages
+            .Where(message => message.Id is not null)
+            .Select(message => message.Id!.Value)
+            .ToHashSet();
+
+        var earlier = (result.Value.Messages ?? [])
+            .Select(ChatMessageView.FromDetails)
+            .Where(message => message.Id is null || !existingIds.Contains(message.Id.Value))
+            .ToList();
+
+        _messages.InsertRange(0, earlier);
+        _loadedPage = result.Value.Page;
+        _hasEarlier = _loadedPage > 1;
+
+        await ResolveSourceNamesAsync();
+    }
+
+    private async Task RetryMessagesAsync()
+    {
+        if (_selectedConversationId is long conversationId)
+        {
+            _messagesError = null;
+            await LoadConversationMessagesAsync(conversationId, showLoading: true);
+        }
+    }
+
+    private async Task ResolveSourceNamesAsync()
+    {
+        var documentIds = _messages
+            .SelectMany(message => message.Sources)
+            .Select(source => source.DocumentId)
+            .Where(id => id is > 0)
+            .Select(id => id!.Value)
+            .Distinct()
+            .Take(MaxResolvedSourceDocuments)
+            .ToList();
+
+        foreach (var documentId in documentIds)
+        {
+            if (_documentNames.ContainsKey(documentId))
+            {
+                continue;
+            }
+
+            var result = await DocumentService.GetDocumentAsync(documentId);
+            _documentNames[documentId] = result.IsSuccess && result.Value is not null
+                ? result.Value.FileName
+                : null;
+        }
+    }
+
+    private async Task SendAsync(string text)
+    {
+        if (!CanSend || string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        var content = text.Trim();
+        var history = BuildHistory(content);
+        var isNewConversation = _selectedConversationId is null;
+        var title = isNewConversation ? ChatMessages.TitleFromMessage(content) : null;
+        var knownConversationIds = _conversations.Select(conversation => conversation.Id).ToHashSet();
+
+        var userMessage = new ChatMessageView
+        {
+            Role = (MessageEnum)ChatRole.User,
+            Content = content,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+
+        var assistantMessage = new ChatMessageView
+        {
+            Role = (MessageEnum)ChatRole.Assistant,
+            Content = string.Empty,
+            IsStreaming = true,
+            IsPersisted = false,
+        };
+
+        _messages.Add(userMessage);
+        _messages.Add(assistantMessage);
+        _streamError = null;
+        _isStreaming = true;
+        _scrollPending = true;
+        StateHasChanged();
+
+        using var cts = new CancellationTokenSource();
+        _streamCts = cts;
+
+        var buffer = new System.Text.StringBuilder();
+        var receivedAny = false;
+        var lastRender = Stopwatch.GetTimestamp();
+
+        try
+        {
+            await foreach (var chunk in ChatService.StreamAnswerAsync(history, _selectedConversationId, title, cts.Token))
+            {
+                if (string.IsNullOrEmpty(chunk))
+                {
+                    continue;
+                }
+
+                receivedAny = true;
+                buffer.Append(chunk);
+                assistantMessage.Content = buffer.ToString();
+
+                var now = Stopwatch.GetTimestamp();
+
+                if (now - lastRender >= Stopwatch.Frequency / 12)
+                {
+                    lastRender = now;
+                    _scrollPending = true;
+                    SafeStateHasChanged();
+                }
+            }
+
+            assistantMessage.IsStreaming = false;
+
+            if (!receivedAny)
+            {
+                assistantMessage.IsPersisted = false;
+                _streamError = ChatMessages.EmptyResponse;
+                return;
+            }
+
+            await CompleteTurnAsync(isNewConversation, title, knownConversationIds);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            assistantMessage.IsStreaming = false;
+            assistantMessage.WasStopped = true;
+            assistantMessage.IsPersisted = false;
+        }
+        catch (ChatServiceException exception)
+        {
+            assistantMessage.IsStreaming = false;
+            assistantMessage.IsPersisted = false;
+            _streamError = exception.Message;
+        }
+        finally
+        {
+            _isStreaming = false;
+            _streamCts = null;
+            _scrollPending = true;
+            SafeStateHasChanged();
+        }
+    }
+
+    private List<Conversation> BuildHistory(string newUserMessage)
+    {
+        var history = _messages
+            .Where(message => message.IsPersisted
+                              && !message.IsStreaming
+                              && (message.IsUser || message.IsAssistant)
+                              && !string.IsNullOrWhiteSpace(message.Content))
+            .Select(message => new Conversation
+            {
+                MessageType = message.Role,
+                Text = message.Content,
+            })
+            .ToList();
+
+        history.Add(new Conversation
+        {
+            MessageType = (MessageEnum)ChatRole.User,
+            Text = newUserMessage,
+        });
+
+        return history;
+    }
+
+    private async Task CompleteTurnAsync(
+        bool isNewConversation,
+        string? title,
+        HashSet<long> knownConversationIds)
+    {
+        if (!isNewConversation && _selectedConversationId is long existingId)
+        {
+            await LoadConversationMessagesAsync(existingId, showLoading: false);
+            await RefreshConversationsAsync();
+            return;
+        }
+
+        var resolvedId = await ResolveNewConversationIdAsync(title, knownConversationIds);
+
+        if (resolvedId is long newId)
+        {
+            _selectedConversationId = newId;
+            await LoadConversationMessagesAsync(newId, showLoading: false);
+            await RefreshConversationsAsync();
+            return;
+        }
+
+        _conversationUnresolved = true;
+        _streamError = ChatMessages.ConversationNotResolved;
+
+        var lastAssistant = _messages.LastOrDefault(message => message.IsAssistant);
+
+        if (lastAssistant is not null)
+        {
+            lastAssistant.IsPersisted = false;
+        }
+    }
+
+    private async Task<long?> ResolveNewConversationIdAsync(string? title, HashSet<long> knownConversationIds)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return null;
+        }
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            if (attempt > 0)
+            {
+                await Task.Delay(400);
+            }
+
+            var result = await ChatService.GetConversationsAsync(1, 20);
+
+            if (!result.IsSuccess || result.Value?.Items is null)
+            {
+                continue;
+            }
+
+            var match = result.Value.Items
+                .Where(conversation => !knownConversationIds.Contains(conversation.Id)
+                                       && string.Equals(conversation.Title, title, StringComparison.Ordinal))
+                .OrderByDescending(conversation => conversation.Id)
+                .FirstOrDefault();
+
+            if (match is null)
+            {
+                continue;
+            }
+
+            _conversations.Clear();
+            _conversations.AddRange(result.Value.Items);
+            _conversationPage = result.Value;
+            _conversationListPage = 1;
+
+            return match.Id;
+        }
+
+        return null;
+    }
+
+    private void StopStreaming() => _streamCts?.Cancel();
+
+    private void SafeStateHasChanged()
+    {
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _streamCts?.Cancel();
+        _streamCts?.Dispose();
+
+        if (_jsModule is not null)
+        {
+            try
+            {
+                await _jsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit already gone.
+            }
+        }
+    }
+}
