@@ -1,0 +1,116 @@
+is_global = true
+build_property.TargetFramework = net10.0
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v10.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EntryPointFilePath = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.RootNamespace = RagAssistant.Web
+build_property.RootNamespace = RagAssistant.Web
+build_property.ProjectDir = H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Web\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 10.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Web
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 10.0
+build_property.EnableCodeStyleSeverity = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/App.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBcHAucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Authentication/RedirectToLogin.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBdXRoZW50aWNhdGlvblxSZWRpcmVjdFRvTG9naW4ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/EmptyLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcRW1wdHlMYXlvdXQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Counter.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb3VudGVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Error.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFcnJvci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Home.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xIb21lLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Landing.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xMYW5kaW5nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/NotFound.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xOb3RGb3VuZC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Weather.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xXZWF0aGVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Routes.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xSb3V0ZXMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/_Imports.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xfSW1wb3J0cy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/LandingLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTGFuZGluZ0xheW91dC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-zxurjnxty0
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/MainLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTWFpbkxheW91dC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-tousj0qyb5
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/NavMenu.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTmF2TWVudS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-h29hotwtjz
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/ReconnectModal.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcUmVjb25uZWN0TW9kYWwucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-uibrosa4d8
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/Chat.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDaGF0XENoYXQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-rvaldwdune
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/ChatComposer.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDaGF0XENoYXRDb21wb3Nlci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-282p4yk9h3
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/ChatMessage.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDaGF0XENoYXRNZXNzYWdlLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-aeoatt0aqg
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/ChatSidebar.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDaGF0XENoYXRTaWRlYmFyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-4zacc5c5ua
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/ChatSources.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDaGF0XENoYXRTb3VyY2VzLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-hfx5a8xiv9
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/ChatTypingIndicator.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDaGF0XENoYXRUeXBpbmdJbmRpY2F0b3IucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-xte79r8gm9
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Documents.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xEb2N1bWVudHMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-falvgk2knp
+
+[H:/AiProjects/RagAssistantWebApp/RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Login.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xMb2dpbi5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-ukuusyfs90

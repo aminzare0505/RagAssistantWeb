@@ -1,0 +1,14 @@
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\bin\Release\net10.0\RagAssistant.Client.deps.json
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\bin\Release\net10.0\RagAssistant.Client.dll
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\bin\Release\net10.0\RagAssistant.Client.pdb
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.csproj.AssemblyReference.cache
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.GeneratedMSBuildEditorConfig.editorconfig
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.AssemblyInfoInputs.cache
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.AssemblyInfo.cs
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.csproj.CoreCompileInputs.cache
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.sourcelink.json
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.dll
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\refint\RagAssistant.Client.dll
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssistant.Client.pdb
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\ref\RagAssistant.Client.dll
+H:\AiProjects\RagAssistantWebApp\RagAssistant.Web\RagAssistant.Web\RagAssistant.Client\obj\Release\net10.0\RagAssis.4D2990CD.Up2Date
