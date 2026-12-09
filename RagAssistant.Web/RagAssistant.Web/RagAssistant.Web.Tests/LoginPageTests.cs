@@ -31,9 +31,9 @@ public sealed class LoginPageTests
         var html = await RenderLoginAsync();
 
         Assert.Contains("password-toggle", html, StringComparison.Ordinal);
-        Assert.Contains("Show", html, StringComparison.Ordinal);
+        Assert.Contains("aria-pressed=\"false\"", html, StringComparison.Ordinal);
         Assert.Contains("type=\"submit\"", html, StringComparison.Ordinal);
-        Assert.Contains("Sign in", html, StringComparison.Ordinal);
+        Assert.Contains("ورود به سامانه", html, StringComparison.Ordinal);
         Assert.DoesNotContain("spinner-border", html, StringComparison.Ordinal);
     }
 
@@ -42,7 +42,7 @@ public sealed class LoginPageTests
     {
         var html = await RenderLoginAsync();
 
-        Assert.DoesNotContain("alert-danger", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("auth-alert--error", html, StringComparison.Ordinal);
     }
 
     private static async Task<string> RenderLoginAsync()

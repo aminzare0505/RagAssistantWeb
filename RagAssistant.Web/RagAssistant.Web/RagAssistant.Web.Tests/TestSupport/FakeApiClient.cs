@@ -105,4 +105,87 @@ internal sealed class FakeApiClient : IClient
     {
         throw new NotImplementedException();
     }
+
+    public Task<UserModelApiResponse> RegisterAsync(RegisterUserRequest? body = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<PermissionCatalogModelApiResponse> PermissionsGETAsync(CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<AuthenticationInitializationResultApiResponse> InitializeAsync(CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelPagedResultApiResponse> RolesGETAsync(
+        int? page = null,
+        int? pageSize = null,
+        string? search = null,
+        bool? isSystem = null,
+        bool? isActive = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelApiResponse> RolesPOSTAsync(CreateRoleRequest? body = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelApiResponse> RolesGET2Async(long id, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelApiResponse> RolesPUTAsync(long id, UpdateRoleRequest? body = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelApiResponse> RolesDELETEAsync(long id, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelApiResponse> PermissionsPOSTAsync(
+        long id,
+        ChangeRolePermissionsRequest? body = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<RoleModelApiResponse> RemoveAsync(
+        long id,
+        ChangeRolePermissionsRequest? body = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelPagedResultApiResponse> UsersGETAsync(
+        int? page = null,
+        int? pageSize = null,
+        string? userName = null,
+        string? email = null,
+        bool? isActive = null,
+        long? roleId = null,
+        string? roleName = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelApiResponse> UsersPOSTAsync(CreateManagedUserRequest? body = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelApiResponse> UsersGET2Async(long id, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelApiResponse> UsersPUTAsync(long id, UpdateUserRequest? body = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelApiResponse> UsersDELETEAsync(long id, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelApiResponse> ActivationAsync(
+        long id,
+        SetUserActivationRequest? body = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<PasswordResetResultModelApiResponse> ResetPasswordAsync(
+        long id,
+        AdminResetPasswordRequest? body = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    public Task<UserModelApiResponse> RolesPUT2Async(
+        long id,
+        AssignUserRolesRequest? body = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
 }

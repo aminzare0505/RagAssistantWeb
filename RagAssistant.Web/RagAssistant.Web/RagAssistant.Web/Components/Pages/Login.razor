@@ -4,94 +4,210 @@
 @inject IAuthenticationService AuthenticationService
 @inject NavigationManager NavigationManager
 
-<PageTitle>Sign in · RagAssistant</PageTitle>
+<PageTitle>ورود | RagAssistant</PageTitle>
 
-<div class="login-page">
-    <div class="login-shell">
-        <section class="login-intro">
-            <span class="login-badge" aria-hidden="true">RAG</span>
-            <h1 class="login-title">RagAssistant</h1>
-            <p class="login-tagline">Search, summarise and chat with your own documents.</p>
-            <ul class="login-points">
-                <li>Answers grounded in your document collections</li>
-                <li>Documents managed from a single place</li>
-                <li>Access controlled by your account permissions</li>
+<HeadContent>
+    <link rel="stylesheet" href="/css/auth.css" />
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="auth-page" dir="rtl">
+    <div class="auth-shell">
+        <aside class="auth-story" aria-labelledby="auth-story-title">
+            <AuthBrand />
+
+            <span class="auth-eyebrow">دستیار هوشمند اسناد سازمانی</span>
+            <h1 id="auth-story-title" class="auth-story-title">
+                دانش سازمان شما،
+                <br />
+                یک پرسش دورتر
+            </h1>
+            <p class="auth-story-text">
+                با RagAssistant اسناد خود را جست‌وجو کنید، پاسخ‌های مستند دریافت کنید و در یک
+                فضای کاری امن و یکپارچه به دانش سازمان دسترسی داشته باشید.
+            </p>
+
+            <ul class="auth-points">
+                <li>پاسخ‌های مبتنی بر محتوای اسناد شما</li>
+                <li>دسترسی امن و مبتنی بر نقش کاربران</li>
+                <li>مدیریت یکپارچه اسناد و گفت‌وگو</li>
             </ul>
-        </section>
 
-        <section class="login-card card border-0 shadow-sm">
-            <div class="card-body p-4 p-md-5">
-                <h2 class="h4 mb-1">Sign in</h2>
-                <p class="text-muted small mb-4">
-                    Use the username and password of your RagAssistant account.
+            <div class="auth-illustration" aria-hidden="true">
+                <img src="/auth/undraw-remotely.svg" alt="" />
+            </div>
+        </aside>
+
+        <section class="auth-card" aria-labelledby="auth-title">
+            <header class="auth-card-head">
+                <span class="auth-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                        <path d="M15 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor"
+                              stroke-width="1.7" />
+                        <path d="M5.5 20a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.7"
+                              stroke-linecap="round" />
+                        <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="5"
+                              stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                </span>
+                <h2 id="auth-title" class="auth-card-title">ورود به حساب</h2>
+                <p class="auth-card-subtitle">
+                    برای ادامه، نام کاربری و گذرواژه حساب خود را وارد کنید.
                 </p>
+            </header>
 
-                <EditForm Model="_model" OnValidSubmit="HandleSubmitAsync" class="login-form">
-                    <DataAnnotationsValidator />
+            @if (!string.IsNullOrEmpty(Registered))
+            {
+                <div class="auth-alert auth-alert--success" role="status" aria-live="polite">
+                    <span class="auth-alert-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none" focusable="false">
+                            <path d="m5.5 10.5 3 3 6-7" stroke="currentColor" stroke-width="2"
+                                  stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span>حساب کاربری شما با موفقیت ساخته شد. اکنون می‌توانید وارد شوید.</span>
+                </div>
+            }
 
-                    <div class="mb-3">
-                        <label class="form-label" for="username">Username</label>
+            <EditForm Model="_model" OnValidSubmit="HandleSubmitAsync" class="auth-form">
+                <DataAnnotationsValidator />
+
+                <div class="auth-field">
+                    <label class="auth-label" for="username">نام کاربری</label>
+                    <div class="auth-input-shell">
+                        <span class="auth-input-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                                <circle cx="12" cy="8" r="3.25" stroke="currentColor" stroke-width="1.7" />
+                                <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" stroke="currentColor"
+                                      stroke-width="1.7" stroke-linecap="round" />
+                            </svg>
+                        </span>
                         <InputText id="username"
-                                   class="form-control form-control-lg"
+                                   class="form-control auth-input"
                                    @bind-Value="_model.Username"
                                    autocomplete="username"
                                    autocapitalize="none"
                                    spellcheck="false"
-                                   placeholder="your.username"
+                                   placeholder="نام کاربری خود را وارد کنید"
                                    aria-required="true"
                                    disabled="@_isSubmitting" />
-                        <ValidationMessage For="() => _model.Username"
-                                           class="validation-message d-block small mt-1" />
                     </div>
+                    <ValidationMessage For="() => _model.Username"
+                                       class="validation-message auth-validation" />
+                </div>
 
-                    <div class="mb-4">
-                        <label class="form-label" for="password">Password</label>
-                        <div class="input-group input-group-lg password-group">
-                            <InputText id="password"
-                                       type="@(_showPassword ? "text" : "password")"
-                                       class="form-control"
-                                       @bind-Value="_model.Password"
-                                       autocomplete="current-password"
-                                       aria-required="true"
-                                       disabled="@_isSubmitting" />
-                            <button type="button"
-                                    class="btn btn-outline-secondary password-toggle"
-                                    @onclick="TogglePasswordVisibility"
-                                    aria-pressed="@(_showPassword ? "true" : "false")"
-                                    aria-label="@(_showPassword ? "Hide password" : "Show password")"
-                                    disabled="@_isSubmitting">
-                                @(_showPassword ? "Hide" : "Show")
-                            </button>
-                        </div>
-                        <ValidationMessage For="() => _model.Password"
-                                           class="validation-message d-block small mt-1" />
+                <div class="auth-field">
+                    <label class="auth-label" for="password">گذرواژه</label>
+                    <div class="auth-input-shell auth-input-shell--action">
+                        <span class="auth-input-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                                <rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor"
+                                      stroke-width="1.7" />
+                                <path d="M8.5 10V7.75a3.5 3.5 0 0 1 7 0V10" stroke="currentColor"
+                                      stroke-width="1.7" stroke-linecap="round" />
+                                <path d="M12 14v2.5" stroke="currentColor" stroke-width="1.7"
+                                      stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <InputText id="password"
+                                   type="@(_showPassword ? "text" : "password")"
+                                   class="form-control auth-input auth-input--password"
+                                   @bind-Value="_model.Password"
+                                   autocomplete="current-password"
+                                   placeholder="گذرواژه خود را وارد کنید"
+                                   aria-required="true"
+                                   disabled="@_isSubmitting" />
+                        <button type="button"
+                                class="auth-toggle password-toggle"
+                                @onclick="TogglePasswordVisibility"
+                                aria-pressed="@(_showPassword ? "true" : "false")"
+                                aria-label="@(_showPassword ? "پنهان کردن گذرواژه" : "نمایش گذرواژه")"
+                                title="@(_showPassword ? "پنهان کردن گذرواژه" : "نمایش گذرواژه")"
+                                disabled="@_isSubmitting">
+                            @if (_showPassword)
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                    <path d="M3.5 12s3.1-5 8.5-5 8.5 5 8.5 5-3.1 5-8.5 5-8.5-5-8.5-5Z"
+                                          stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                                    <circle cx="12" cy="12" r="2.25" stroke="currentColor" stroke-width="1.7" />
+                                    <path d="m4.5 4.5 15 15" stroke="currentColor" stroke-width="1.7"
+                                          stroke-linecap="round" />
+                                </svg>
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                    <path d="M3.5 12s3.1-5 8.5-5 8.5 5 8.5 5-3.1 5-8.5 5-8.5-5-8.5-5Z"
+                                          stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                                    <circle cx="12" cy="12" r="2.25" stroke="currentColor" stroke-width="1.7" />
+                                </svg>
+                            }
+                        </button>
                     </div>
+                    <ValidationMessage For="() => _model.Password"
+                                       class="validation-message auth-validation" />
+                </div>
 
-                    @if (!string.IsNullOrEmpty(_errorMessage))
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="auth-alert auth-alert--error"
+                         role="alert"
+                         aria-live="assertive">
+                        <span class="auth-alert-icon" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" fill="none" focusable="false">
+                                <path d="M10 6v5" stroke="currentColor" stroke-width="2"
+                                      stroke-linecap="round" />
+                                <circle cx="10" cy="14.5" r="1.1" fill="currentColor" />
+                                <path d="M10 2.75 17.5 16h-15L10 2.75Z" stroke="currentColor"
+                                      stroke-width="1.5" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <span>@_errorMessage</span>
+                    </div>
+                }
+
+                <button type="submit"
+                        class="btn auth-submit"
+                        disabled="@_isSubmitting">
+                    @if (_isSubmitting)
                     {
-                        <div class="alert alert-danger d-flex align-items-start gap-2 py-2 px-3 small"
-                             role="alert"
-                             aria-live="assertive">
-                            <span aria-hidden="true">&#9888;</span>
-                            <span>@_errorMessage</span>
-                        </div>
+                        <span class="spinner-border spinner-border-sm auth-spinner"
+                              role="status"
+                              aria-hidden="true"></span>
+                        <span>در حال ورود…</span>
                     }
+                    else
+                    {
+                        <span>ورود به سامانه</span>
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                            <path d="M14.5 6.5 9 12l5.5 5.5" stroke="currentColor" stroke-width="1.8"
+                                  stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    }
+                </button>
+            </EditForm>
 
-                    <button type="submit"
-                            class="btn btn-primary btn-lg w-100 login-submit"
-                            disabled="@_isSubmitting">
-                        @if (_isSubmitting)
-                        {
-                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                            <span>Signing in…</span>
-                        }
-                        else
-                        {
-                            <span>Sign in</span>
-                        }
-                    </button>
-                </EditForm>
+            <p class="auth-security-note">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M12 3.5 5.5 6v5.2c0 4 2.7 7.4 6.5 9.3 3.8-1.9 6.5-5.3 6.5-9.3V6L12 3.5Z"
+                          stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="m9.25 11.75 1.8 1.8 3.7-4.1" stroke="currentColor" stroke-width="1.6"
+                          stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                نشست شما با ذخیره‌سازی محافظت‌شده و اتصال امن نگهداری می‌شود.
+            </p>
+
+            <div class="auth-divider" aria-hidden="true">
+                <span>حساب کاربری ندارید؟</span>
             </div>
+
+            <a class="auth-alt-action" href="@RegisterUrl">
+                ساخت حساب کاربری
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M9.5 6.5 15 12l-5.5 5.5" stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </a>
         </section>
     </div>
 </div>
@@ -99,6 +215,9 @@
 @code {
     [SupplyParameterFromQuery(Name = "returnUrl")]
     public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "registered")]
+    public string? Registered { get; set; }
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -109,6 +228,11 @@
     private bool _showPassword;
     private bool _alreadyAuthenticated;
     private string? _errorMessage;
+
+    private string RegisterUrl
+        => string.IsNullOrWhiteSpace(ReturnUrl)
+            ? "register"
+            : $"register?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -169,7 +293,7 @@
     public sealed class LoginModel
     {
         [Required(ErrorMessage = AuthenticationMessages.UsernameRequired)]
-        [StringLength(256, ErrorMessage = "The username is too long.")]
+        [StringLength(256, ErrorMessage = AuthenticationMessages.UsernameTooLong)]
         public string Username { get; set; } = string.Empty;
 
         [Required(ErrorMessage = AuthenticationMessages.PasswordRequired)]

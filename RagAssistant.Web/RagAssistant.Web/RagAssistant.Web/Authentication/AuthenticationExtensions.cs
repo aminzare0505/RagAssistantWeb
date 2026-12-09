@@ -38,6 +38,7 @@ public static class AuthenticationExtensions
         services.TryAddSingleton<IAccessTokenReader, AccessTokenReader>();
         services.TryAddScoped<ITokenStore, SessionTokenStore>();
         services.TryAddScoped<IAuthenticationService, AuthenticationService>();
+        services.TryAddScoped<IRegistrationService, RegistrationService>();
 
         // One HttpClient (and handler chain) per circuit, so the bearer handler can hold the
         // circuit-scoped token store.

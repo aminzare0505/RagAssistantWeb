@@ -17,6 +17,8 @@ public static class ReturnUrlValidator
 
     private const string LoginPath = "/login";
 
+    private const string RegisterPath = "/register";
+
     /// <summary>
     /// Returns <paramref name="returnUrl"/> when it is a safe local path, otherwise
     /// <see cref="DefaultReturnUrl"/>.
@@ -58,15 +60,19 @@ public static class ReturnUrlValidator
             return DefaultReturnUrl;
         }
 
-        // Never send an authenticated user back to the sign-in page.
+        // Never send an authenticated user back to an authentication page. Both auth pages redirect
+        // authenticated users away, so returning to either one would create a redirect loop.
         var path = candidate.Split('?', '#')[0];
 
-        if (path.StartsWith(LoginPath, StringComparison.OrdinalIgnoreCase)
-            && (path.Length == LoginPath.Length || path[LoginPath.Length] is '/' or '?' or '#'))
+        if (IsPath(path, LoginPath) || IsPath(path, RegisterPath))
         {
             return DefaultReturnUrl;
         }
 
         return candidate;
     }
+
+    private static bool IsPath(string path, string expected)
+        => path.StartsWith(expected, StringComparison.OrdinalIgnoreCase)
+            && (path.Length == expected.Length || path[expected.Length] is '/' or '?' or '#');
 }

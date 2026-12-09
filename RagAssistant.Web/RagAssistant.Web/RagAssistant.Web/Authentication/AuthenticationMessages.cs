@@ -14,6 +14,12 @@ public static class AuthenticationMessages
     // Validation
     public const string UsernameRequired = "Enter your username.";
     public const string PasswordRequired = "Enter your password.";
+    public const string UsernameTooLong = "The username is too long.";
+    public const string EmailRequired = "Enter your email address.";
+    public const string EmailInvalid = "Enter a valid email address.";
+    public const string EmailTooLong = "The email address is too long.";
+    public const string PasswordConfirmationRequired = "Re-enter your password.";
+    public const string PasswordMismatch = "The passwords do not match.";
 
     // Sign-in outcome
     public const string InvalidCredentials = "The username or password is incorrect.";
@@ -25,6 +31,12 @@ public static class AuthenticationMessages
     public const string Timeout = "The server took too long to respond. Please try again.";
     public const string Cancelled = "The sign-in attempt was cancelled.";
     public const string Unexpected = "Sign-in failed unexpectedly. Please try again.";
+
+    // Registration outcome
+    public const string RegistrationBadRequest = "The registration details were rejected. Check the username, email and password.";
+    public const string AccountExists = "An account with this username or email address already exists.";
+    public const string RegistrationCancelled = "The registration attempt was cancelled.";
+    public const string RegistrationUnexpected = "Registration failed unexpectedly. Please try again.";
 
     // Session
     public const string SessionExpired = "Your session has expired. Sign in again.";

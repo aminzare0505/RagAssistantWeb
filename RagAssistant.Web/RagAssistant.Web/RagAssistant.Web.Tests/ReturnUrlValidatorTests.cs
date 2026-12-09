@@ -32,6 +32,8 @@ public sealed class ReturnUrlValidatorTests
     [InlineData("/counter\r\nSet-Cookie: x=y")]
     [InlineData("/login")]
     [InlineData("/login?returnUrl=%2Fcounter")]
+    [InlineData("/register")]
+    [InlineData("/register?returnUrl=%2Fcounter")]
     public void Sanitize_rejects_unsafe_values(string returnUrl)
     {
         Assert.Equal("/home", ReturnUrlValidator.Sanitize(returnUrl));
