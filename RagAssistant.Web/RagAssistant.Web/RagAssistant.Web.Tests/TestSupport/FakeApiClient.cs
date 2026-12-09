@@ -12,7 +12,7 @@ internal sealed class FakeApiClient : IClient
 
     public Func<int, CancellationToken, Task<DocumentDtoApiResponse>>? OnGetDocument { get; set; }
 
-    public Func<FileType?, string?, string?, long?, FileParameter, CancellationToken, Task<DocumentDtoApiResponse>>? OnUpload { get; set; }
+    public Func<FileType?, string?, string?, long?, FileParameter, CancellationToken, Task>? OnUpload { get; set; }
 
     public Func<int, UpdateDocumentRequest?, CancellationToken, Task<DocumentDtoApiResponse>>? OnUpdate { get; set; }
 
@@ -37,7 +37,7 @@ internal sealed class FakeApiClient : IClient
             ?? throw new NotSupportedException("GetByIdAsync was not configured.");
     
      
-    public Task<DocumentDtoApiResponse> DocumentsPOSTAsync(
+    public Task DocumentsPOSTAsync(
         FileType? type = null,
         string? fileName = null,
         string? collectionName = null,

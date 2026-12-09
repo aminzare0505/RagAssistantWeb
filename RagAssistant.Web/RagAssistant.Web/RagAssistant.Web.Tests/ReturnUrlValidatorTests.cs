@@ -10,7 +10,7 @@ public sealed class ReturnUrlValidatorTests
     [InlineData("   ")]
     public void Sanitize_returns_default_for_missing_value(string? returnUrl)
     {
-        Assert.Equal("/", ReturnUrlValidator.Sanitize(returnUrl));
+        Assert.Equal("/home", ReturnUrlValidator.Sanitize(returnUrl));
     }
 
     [Theory]
@@ -34,7 +34,7 @@ public sealed class ReturnUrlValidatorTests
     [InlineData("/login?returnUrl=%2Fcounter")]
     public void Sanitize_rejects_unsafe_values(string returnUrl)
     {
-        Assert.Equal("/", ReturnUrlValidator.Sanitize(returnUrl));
+        Assert.Equal("/home", ReturnUrlValidator.Sanitize(returnUrl));
     }
 
     [Fact]

@@ -175,7 +175,7 @@ public sealed class ChatPageTests
             CancellationToken cancellationToken = default)
             => throw new InvalidOperationException();
 
-        public Task<DocumentResult<DocumentDto>> UploadAsync(
+        public Task<DocumentResult<bool>> UploadAsync(
             DocumentUpload upload,
             CancellationToken cancellationToken = default)
             => throw new InvalidOperationException();

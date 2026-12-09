@@ -159,7 +159,7 @@ public sealed class DocumentsPageTests
             CancellationToken cancellationToken = default)
             => throw new InvalidOperationException("The render test must not open details.");
 
-        public Task<DocumentResult<DocumentDto>> UploadAsync(
+        public Task<DocumentResult<bool>> UploadAsync(
             DocumentUpload upload,
             CancellationToken cancellationToken = default)
             => throw new InvalidOperationException("The render test must not upload.");

@@ -9,7 +9,11 @@ namespace RagAssistant.Web.Authentication;
 /// </remarks>
 public static class ReturnUrlValidator
 {
-    public const string DefaultReturnUrl = "/";
+    /// <summary>
+    /// The authenticated home page. The public landing page owns "/", so a successful sign-in
+    /// continues to the dashboard instead of returning to the marketing page.
+    /// </summary>
+    public const string DefaultReturnUrl = "/home";
 
     private const string LoginPath = "/login";
 

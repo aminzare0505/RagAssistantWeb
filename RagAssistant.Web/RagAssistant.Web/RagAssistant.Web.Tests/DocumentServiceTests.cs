@@ -156,12 +156,7 @@ public sealed class DocumentServiceTests
                 capturedSize = sizeInBytes;
                 capturedStream = file.Data;
 
-                return Task.FromResult(new DocumentDtoApiResponse
-                {
-                    IsSuccess = true,
-                    StatusCode = 201,
-                    Value = SampleDocument(),
-                });
+                return Task.CompletedTask;
             },
         };
 

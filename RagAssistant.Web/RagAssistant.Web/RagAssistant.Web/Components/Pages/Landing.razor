@@ -1,0 +1,744 @@
+@page "/"
+@layout LandingLayout
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>RagAssistant | دستیار هوشمند اسناد</PageTitle>
+
+<HeadContent>
+    @* These are attached only while this page is mounted, so the theme cannot leak into other routes. *@
+    <link rel="stylesheet" href="/landing/css/fontawesome.css" />
+    <link rel="stylesheet" href="/landing/css/templatemo-chain-app-dev.css" />
+    <link rel="stylesheet" href="/landing/css/animated.css" />
+    <link rel="stylesheet" href="/landing/css/landing-rtl.css" />
+    <meta name="description"
+          content="RagAssistant یک دستیار هوشمند مبتنی بر تولید افزوده بازیابی (RAG) است که اسناد سازمانی را جست‌وجو می‌کند و پاسخ‌های مستند ارائه می‌دهد." />
+</HeadContent>
+
+<!-- ***** Preloader Start ***** -->
+<div id="js-preloader" class="js-preloader" aria-hidden="true">
+    <div class="preloader-inner">
+        <span class="dot"></span>
+        <div class="dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </div>
+</div>
+<!-- ***** Preloader End ***** -->
+
+<!-- ***** Header Area Start ***** -->
+<header class="header-area header-sticky wow slideInDown" data-wow-duration="0.75s" data-wow-delay="0s">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <nav class="main-nav">
+                    <!-- ***** Logo Start ***** -->
+                    <a href="#top" class="logo landing-logo" aria-label="RagAssistant — خانه">
+                        <span class="landing-logo-mark" aria-hidden="true">
+                            <svg viewBox="0 0 48 48" role="presentation" focusable="false">
+                                <defs>
+                                    <linearGradient id="landingLogoGradient" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#5b68eb" />
+                                        <stop offset="100%" stop-color="#28e1fd" />
+                                    </linearGradient>
+                                </defs>
+                                <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#landingLogoGradient)" />
+                                <path d="M18 13h9.5L33 18.5V35H18z" fill="none" stroke="#fff" stroke-width="2.2"
+                                      stroke-linejoin="round" />
+                                <path d="M27 13v6h6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" />
+                                <path d="M22 24h7M22 28h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span class="landing-logo-text">RagAssistant</span>
+                    </a>
+                    <!-- ***** Logo End ***** -->
+                    <!-- ***** Menu Start ***** -->
+                    <ul class="nav">
+                        <li class="scroll-to-section"><a href="#top" class="active">خانه</a></li>
+                        <li class="scroll-to-section"><a href="#services">امکانات</a></li>
+                        <li class="scroll-to-section"><a href="#about">درباره ما</a></li>
+                        <li class="scroll-to-section"><a href="#clients">نظرات</a></li>
+                        <li class="scroll-to-section"><a href="#pricing">طرح‌ها</a></li>
+                        <li>
+                            <div class="gradient-button">
+                                <a href="login"><i class="fa fa-sign-in"></i> ورود</a>
+                            </div>
+                        </li>
+                    </ul>
+                    <a class="menu-trigger" role="button" tabindex="0" aria-label="باز و بسته کردن منو" aria-expanded="false">
+                        <span aria-hidden="true"></span>
+                    </a>
+                    <!-- ***** Menu End ***** -->
+                </nav>
+            </div>
+        </div>
+    </div>
+</header>
+<!-- ***** Header Area End ***** -->
+
+<!-- ***** Banner Start ***** -->
+<div class="main-banner wow fadeIn" id="top" data-wow-duration="1s" data-wow-delay="0.2s">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="row">
+                    <div class="col-lg-6 align-self-center">
+                        <div class="left-content show-up header-text wow fadeInLeft" data-wow-duration="1s" data-wow-delay="0.4s">
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <span class="landing-eyebrow">دستیار هوشمند اسناد سازمانی</span>
+                                    <h2>اسناد خود را به پاسخ‌های دقیق و مستند تبدیل کنید</h2>
+                                    <p>
+                                        RagAssistant با تکیه بر تولید افزوده بازیابی (RAG)، محتوای اسناد شما را جست‌وجو
+                                        می‌کند، معتبرترین بخش‌ها را پیدا می‌کند و پاسخی می‌سازد که همیشه به منبع آن ارجاع
+                                        داده می‌شود.
+                                    </p>
+                                </div>
+                                <div class="col-lg-12">
+                                    <div class="white-button first-button scroll-to-section">
+                                        <a href="login">ورود به سامانه <i class="fa fa-sign-in"></i></a>
+                                    </div>
+                                    <div class="white-button scroll-to-section">
+                                        <a href="#services">مشاهده امکانات <i class="fa fa-angle-double-down"></i></a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="right-image wow fadeInRight" data-wow-duration="1s" data-wow-delay="0.3s">
+                            <div class="rag-preview" role="img"
+                                 aria-label="نمونه‌ای از گفت‌وگو با RagAssistant: پاسخ خلاصه قرارداد همراه با ارجاع به بندهای سند">
+                                <div class="rag-preview-top">
+                                    <span class="rag-dot"></span>
+                                    <span class="rag-dot"></span>
+                                    <span class="rag-dot"></span>
+                                    <span class="rag-preview-title">RagAssistant</span>
+                                </div>
+                                <div class="rag-message rag-message-user">خلاصه‌ای از قرارداد همکاری را بگو.</div>
+                                <div class="rag-message rag-message-bot">
+                                    <span class="rag-avatar" aria-hidden="true">R</span>
+                                    <p>مدت قرارداد ۱۲ ماه است و تمدید آن منوط به توافق طرفین خواهد بود.</p>
+                                </div>
+                                <div class="rag-citations">
+                                    <span class="rag-citations-label">منابع</span>
+                                    <span class="rag-chip"><i class="fa fa-file-text-o"></i> قرارداد همکاری، بند ۳</span>
+                                    <span class="rag-chip"><i class="fa fa-file-text-o"></i> پیوست الف</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ***** Banner End ***** -->
+
+<!-- ***** Services Start ***** -->
+<div id="services" class="services section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2">
+                <div class="section-heading wow fadeInDown" data-wow-duration="1s" data-wow-delay="0.2s">
+                    <h4>امکانات <em>کلیدی RagAssistant</em></h4>
+                    <img src="landing/images/heading-line-dec.png" alt="" />
+                    <p>
+                        هر آنچه برای تبدیل آرشیو اسناد سازمان به یک منبع پاسخ‌گویی سریع، دقیق و قابل اعتماد لازم
+                        دارید، در یک رابط کاربری یکپارچه.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3">
+                <div class="service-item first-service">
+                    <div class="icon"></div>
+                    <h4>جست‌وجوی معنایی</h4>
+                    <p>پرسش‌های روزمره شما را به مرتبط‌ترین بخش‌های اسناد متصل می‌کند، نه فقط کلیدواژه‌های دقیق.</p>
+                    <div class="text-button">
+                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="service-item second-service">
+                    <div class="icon"></div>
+                    <h4>پاسخ‌های مستند</h4>
+                    <p>هر پاسخ همراه با ارجاع به سند و بخش مرتبط ارائه می‌شود تا نتیجه قابل بررسی و اعتماد باشد.</p>
+                    <div class="text-button">
+                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="service-item third-service">
+                    <div class="icon"></div>
+                    <h4>پردازش انواع اسناد</h4>
+                    <p>محتوای PDF، Word و متن‌های ساده را یکپارچه جست‌وجو کنید و از پراکندگی اطلاعات رها شوید.</p>
+                    <div class="text-button">
+                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="service-item fourth-service">
+                    <div class="icon"></div>
+                    <h4>کنترل دسترسی</h4>
+                    <p>دسترسی به اسناد و پاسخ‌ها بر اساس نقش و مجوز کاربران سازمان شما مدیریت می‌شود.</p>
+                    <div class="text-button">
+                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ***** Services End ***** -->
+
+<!-- ***** About Us Start ***** -->
+<div id="about" class="about-us section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-6 align-self-center">
+                <div class="section-heading">
+                    <h4>درباره <em>RagAssistant</em></h4>
+                    <img src="landing/images/heading-line-dec.png" alt="" />
+                    <p>
+                        RagAssistant یک دستیار دانش سازمانی است: اسناد شما را می‌خواند، پرسش‌ها را می‌فهمد و پاسخ
+                        را با ارجاع به منبع اصلی ارائه می‌دهد تا تصمیم‌گیری سریع‌تر و مطمئن‌تر شود.
+                    </p>
+                </div>
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="box-item">
+                            <h4><a href="#services">پاسخ از دل اسناد</a></h4>
+                            <p>بدون حدس و گمان؛ نتیجه از محتوای واقعی اسناد شما</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="box-item">
+                            <h4><a href="#services">منابع شفاف</a></h4>
+                            <p>ارجاع دقیق به سند، صفحه و بخش مرتبط</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="box-item">
+                            <h4><a href="#services">فارسی و انگلیسی</a></h4>
+                            <p>رابط کاربری راست‌به‌چپ و پرسش در هر دو زبان</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="box-item">
+                            <h4><a href="#services">محرمانگی و کنترل</a></h4>
+                            <p>دسترسی مبتنی بر نقش، هم‌راستا با سیاست سازمان</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-12">
+                        <p>
+                            هدف ما این است که دانش پراکنده سازمان در قالب یک تجربه گفت‌وگویی ساده در اختیار همه
+                            اعضای تیم قرار بگیرد؛ بدون نیاز به جست‌وجو در ده‌ها پوشه و فایل.
+                        </p>
+                        <div class="gradient-button">
+                            <a href="login">ورود به سامانه</a>
+                        </div>
+                        <span>*دسترسی بر اساس نقش کاربران سازمانی</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="right-image">
+                    <img src="landing/images/about-right-dec.png" alt="نمایش شماتیک داشبورد تحلیل اسناد" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ***** About Us End ***** -->
+
+<!-- ***** The Clients Start ***** -->
+<div id="clients" class="the-clients">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2">
+                <div class="section-heading">
+                    <h4>آنچه <em>کاربران</em> درباره RagAssistant می‌گویند</h4>
+                    <img src="landing/images/heading-line-dec.png" alt="" />
+                    <p>تجربه تیم‌هایی که جست‌وجو در اسناد سازمانی را به RagAssistant سپرده‌اند.</p>
+                </div>
+            </div>
+            <div class="col-lg-12">
+                <div class="naccs">
+                    <div class="grid">
+                        <div class="row">
+                            <div class="col-lg-7 align-self-center">
+                                <div class="menu">
+                                    <div class="first-thumb active" role="button" tabindex="0">
+                                        <div class="thumb">
+                                            <div class="row">
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <h4>دکتر سارا محمدی</h4>
+                                                    <span class="date">۳۰ آبان ۱۴۰۴</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 d-none d-sm-block">
+                                                    <span class="category">اسناد حقوقی</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <span class="rating">۴٫۸</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div role="button" tabindex="0">
+                                        <div class="thumb">
+                                            <div class="row">
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <h4>مهدی رضایی</h4>
+                                                    <span class="date">۲۹ آبان ۱۴۰۴</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 d-none d-sm-block">
+                                                    <span class="category">مدیریت دانش</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <span class="rating">۴٫۵</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div role="button" tabindex="0">
+                                        <div class="thumb">
+                                            <div class="row">
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <h4>نگار کاظمی</h4>
+                                                    <span class="date">۲۷ آبان ۱۴۰۴</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 d-none d-sm-block">
+                                                    <span class="category">منابع انسانی</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <span class="rating">۴٫۷</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div role="button" tabindex="0">
+                                        <div class="thumb">
+                                            <div class="row">
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <h4>امیرحسین توکلی</h4>
+                                                    <span class="date">۲۴ آبان ۱۴۰۴</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 d-none d-sm-block">
+                                                    <span class="category">پشتیبانی مشتری</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <span class="rating">۳٫۹</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="last-thumb" role="button" tabindex="0">
+                                        <div class="thumb">
+                                            <div class="row">
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <h4>پریسا اکبری</h4>
+                                                    <span class="date">۲۱ آبان ۱۴۰۴</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 d-none d-sm-block">
+                                                    <span class="category">تحقیق و توسعه</span>
+                                                </div>
+                                                <div class="col-lg-4 col-sm-4 col-12">
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <i class="fa fa-star"></i>
+                                                    <span class="rating">۴٫۳</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-5">
+                                <ul class="nacc">
+                                    <li class="active">
+                                        <div>
+                                            <div class="thumb">
+                                                <div class="row">
+                                                    <div class="col-lg-12">
+                                                        <div class="client-content">
+                                                            <img src="landing/images/quote.png" alt="" />
+                                                            <p>
+                                                                «جست‌وجو در آرشیو قراردادها از چند ساعت به چند ثانیه
+                                                                رسید و هر پاسخ، منبع مشخصی دارد.»
+                                                            </p>
+                                                        </div>
+                                                        <div class="down-content">
+                                                            <span class="client-avatar" aria-hidden="true">س</span>
+                                                            <div class="right-content">
+                                                                <h4>دکتر سارا محمدی</h4>
+                                                                <span>مدیر حقوقی، گروه پارس</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <div class="thumb">
+                                                <div class="row">
+                                                    <div class="col-lg-12">
+                                                        <div class="client-content">
+                                                            <img src="landing/images/quote.png" alt="" />
+                                                            <p>
+                                                                «دقت پاسخ‌ها در مقایسه با جست‌وجوی کلیدواژه‌ای کاملاً
+                                                                محسوس است؛ پاسخ‌ها را سریع‌تر بررسی می‌کنیم.»
+                                                            </p>
+                                                        </div>
+                                                        <div class="down-content">
+                                                            <span class="client-avatar" aria-hidden="true">م</span>
+                                                            <div class="right-content">
+                                                                <h4>مهدی رضایی</h4>
+                                                                <span>مدیر دانش سازمانی، فناوران</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <div class="thumb">
+                                                <div class="row">
+                                                    <div class="col-lg-12">
+                                                        <div class="client-content">
+                                                            <img src="landing/images/quote.png" alt="" />
+                                                            <p>
+                                                                «استفاده از آن ساده است و تیم ما بدون آموزش خاصی
+                                                                توانست پرسش‌های منابع انسانی را پاسخ دهد.»
+                                                            </p>
+                                                        </div>
+                                                        <div class="down-content">
+                                                            <span class="client-avatar" aria-hidden="true">ن</span>
+                                                            <div class="right-content">
+                                                                <h4>نگار کاظمی</h4>
+                                                                <span>کارشناس ارشد منابع انسانی</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <div class="thumb">
+                                                <div class="row">
+                                                    <div class="col-lg-12">
+                                                        <div class="client-content">
+                                                            <img src="landing/images/quote.png" alt="" />
+                                                            <p>
+                                                                «ارجاع به منبع، اعتماد تیم پشتیبانی به پاسخ‌ها را
+                                                                بیشتر کرده و بازبینی دستی را کم کرده است.»
+                                                            </p>
+                                                        </div>
+                                                        <div class="down-content">
+                                                            <span class="client-avatar" aria-hidden="true">ا</span>
+                                                            <div class="right-content">
+                                                                <h4>امیرحسین توکلی</h4>
+                                                                <span>سرپرست پشتیبانی مشتری</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div>
+                                            <div class="thumb">
+                                                <div class="row">
+                                                    <div class="col-lg-12">
+                                                        <div class="client-content">
+                                                            <img src="landing/images/quote.png" alt="" />
+                                                            <p>
+                                                                «یکپارچگی دانش فنی میان تیم‌ها، ارزش اصلی این ابزار
+                                                                برای ما بوده است.»
+                                                            </p>
+                                                        </div>
+                                                        <div class="down-content">
+                                                            <span class="client-avatar" aria-hidden="true">پ</span>
+                                                            <div class="right-content">
+                                                                <h4>پریسا اکبری</h4>
+                                                                <span>مدیر تحقیق و توسعه</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ***** The Clients End ***** -->
+
+<!-- ***** Pricing Start ***** -->
+<div id="pricing" class="pricing-tables">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2">
+                <div class="section-heading">
+                    <h4>طرح‌های <em>پیشنهادی</em></h4>
+                    <img src="landing/images/heading-line-dec.png" alt="" />
+                    <p>
+                        طرح‌ها و قیمت‌های زیر نمونه‌ای برای نمایش این بخش هستند؛ در این نسخه امکان خرید آنلاین
+                        وجود ندارد.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="pricing-item-regular">
+                    <span class="price">رایگان</span>
+                    <h4>طرح شخصی</h4>
+                    <div class="icon">
+                        <img src="landing/images/pricing-table-01.png" alt="" />
+                    </div>
+                    <ul>
+                        <li>تا ۵۰ سند</li>
+                        <li>جست‌وجوی پایه</li>
+                        <li>ارجاع به منبع پاسخ</li>
+                        <li class="non-function">جست‌وجوی پیشرفته</li>
+                        <li class="non-function">مدیریت نقش‌ها</li>
+                        <li class="non-function">پشتیبانی اختصاصی</li>
+                    </ul>
+                    <div class="border-button">
+                        <a href="login">شروع کنید</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="pricing-item-pro">
+                    <span class="price">حرفه‌ای</span>
+                    <h4>طرح تیمی</h4>
+                    <div class="icon">
+                        <img src="landing/images/pricing-table-01.png" alt="" />
+                    </div>
+                    <ul>
+                        <li>تا ۵٬۰۰۰ سند</li>
+                        <li>جست‌وجوی پیشرفته</li>
+                        <li>ارجاع به منبع پاسخ</li>
+                        <li>مدیریت نقش‌ها</li>
+                        <li class="non-function">استقرار اختصاصی</li>
+                        <li class="non-function">پشتیبانی اختصاصی</li>
+                    </ul>
+                    <div class="border-button">
+                        <a href="login">درخواست دمو</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="pricing-item-regular">
+                    <span class="price">سازمانی</span>
+                    <h4>طرح سازمانی</h4>
+                    <div class="icon">
+                        <img src="landing/images/pricing-table-01.png" alt="" />
+                    </div>
+                    <ul>
+                        <li>اسناد نامحدود</li>
+                        <li>جست‌وجوی پیشرفته</li>
+                        <li>ارجاع به منبع پاسخ</li>
+                        <li>مدیریت نقش‌ها</li>
+                        <li>استقرار اختصاصی</li>
+                        <li>پشتیبانی اختصاصی</li>
+                    </ul>
+                    <div class="border-button">
+                        <a href="login">تماس با ما</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ***** Pricing End ***** -->
+
+<!-- ***** Footer Start ***** -->
+<footer id="newsletter">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2">
+                <div class="section-heading">
+                    <h4>برای دریافت تازه‌ها و به‌روزرسانی‌ها در خبرنامه عضو شوید</h4>
+                </div>
+            </div>
+            <div class="col-lg-6 offset-lg-3">
+                <div id="search">
+                    <div class="row">
+                        <div class="col-lg-6 col-sm-6">
+                            <fieldset>
+                                <input type="email" name="address" class="email" placeholder="نشانی ایمیل…"
+                                       autocomplete="email" aria-label="نشانی ایمیل برای خبرنامه" />
+                            </fieldset>
+                        </div>
+                        <div class="col-lg-6 col-sm-6">
+                            <fieldset>
+                                <button type="button" class="main-button">
+                                    عضویت <i class="fa fa-angle-left"></i>
+                                </button>
+                            </fieldset>
+                        </div>
+                    </div>
+                </div>
+                <p class="landing-preview-note">این فرم نمایشی است و ایمیلی ارسال نمی‌شود.</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-3">
+                <div class="footer-widget">
+                    <h4>تماس با ما</h4>
+                    <p>این نسخه پیش‌نمایش رابط کاربری است.</p>
+                    <p>کانال پشتیبانی فعالی ندارد.</p>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="footer-widget">
+                    <h4>دسترسی سریع</h4>
+                    <ul>
+                        <li><a href="#top">خانه</a></li>
+                        <li><a href="#services">امکانات</a></li>
+                        <li><a href="#about">درباره ما</a></li>
+                        <li><a href="#clients">نظرات</a></li>
+                        <li><a href="#pricing">طرح‌ها</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="footer-widget">
+                    <h4>حساب کاربری</h4>
+                    <ul>
+                        <li><a href="login">ورود به سامانه</a></li>
+                        <li><a href="#top">صفحه اصلی</a></li>
+                        <li><a href="#services">راهنمای امکانات</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="footer-widget">
+                    <h4>درباره RagAssistant</h4>
+                    <div class="logo landing-logo landing-logo-footer">
+                        <span class="landing-logo-mark" aria-hidden="true">
+                            <svg viewBox="0 0 48 48" role="presentation" focusable="false">
+                                <rect x="2" y="2" width="44" height="44" rx="14" fill="#ffffff" fill-opacity="0.16" />
+                                <path d="M18 13h9.5L33 18.5V35H18z" fill="none" stroke="#fff" stroke-width="2.2"
+                                      stroke-linejoin="round" />
+                                <path d="M27 13v6h6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" />
+                                <path d="M22 24h7M22 28h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span class="landing-logo-text">RagAssistant</span>
+                    </div>
+                    <p>
+                        دستیار هوشمند دانش سازمانی؛ پاسخ‌های دقیق، مستند و قابل پیگیری از دل اسناد شما.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-12">
+                <div class="copyright-text">
+                    <p>
+                        © ۲۰۲۶ RagAssistant. تمامی حقوق محفوظ است.
+                        <br />
+                        این صفحه پیش‌نمایش رابط کاربری است و سرویس‌های هوش مصنوعی در آن فعال نیستند.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+<!-- ***** Footer End ***** -->
+
+@code {
+    private IJSObjectReference? module;
+    private bool initialized;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "/landing/js/landing.js");
+            await module.InvokeVoidAsync("init");
+            initialized = true;
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone; there is nothing left to initialize.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null)
+        {
+            return;
+        }
+
+        if (initialized)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("dispose");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit is already gone; page-level handlers went with the DOM.
+            }
+        }
+
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Nothing to dispose on the client.
+        }
+    }
+}

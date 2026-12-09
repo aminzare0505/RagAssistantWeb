@@ -1,0 +1,692 @@
+/*
+ * RagAssistant landing page customisations.
+ * Loaded after the TemplateMo theme so it can adjust typography, RTL layout,
+ * and the product-specific pieces (logo, hero preview, avatars).
+ */
+
+.landing-page {
+    --landing-blue: #4b8ef1;
+    --landing-blue-dark: #2f6fd0;
+    --landing-purple: #5b68eb;
+    --landing-cyan: #28e1fd;
+    --landing-ink: #243b53;
+    --landing-body: #33465e;
+    --landing-muted: #7b8798;
+
+    direction: rtl;
+    color: #2a2a2a;
+    background: #fff;
+    overflow-x: hidden;
+    font-family: Vazirmatn, "IRANSansX", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+.landing-page h1,
+.landing-page h2,
+.landing-page h3,
+.landing-page h4,
+.landing-page h5,
+.landing-page h6,
+.landing-page p,
+.landing-page a,
+.landing-page button,
+.landing-page input {
+    font-family: inherit;
+    letter-spacing: 0;
+}
+
+.landing-page p {
+    color: var(--landing-muted);
+    line-height: 2;
+}
+
+.landing-page [id] {
+    scroll-margin-top: 90px;
+}
+
+.landing-page a:focus-visible,
+.landing-page button:focus-visible,
+.landing-page [role="button"]:focus-visible,
+.landing-page input:focus-visible {
+    outline: 2px solid var(--landing-blue-dark);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+/* ---------------------------------------------
+   Header
+   --------------------------------------------- */
+
+.landing-page .header-area .main-nav .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    float: right;
+    height: 100px;
+    line-height: 1;
+}
+
+.landing-page .background-header .main-nav .logo {
+    height: 80px;
+}
+
+.landing-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.landing-logo-mark {
+    display: block;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+}
+
+.landing-logo-mark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.landing-logo-text {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--landing-ink);
+}
+
+.landing-page .header-area .main-nav .nav {
+    float: left;
+}
+
+.landing-page .header-area .main-nav .nav li a {
+    letter-spacing: 0;
+}
+
+.landing-page .header-area .main-nav .nav li:nth-child(6) {
+    padding-right: 20px;
+    padding-left: 40px;
+}
+
+.landing-page .header-area .main-nav .menu-trigger {
+    right: auto;
+    left: 20px;
+    text-indent: 0;
+}
+
+/* ---------------------------------------------
+   Hero
+   --------------------------------------------- */
+
+.landing-eyebrow {
+    display: inline-block;
+    margin-bottom: 16px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: #eef4ff;
+    border: 1px solid rgba(75, 142, 241, 0.25);
+    color: var(--landing-blue-dark);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.landing-page .main-banner {
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: cover;
+}
+
+.landing-page .main-banner:after {
+    left: 0;
+    right: auto;
+    transform: none;
+}
+
+.landing-page .main-banner .left-content {
+    margin-right: 0;
+    margin-left: 15px;
+}
+
+.landing-page .main-banner .left-content h2 {
+    font-size: 46px;
+    line-height: 1.55;
+    font-weight: 800;
+    color: #1f2f45;
+    margin-bottom: 18px;
+}
+
+.landing-page .main-banner .left-content p {
+    font-size: 17px;
+    line-height: 2.1;
+    color: var(--landing-body);
+    margin-bottom: 36px;
+}
+
+.landing-page .main-banner .left-content .first-button {
+    margin-right: 0;
+    margin-left: 15px;
+}
+
+.landing-page .white-button a,
+.landing-page .gradient-button a,
+.landing-page .border-button a {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.landing-page .white-button a i,
+.landing-page .text-button a i {
+    margin-left: 0;
+    margin-right: 6px;
+}
+
+.landing-page .text-button a:hover i {
+    margin-left: 0;
+    margin-right: 9px;
+}
+
+.landing-page .white-button a i.fa-angle-double-down {
+    font-size: 16px;
+}
+
+/* Static product preview that fills the template's hero image slot. */
+.rag-preview {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid rgba(75, 142, 241, 0.16);
+    border-radius: 28px;
+    box-shadow: 0 30px 80px rgba(30, 70, 140, 0.18);
+    text-align: start;
+    direction: rtl;
+}
+
+.rag-preview-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eef2f8;
+}
+
+.rag-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #e3e9f3;
+}
+
+.rag-dot:nth-child(1) {
+    background: #ff9a8c;
+}
+
+.rag-dot:nth-child(2) {
+    background: #ffd36e;
+}
+
+.rag-dot:nth-child(3) {
+    background: #63d2a4;
+}
+
+.rag-preview-title {
+    margin-inline-start: auto;
+    color: var(--landing-ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.rag-message {
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--landing-body);
+}
+
+.rag-message-user {
+    width: fit-content;
+    max-width: 90%;
+    margin-inline-start: auto;
+    padding: 12px 16px;
+    border-radius: 18px;
+    border-start-start-radius: 6px;
+    background: linear-gradient(105deg, var(--landing-purple), var(--landing-cyan));
+    color: #fff;
+    font-weight: 600;
+}
+
+.rag-message-bot {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: #f4f7fc;
+}
+
+.rag-message-bot p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--landing-body);
+}
+
+.rag-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--landing-blue), var(--landing-purple));
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.rag-citations {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed #e3e9f3;
+}
+
+.rag-citations-label {
+    color: var(--landing-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.rag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #3a63a8;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.rag-chip i {
+    font-size: 0.8rem;
+}
+
+/* ---------------------------------------------
+   Sections
+   --------------------------------------------- */
+
+.landing-page .section-heading h4 {
+    line-height: 1.6;
+    text-transform: none;
+}
+
+.landing-page .section-heading h4 em {
+    font-style: normal;
+}
+
+.landing-page .services:after {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+}
+
+.landing-page .services:before {
+    right: auto;
+    left: 0;
+    transform: scaleX(-1);
+}
+
+.landing-page .service-item {
+    border-top-right-radius: 10px;
+    border-top-left-radius: 50px;
+}
+
+.landing-page .service-item:hover {
+    background-position: left top;
+}
+
+.landing-page .service-item h4 {
+    line-height: 1.6;
+}
+
+.landing-page .service-item p {
+    line-height: 1.95;
+    color: var(--landing-muted);
+}
+
+/* ---------------------------------------------
+   About
+   --------------------------------------------- */
+
+.landing-page .about-us:after {
+    right: auto;
+    left: 0;
+    transform: translateY(-50%) scaleX(-1);
+}
+
+.landing-page .about-us .box-item h4 {
+    line-height: 1.7;
+}
+
+.landing-page .about-us .box-item p {
+    margin-bottom: 8px;
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+.landing-page .about-us span {
+    line-height: 1.9;
+}
+
+/* ---------------------------------------------
+   Testimonials
+   --------------------------------------------- */
+
+.landing-page .the-clients .naccs .menu div {
+    text-align: right;
+}
+
+.landing-page .the-clients ul.nacc li {
+    transform: translateX(50px);
+}
+
+.landing-page .the-clients ul.nacc li.active {
+    transform: translateX(0);
+}
+
+.landing-page .the-clients .naccs .menu div.active .thumb {
+    color: var(--landing-blue);
+}
+
+.landing-page .the-clients .nacc .thumb .client-content p {
+    line-height: 2;
+    font-style: normal;
+}
+
+.landing-page .the-clients .nacc .thumb .down-content .right-content {
+    margin-left: 0;
+    margin-right: 20px;
+    vertical-align: middle;
+}
+
+.landing-page .client-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--landing-blue), var(--landing-purple));
+    color: #fff;
+    font-size: 3.4rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+/* ---------------------------------------------
+   Pricing
+   --------------------------------------------- */
+
+.landing-page .pricing-item-regular:before,
+.landing-page .pricing-item-pro:before {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+}
+
+.landing-page .pricing-item-regular:after,
+.landing-page .pricing-item-pro:after {
+    right: auto;
+    left: 0;
+    transform: scaleX(-1);
+}
+
+.landing-page .pricing-item-regular span.price,
+.landing-page .pricing-item-pro span.price {
+    left: auto;
+    right: 30px;
+    font-size: 30px;
+    white-space: nowrap;
+}
+
+.landing-page .pricing-item-regular span.price {
+    color: var(--landing-blue-dark);
+}
+
+.landing-page .pricing-item-regular h4,
+.landing-page .pricing-item-pro h4 {
+    line-height: 1.7;
+}
+
+/* ---------------------------------------------
+   Footer
+   --------------------------------------------- */
+
+.landing-page .footer-widget ul {
+    float: right;
+    margin-right: 0;
+    margin-left: 10%;
+}
+
+.landing-page footer {
+    background-image: url("../images/footer-bg-dark.png");
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+/* The template's footer graphic is a light cyan wave, so body copy needs a darker
+   treatment to stay readable. The darkened graphic keeps the original transparency. */
+.landing-page footer p,
+.landing-page footer .footer-widget p,
+.landing-page footer .copyright-text p {
+    color: #fff;
+}
+
+.landing-page .footer-widget h4 {
+    line-height: 1.7;
+}
+
+.landing-page .footer-widget p {
+    line-height: 1.9;
+}
+
+.landing-page .landing-logo-footer {
+    margin-bottom: 18px;
+}
+
+.landing-page .landing-logo-footer .landing-logo-text {
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+.landing-page .landing-preview-note {
+    margin: 12px 0 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    text-align: center;
+}
+
+.landing-page footer #search button {
+    cursor: pointer;
+}
+
+.landing-page footer .copyright-text p {
+    line-height: 1.9;
+}
+
+/* ---------------------------------------------
+   Bootstrap LTR offsets mirrored for this page
+   --------------------------------------------- */
+
+@media (min-width: 992px) {
+    .landing-page .offset-lg-2 {
+        margin-left: 0;
+        margin-right: 16.66666667%;
+    }
+
+    .landing-page .offset-lg-3 {
+        margin-left: 0;
+        margin-right: 25%;
+    }
+}
+
+/* ---------------------------------------------
+   Reveal animations and preloader fallbacks
+   --------------------------------------------- */
+
+.landing-page.landing-js-ready .wow {
+    opacity: 0;
+}
+
+.landing-page.landing-js-ready .wow.animated {
+    opacity: 1;
+}
+
+@keyframes landing-preloader-auto-hide {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+.landing-page .js-preloader {
+    pointer-events: none;
+    animation: landing-preloader-auto-hide 0.3s ease 1.2s forwards;
+}
+
+.landing-page .js-preloader.loaded {
+    opacity: 0;
+    visibility: hidden;
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-page.landing-js-ready .wow {
+        opacity: 1;
+    }
+
+    .landing-page .wow,
+    .landing-page .animated {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ---------------------------------------------
+   Responsive adjustments
+   --------------------------------------------- */
+
+@media (max-width: 1200px) {
+    .landing-page .main-banner .left-content h2 {
+        font-size: 40px;
+        line-height: 1.55;
+    }
+}
+
+@media (max-width: 992px) {
+    .landing-page .main-banner .left-content h2 {
+        font-size: 34px;
+    }
+
+    .landing-page .main-banner .left-content p {
+        font-size: 16px;
+    }
+
+    .landing-page .main-banner .left-content {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 767px) {
+    .landing-page .header-area {
+        text-align: right;
+    }
+
+    .landing-page .header-area .container {
+        padding-inline: 15px;
+    }
+
+    .landing-page .header-area .main-nav {
+        display: flow-root;
+        overflow: visible;
+    }
+
+    .landing-page .header-area .main-nav .nav {
+        float: none;
+        text-align: right;
+        width: calc(100% + 60px);
+        margin-left: -30px;
+        margin-right: -30px;
+        padding-bottom: 12px;
+        background: #fff;
+        box-shadow: 0 18px 28px rgba(16, 42, 80, 0.14);
+    }
+
+    .landing-page .header-area .main-nav .nav.landing-nav-open {
+        display: block !important;
+    }
+
+    .landing-page .header-area .main-nav .nav li {
+        padding: 0 !important;
+        text-align: right;
+    }
+
+    .landing-page .header-area .main-nav .nav li a {
+        padding: 0 20px !important;
+    }
+
+    .landing-page .header-area .main-nav .logo {
+        margin-left: 0;
+        margin-right: 12px;
+        float: right;
+    }
+
+    .landing-page footer .section-heading h4 {
+        color: #fff;
+    }
+
+    .landing-page .footer-widget ul {
+        float: none;
+        width: 100%;
+        margin: 0 auto 10px;
+    }
+
+    .landing-page .landing-logo-footer {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 576px) {
+    .landing-page .main-banner .left-content h2 {
+        font-size: 28px;
+    }
+
+    .landing-page .rag-preview {
+        padding: 16px;
+        border-radius: 22px;
+    }
+
+    .rag-message,
+    .rag-message-bot p {
+        font-size: 13.5px;
+    }
+
+    .landing-page .client-avatar {
+        width: 110px;
+        height: 110px;
+        font-size: 2.3rem;
+    }
+
+    .landing-page .pricing-item-regular span.price,
+    .landing-page .pricing-item-pro span.price {
+        font-size: 26px;
+    }
+}
