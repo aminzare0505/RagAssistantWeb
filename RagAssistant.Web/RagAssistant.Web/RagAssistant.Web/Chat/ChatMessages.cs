@@ -3,30 +3,30 @@ namespace RagAssistant.Web.Chat;
 /// <summary>
 /// User-facing strings for the chat page. Like <c>AuthenticationMessages</c> and
 /// <c>DocumentMessages</c>, this is the single place where the strings live so they can move behind
-/// an <c>IStringLocalizer</c> later.
+/// an <c>IStringLocalizer</c> later. The chat surface follows the landing page (Persian, RTL).
 /// </summary>
 public static class ChatMessages
 {
-    public const string ListFailed = "Your conversations could not be loaded.";
-    public const string DetailsFailed = "The conversation could not be loaded.";
-    public const string StreamFailed = "The assistant response could not be completed.";
-    public const string EmptyResponse = "The assistant returned an empty response.";
+    public const string ListFailed = "گفتگوهای شما بارگذاری نشدند.";
+    public const string DetailsFailed = "بارگذاری گفتگو انجام نشد.";
+    public const string StreamFailed = "پاسخ دستیار کامل نشد.";
+    public const string EmptyResponse = "دستیار پاسخ خالی برگرداند.";
     public const string ConversationNotResolved =
-        "The answer was generated, but the new conversation could not be found in your history yet. Start a new chat to continue.";
+        "پاسخ تولید شد، اما گفتگوی جدید هنوز در تاریخچه شما پیدا نشد. برای ادامه یک گفتگوی جدید شروع کنید.";
 
-    public const string ValidationFailed = "The request was rejected. Review the message and try again.";
-    public const string NotFound = "The conversation no longer exists.";
-    public const string SessionExpired = "Your session has expired. Sign in again to continue.";
-    public const string Forbidden = "Your account does not have permission to use chat.";
-    public const string ServerError = "The server could not complete the request. Please try again later.";
-    public const string NetworkError = "The server is unreachable. Check your connection and try again.";
-    public const string Timeout = "The server took too long to respond. Please try again.";
-    public const string Unexpected = "The request failed unexpectedly. Please try again.";
+    public const string ValidationFailed = "درخواست پذیرفته نشد. متن پیام را بررسی کنید و دوباره تلاش کنید.";
+    public const string NotFound = "این گفتگو دیگر وجود ندارد.";
+    public const string SessionExpired = "نشست شما منقضی شده است. برای ادامه دوباره وارد شوید.";
+    public const string Forbidden = "حساب کاربری شما اجازه استفاده از گفتگو را ندارد.";
+    public const string ServerError = "سرور نتوانست درخواست را کامل کند. لطفاً کمی بعد دوباره تلاش کنید.";
+    public const string NetworkError = "سرور در دسترس نیست. اتصال خود را بررسی کنید و دوباره تلاش کنید.";
+    public const string Timeout = "پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.";
+    public const string Unexpected = "درخواست به‌طور غیرمنتظره‌ای شکست خورد. لطفاً دوباره تلاش کنید.";
 
-    public const string Stopped = "Stopped";
-    public const string NotSaved = "Not saved to history";
-    public const string NewConversation = "New conversation";
-    public const string UntitledConversation = "Untitled conversation";
+    public const string Stopped = "متوقف شد";
+    public const string NotSaved = "در تاریخچه ذخیره نشد";
+    public const string NewConversation = "گفتگوی جدید";
+    public const string UntitledConversation = "گفتگوی بدون عنوان";
 
     /// <summary>Title sent to the backend for a new conversation, derived from the first message.</summary>
     public static string TitleFromMessage(string message)

@@ -2,11 +2,11 @@
 @inject IJSRuntime JS
 
 <article class="chat-message @(Message.IsUser ? "is-user" : "is-assistant")">
-    <div class="chat-avatar" aria-hidden="true">@(Message.IsUser ? "You" : "AI")</div>
+    <div class="chat-avatar" aria-hidden="true">@(Message.IsUser ? "ش" : "AI")</div>
 
     <div class="chat-bubble">
         <header class="chat-message-header">
-            <span class="chat-role">@(Message.IsUser ? "You" : "Assistant")</span>
+            <span class="chat-role">@(Message.IsUser ? "شما" : "دستیار")</span>
             @if (Message.CreatedAt is DateTimeOffset createdAt)
             {
                 <time class="chat-time" datetime="@createdAt.ToString("O", CultureInfo.InvariantCulture)">
@@ -15,7 +15,7 @@
             }
             @if (Message.IsStreaming)
             {
-                <span class="chat-badge">Generating…</span>
+                <span class="chat-badge">در حال نوشتن…</span>
             }
             else if (Message.WasStopped)
             {
@@ -53,7 +53,7 @@
                                 <button type="button"
                                         class="chat-copy"
                                         @onclick="() => CopyAsync(item.index, item.block.Code)">
-                                    @(_copiedIndex == item.index ? "Copied" : "Copy")
+                                    @(_copiedIndex == item.index ? "کپی شد" : "کپی")
                                 </button>
                             </div>
                             <pre><code>@item.block.Code</code></pre>

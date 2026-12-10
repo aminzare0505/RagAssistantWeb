@@ -2,7 +2,8 @@
 {
     <details class="chat-sources">
         <summary>
-            @Sources.Count @(Sources.Count == 1 ? "source" : "sources")
+            <span class="chat-sources-icon" aria-hidden="true">&#128220;</span>
+            @Sources.Count منابع استفاده‌شده
         </summary>
 
         <ul class="chat-source-list">
@@ -12,11 +13,13 @@
                     <span class="chat-source-name">@NameFor(source)</span>
                     @if (source.PageNumber is int page)
                     {
-                        <span class="chat-source-meta">page @(page)</span>
+                        <span class="chat-source-meta">صفحه @(page)</span>
                     }
                     @if (source.Score is double score)
                     {
-                        <span class="chat-source-meta">relevance @score.ToString("0.###", CultureInfo.InvariantCulture)</span>
+                        <span class="chat-source-meta">
+                            امتیاز @score.ToString("0.###", CultureInfo.InvariantCulture)
+                        </span>
                     }
                 </li>
             }
@@ -31,15 +34,19 @@
     [Parameter]
     public IReadOnlyDictionary<int, string?> DocumentNames { get; set; } = new Dictionary<int, string?>();
 
+    /// <summary>
+    /// Displays the name the API/owner lookup resolved. Nothing is invented: an unresolved id is
+    /// rendered as a neutral "document #id" placeholder.
+    /// </summary>
     private string NameFor(ChatMessageSourceDto source)
     {
         if (source.DocumentId is not int documentId)
         {
-            return "Unknown document";
+            return "سند نامشخص";
         }
 
         return DocumentNames.TryGetValue(documentId, out var name) && !string.IsNullOrWhiteSpace(name)
             ? name!
-            : $"Document #{documentId}";
+            : $"سند #{documentId}";
     }
 }

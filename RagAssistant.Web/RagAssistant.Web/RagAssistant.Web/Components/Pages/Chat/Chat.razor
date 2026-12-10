@@ -7,9 +7,9 @@
 @inject IAuthenticationService AuthenticationService
 @inject IJSRuntime JS
 
-<PageTitle>Chat · RagAssistant</PageTitle>
+<PageTitle>گفتگو با اسناد | RagAssistant</PageTitle>
 
-<div class="chat-page">
+<div class="chat-page @(_showSidebar ? "show-sidebar" : string.Empty)" dir="rtl" lang="fa">
     <ChatSidebar Conversations="_conversations"
                  SelectedId="_selectedConversationId"
                  IsLoading="_conversationsLoading"
@@ -22,54 +22,66 @@
                  OnLoadMore="LoadMoreConversationsAsync"
                  OnRetry="RefreshConversationsAsync" />
 
-    <section class="chat-main" aria-label="Conversation">
+    <section class="chat-main" aria-label="گفتگو">
         <header class="chat-main-header">
+            <button type="button"
+                    class="chat-sidebar-toggle"
+                    @onclick="ToggleSidebar"
+                    aria-expanded="@(_showSidebar ? "true" : "false")"
+                    aria-label="نمایش فهرست گفتگوها">
+                <span aria-hidden="true">&#9776;</span>
+            </button>
+
             <div class="chat-main-heading">
                 <h1 class="chat-title">@_conversationTitle</h1>
                 <p class="chat-subtitle">
                     @if (_messagesLoading)
                     {
-                        <span>Loading messages…</span>
+                        <span>در حال بارگذاری پیام‌ها…</span>
                     }
                     else if (_totalMessages > 0)
                     {
-                        <span>@_totalMessages @(_totalMessages == 1 ? "message" : "messages")</span>
+                        <span>@_totalMessages پیام</span>
                     }
                     else
                     {
-                        <span>Ask a question about your documents.</span>
+                        <span>درباره اسناد کتابخانه خود بپرسید.</span>
                     }
                 </p>
             </div>
 
-            @if (_isStreaming)
-            {
-                <span class="chat-streaming-pill" role="status">
-                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    Generating…
+            <div class="chat-header-meta">
+                <span class="chat-mode-pill @(SelectedDocumentCount > 0 ? "is-documents" : string.Empty)">
+                    @DocumentModeLabel
                 </span>
-            }
+
+                @if (_isStreaming)
+                {
+                    <span class="chat-streaming-pill" role="status">
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        در حال تولید پاسخ…
+                    </span>
+                }
+            </div>
         </header>
 
         @if (!_canRead)
         {
-            <div class="alert alert-warning m-3 mb-0" role="alert">
+            <div class="chat-notice" role="alert">
                 @ChatMessages.Forbidden
             </div>
         }
 
         @if (_messagesError is not null)
         {
-            <div class="alert alert-danger m-3 mb-0 py-2 px-3" role="alert">
-                <div class="d-flex align-items-center justify-content-between gap-2">
-                    <span>@_messagesError</span>
-                    @if (_selectedConversationId is not null)
-                    {
-                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RetryMessagesAsync">
-                            Retry
-                        </button>
-                    }
-                </div>
+            <div class="chat-notice chat-notice-error" role="alert">
+                <span>@_messagesError</span>
+                @if (_selectedConversationId is not null)
+                {
+                    <button type="button" class="chat-notice-action" @onclick="RetryMessagesAsync">
+                        تلاش دوباره
+                    </button>
+                }
             </div>
         }
 
@@ -80,7 +92,7 @@
                         class="chat-load-earlier"
                         @onclick="LoadEarlierAsync"
                         disabled="@_messagesLoading">
-                    Load earlier messages
+                    نمایش پیام‌های پیشین
                 </button>
             }
 
@@ -96,11 +108,15 @@
             {
                 <div class="chat-empty">
                     <span class="chat-empty-icon" aria-hidden="true">&#128172;</span>
-                    <h2 class="h6 mb-1">Start the conversation</h2>
-                    <p class="text-muted small mb-0">
-                        Ask about the documents in your library. Answers are grounded in the
-                        sources the assistant retrieves.
+                    <h2 class="chat-empty-title">گفتگو را شروع کنید</h2>
+                    <p class="chat-empty-text">
+                        سؤال خود را درباره اسناد کتابخانه بپرسید. پاسخ‌ها بر پایه منابعی است که
+                        دستیار از اسناد شما بازیابی می‌کند.
                     </p>
+                    <ul class="chat-empty-hints">
+                        <li>بدون انتخاب سند، پیام در حالت گفتگوی عمومی ارسال می‌شود.</li>
+                        <li>با انتخاب یک یا چند سند، شناسه سند همراه همان درخواست ارسال می‌شود.</li>
+                    </ul>
                 </div>
             }
             else
@@ -116,6 +132,8 @@
                       IsStreaming="_isStreaming"
                       CanSend="CanSend"
                       Error="@_streamError"
+                      SelectedDocuments="_selectedDocuments"
+                      SelectedDocumentsChanged="ApplyDocumentSelection"
                       OnSend="SendAsync"
                       OnStop="StopStreaming" />
     </section>
@@ -129,6 +147,7 @@
     private readonly List<ChatConversationDto> _conversations = [];
     private readonly List<ChatMessageView> _messages = [];
     private readonly Dictionary<int, string?> _documentNames = [];
+    private readonly List<DocumentDto> _selectedDocuments = [];
 
     private ChatConversationDtoPagedResult? _conversationPage;
     private int _conversationListPage = 1;
@@ -154,6 +173,7 @@
     private int _loadVersion;
     private bool _scrollPending;
     private bool _disposed;
+    private bool _showSidebar;
     private ElementReference _messagesRef;
     private IJSObjectReference? _jsModule;
 
@@ -161,6 +181,18 @@
 
     private bool HasMoreConversations
         => _conversationPage is not null && _conversationListPage < _conversationPage.TotalPages;
+
+    private int SelectedDocumentCount => _selectedDocuments.Count;
+
+    private string DocumentModeLabel => _selectedDocuments.Count == 0
+        ? "گفتگوی عمومی"
+        : $"{_selectedDocuments.Count} سند انتخاب‌شده";
+
+    /// <summary>
+    /// The single document id the running contract can carry. It is null whenever nothing is
+    /// selected, so a general chat request never repeats a previous selection.
+    /// </summary>
+    private int? SelectedDocumentId => _selectedDocuments.Count > 0 ? _selectedDocuments[0].Id : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -210,6 +242,8 @@
             }
         }
     }
+
+    private void ToggleSidebar() => _showSidebar = !_showSidebar;
 
     private async Task LoadConversationsAsync(int page = 1, bool append = false)
     {
@@ -263,6 +297,7 @@
             return;
         }
 
+        _showSidebar = false;
         _selectedConversationId = conversationId;
         _conversationTitle = _conversations.FirstOrDefault(c => c.Id == conversationId)?.Title
             ?? ChatMessages.UntitledConversation;
@@ -284,6 +319,7 @@
             return;
         }
 
+        _showSidebar = false;
         _selectedConversationId = null;
         _conversationTitle = ChatMessages.NewConversation;
         _conversationUnresolved = false;
@@ -294,6 +330,14 @@
         _totalMessages = 0;
         _loadedPage = 1;
         _scrollPending = true;
+        _selectedDocuments.Clear();
+    }
+
+    /// <summary>Keeps the page (which owns the request state) in sync with the picker.</summary>
+    private void ApplyDocumentSelection(IReadOnlyList<DocumentDto> documents)
+    {
+        _selectedDocuments.Clear();
+        _selectedDocuments.AddRange(documents);
     }
 
     private async Task LoadConversationMessagesAsync(long conversationId, bool showLoading)
@@ -444,7 +488,7 @@
         }
 
         var content = text.Trim();
-        var history = BuildHistory(content);
+        var history = ChatRequestHistory.Build(_messages, content, SelectedDocumentId);
         var isNewConversation = _selectedConversationId is null;
         var title = isNewConversation ? ChatMessages.TitleFromMessage(content) : null;
         var knownConversationIds = _conversations.Select(conversation => conversation.Id).ToHashSet();
@@ -531,29 +575,6 @@
             _scrollPending = true;
             SafeStateHasChanged();
         }
-    }
-
-    private List<Conversation> BuildHistory(string newUserMessage)
-    {
-        var history = _messages
-            .Where(message => message.IsPersisted
-                              && !message.IsStreaming
-                              && (message.IsUser || message.IsAssistant)
-                              && !string.IsNullOrWhiteSpace(message.Content))
-            .Select(message => new Conversation
-            {
-                MessageType = message.Role,
-                Text = message.Content,
-            })
-            .ToList();
-
-        history.Add(new Conversation
-        {
-            MessageType = (MessageEnum)ChatRole.User,
-            Text = newUserMessage,
-        });
-
-        return history;
     }
 
     private async Task CompleteTurnAsync(

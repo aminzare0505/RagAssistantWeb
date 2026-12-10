@@ -2,41 +2,47 @@
 @inject IJSRuntime JS
 
 <div class="chat-composer">
-    <label class="visually-hidden" for="chat-input">Message</label>
-    <textarea id="chat-input"
-              class="chat-input"
-              rows="2"
-              maxlength="100000"
-              placeholder="Ask a question about your documents…"
-              @bind="_text"
-              @bind:event="oninput"
-              disabled="@Disabled"
-              @ref="_textarea"></textarea>
+    <ChatDocumentPicker Selected="SelectedDocuments"
+                        OnSelectionChanged="NotifyDocumentsChangedAsync"
+                        Disabled="@(Disabled || IsStreaming)" />
 
-    <div class="chat-composer-actions">
-        <span class="chat-hint">Enter to send · Shift + Enter for a new line</span>
+    <div class="chat-input-shell">
+        <label class="visually-hidden" for="chat-input">پیام</label>
+        <textarea id="chat-input"
+                  class="chat-input"
+                  rows="2"
+                  maxlength="100000"
+                  placeholder="سؤال خود را درباره اسناد بنویسید…"
+                  @bind="_text"
+                  @bind:event="oninput"
+                  disabled="@Disabled"
+                  @ref="_textarea"></textarea>
 
-        @if (IsStreaming)
-        {
-            <button type="button" class="btn btn-outline-danger" @onclick="OnStop">
-                <span class="chat-stop-icon" aria-hidden="true">&#9632;</span>
-                Stop
-            </button>
-        }
-        else
-        {
-            <button type="button"
-                    class="btn btn-primary"
-                    @onclick="SubmitAsync"
-                    disabled="@(!CanSend || string.IsNullOrWhiteSpace(_text))">
-                Send
-            </button>
-        }
+        <div class="chat-composer-actions">
+            <span class="chat-hint">Enter ارسال · Shift + Enter خط جدید</span>
+
+            @if (IsStreaming)
+            {
+                <button type="button" class="chat-stop-button" @onclick="OnStop">
+                    <span class="chat-stop-icon" aria-hidden="true">&#9632;</span>
+                    توقف
+                </button>
+            }
+            else
+            {
+                <button type="button"
+                        class="chat-send-button"
+                        @onclick="SubmitAsync"
+                        disabled="@(!CanSend || string.IsNullOrWhiteSpace(_text))">
+                    ارسال
+                </button>
+            }
+        </div>
     </div>
 
     @if (!string.IsNullOrEmpty(Error))
     {
-        <div class="alert alert-warning py-2 px-3 small mt-2 mb-0" role="alert">
+        <div class="chat-composer-error" role="alert">
             @Error
         </div>
     }
@@ -54,6 +60,14 @@
 
     [Parameter]
     public string? Error { get; set; }
+
+    /// <summary>Documents the page currently keeps attached to the next message.</summary>
+    [Parameter]
+    public IReadOnlyList<DocumentDto> SelectedDocuments { get; set; } = [];
+
+    /// <summary>Raised with the new selection when a document is added, removed or cleared.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<DocumentDto>> SelectedDocumentsChanged { get; set; }
 
     [Parameter]
     public EventCallback<string> OnSend { get; set; }
@@ -104,6 +118,9 @@
 
     [JSInvokable]
     public Task SendFromKeyboard() => SubmitAsync();
+
+    private Task NotifyDocumentsChangedAsync(IReadOnlyList<DocumentDto> documents)
+        => SelectedDocumentsChanged.InvokeAsync(documents);
 
     private async Task SubmitAsync()
     {

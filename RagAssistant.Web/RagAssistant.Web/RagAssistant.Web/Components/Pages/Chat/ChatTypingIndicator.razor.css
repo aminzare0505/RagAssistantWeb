@@ -2,15 +2,18 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.35rem 0;
+    margin-top: 0.35rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: var(--chat-tint, #f4f8ff);
 }
 
 .chat-typing-dot {
-    width: 0.4rem;
-    height: 0.4rem;
+    width: 0.38rem;
+    height: 0.38rem;
     border-radius: 50%;
-    background: #64748b;
-    animation: chat-typing-bounce 1.1s ease-in-out infinite;
+    background: var(--chat-blue, #4b8ef1);
+    animation: chat-typing-bounce 1.1s infinite ease-in-out;
 }
 
 .chat-typing-dot:nth-child(2) {
@@ -22,6 +25,21 @@
 }
 
 @keyframes chat-typing-bounce {
-    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
-    30% { transform: translateY(-0.2rem); opacity: 1; }
+    0%,
+    70%,
+    100% {
+        transform: translateY(0);
+        opacity: 0.55;
+    }
+
+    35% {
+        transform: translateY(-0.22rem);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-typing-dot {
+        animation: none;
+    }
 }

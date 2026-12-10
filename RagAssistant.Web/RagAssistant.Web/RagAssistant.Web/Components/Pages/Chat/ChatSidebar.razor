@@ -1,10 +1,14 @@
-<aside class="chat-sidebar" aria-label="Conversations">
+<aside class="chat-sidebar" aria-label="فهرست گفتگوها">
     <div class="chat-sidebar-header">
-        <h2 class="chat-sidebar-title">Conversations</h2>
+        <div class="chat-sidebar-heading">
+            <span class="chat-sidebar-mark" aria-hidden="true">R</span>
+            <h2 class="chat-sidebar-title">گفتگوها</h2>
+        </div>
+
         @if (CanCreate)
         {
-            <button type="button" class="btn btn-sm btn-primary" @onclick="OnNewChat" disabled="@Disabled">
-                New chat
+            <button type="button" class="chat-new-button" @onclick="OnNewChat" disabled="@Disabled">
+                + گفتگوی جدید
             </button>
         }
     </div>
@@ -21,15 +25,15 @@
     else if (Error is not null)
     {
         <div class="chat-sidebar-error" role="alert">
-            <p class="mb-2">@Error</p>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="OnRetry">Retry</button>
+            <p class="chat-sidebar-error-text">@Error</p>
+            <button type="button" class="chat-sidebar-retry" @onclick="OnRetry">تلاش دوباره</button>
         </div>
     }
     else if (Conversations.Count == 0)
     {
         <div class="chat-sidebar-empty">
-            <p class="mb-1">No conversations yet.</p>
-            <p class="text-muted small mb-0">Start a new chat and your history will appear here.</p>
+            <p class="chat-sidebar-empty-title">هنوز گفتگویی ندارید.</p>
+            <p class="chat-sidebar-empty-text">یک گفتگوی جدید شروع کنید تا تاریخچه اینجا نمایش داده شود.</p>
         </div>
     }
     else
@@ -54,8 +58,8 @@
 
         @if (CanLoadMore)
         {
-            <button type="button" class="btn btn-sm btn-outline-secondary chat-load-more" @onclick="OnLoadMore" disabled="@Disabled">
-                Load more
+            <button type="button" class="chat-load-more" @onclick="OnLoadMore" disabled="@Disabled">
+                نمایش بیشتر
             </button>
         }
     }

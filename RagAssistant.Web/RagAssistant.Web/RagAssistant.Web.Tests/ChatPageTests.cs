@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -21,11 +22,27 @@ public sealed class ChatPageTests
     {
         var html = await RenderAsync(EmptyConversations(), AllPermissions());
 
-        Assert.Contains("Conversations", html, StringComparison.Ordinal);
-        Assert.Contains("New chat", html, StringComparison.Ordinal);
-        Assert.Contains("No conversations yet", html, StringComparison.Ordinal);
-        Assert.Contains("Start the conversation", html, StringComparison.Ordinal);
+        Assert.Contains("dir=\"rtl\"", html, StringComparison.Ordinal);
+        Assert.Contains("گفتگوها", html, StringComparison.Ordinal);
+        Assert.Contains("گفتگوی جدید", html, StringComparison.Ordinal);
+        Assert.Contains("هنوز گفتگویی ندارید", html, StringComparison.Ordinal);
+        Assert.Contains("گفتگو را شروع کنید", html, StringComparison.Ordinal);
         Assert.DoesNotContain("alert-warning", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_composer_offers_document_selection_in_general_mode()
+    {
+        var html = await RenderAsync(EmptyConversations(), AllPermissions());
+
+        // The picker and the "general chat" mode indicator are part of the composer, but the
+        // document list is only fetched when the picker is opened.
+        Assert.Contains("افزودن سند", html, StringComparison.Ordinal);
+        Assert.Contains("گفتگوی عمومی", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"chat-input\"", html, StringComparison.Ordinal);
+        // The panel id also appears in the toggle's aria-controls attribute, so assert on the
+        // rendered popover element instead of the raw id.
+        Assert.DoesNotContain("id=\"chat-document-panel\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,8 +83,10 @@ public sealed class ChatPageTests
             Permissions = [ChatPermissions.Read],
         });
 
-        Assert.Contains("No conversations yet", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("New chat", html, StringComparison.Ordinal);
+        Assert.Contains("هنوز گفتگویی ندارید", html, StringComparison.Ordinal);
+
+        // "گفتگوی جدید" is also the default conversation title, so assert on the button itself.
+        Assert.DoesNotContain("chat-new-button", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -82,7 +101,7 @@ public sealed class ChatPageTests
             Permissions = [ChatPermissions.Create],
         });
 
-        Assert.Contains("alert-warning", html, StringComparison.Ordinal);
+        Assert.Contains("chat-notice", html, StringComparison.Ordinal);
         Assert.Contains(ChatMessages.Forbidden, html, StringComparison.Ordinal);
         Assert.Equal(0, service.GetConversationsCalls);
     }
@@ -126,7 +145,10 @@ public sealed class ChatPageTests
         return await renderer.Dispatcher.InvokeAsync(async () =>
         {
             var output = await renderer.RenderComponentAsync<RagAssistant.Web.Components.Pages.Chat.Chat>();
-            return output.ToHtmlString();
+
+            // The static renderer emits Persian characters as numeric character references,
+            // so decode the markup before asserting on the Persian UI strings.
+            return WebUtility.HtmlDecode(output.ToHtmlString());
         });
     }
 
