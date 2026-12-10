@@ -32,38 +32,38 @@ public static class DocumentMetadataValidator
 
         if (string.IsNullOrEmpty(trimmed))
         {
-            errors.Add("File name is required.");
+            errors.Add("نام فایل الزامی است.");
             return errors;
         }
 
         if (trimmed.Length > MaxFileNameLength)
         {
-            errors.Add($"File name must not exceed {MaxFileNameLength} characters.");
+            errors.Add($"نام فایل نباید بیشتر از {MaxFileNameLength} نویسه باشد.");
             return errors;
         }
 
         if (trimmed.IndexOfAny(InvalidFileNameCharacters) >= 0
             || !string.Equals(trimmed, Path.GetFileName(trimmed), StringComparison.Ordinal))
         {
-            errors.Add("File name must not contain a path or invalid characters.");
+            errors.Add("نام فایل نباید شامل مسیر یا نویسه‌های غیرمجاز باشد.");
         }
 
         var deviceNameCandidate = trimmed.Split('.', StringSplitOptions.None)[0].TrimEnd(' ');
 
         if (ReservedDeviceNames.Contains(deviceNameCandidate))
         {
-            errors.Add("File name must not be a reserved device name.");
+            errors.Add("نام فایل نباید نام دستگاه رزروشده باشد.");
         }
 
         var extension = Path.GetExtension(trimmed);
 
         if (string.IsNullOrEmpty(extension))
         {
-            errors.Add("File name must include a supported extension.");
+            errors.Add("نام فایل باید پسوند پشتیبانی‌شده داشته باشد.");
         }
         else if (DocumentTypeInfo.TypeFromFileName(trimmed) != type)
         {
-            errors.Add("The file extension must match the document type.");
+            errors.Add("پسوند فایل باید با نوع سند مطابقت داشته باشد.");
         }
 
         return errors;
@@ -80,11 +80,11 @@ public static class DocumentMetadataValidator
 
         if (trimmed.Length > MaxCollectionNameLength)
         {
-            return [$"Collection name must not exceed {MaxCollectionNameLength} characters."];
+            return [$"نام مجموعه نباید بیشتر از {MaxCollectionNameLength} نویسه باشد."];
         }
 
         return CollectionNamePattern.IsMatch(trimmed)
             ? []
-            : ["Collection name may contain only letters, digits, underscores, and hyphens."];
+            : ["نام مجموعه فقط می‌تواند شامل حروف، ارقام، زیرخط و خط تیره باشد."];
     }
 }

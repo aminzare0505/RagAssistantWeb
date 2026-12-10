@@ -50,7 +50,5 @@ public static class DocumentFormat
 
     /// <summary>Display name for a document, falling back to its id.</summary>
     public static string DisplayName(string? fileName, int id)
-        => string.IsNullOrWhiteSpace(fileName) ? $"Document #{id}" : fileName;
-    public static string DisplayName(string? fileName)
-        => string.IsNullOrWhiteSpace(fileName) ? $"Document #" : fileName;
+        => string.IsNullOrWhiteSpace(fileName) ? $"سند #{id}" : fileName.Trim();
 }

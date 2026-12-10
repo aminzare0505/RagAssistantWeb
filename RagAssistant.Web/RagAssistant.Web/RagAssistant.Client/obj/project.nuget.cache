@@ -20,15 +20,5 @@
     "C:\\Users\\Amin\\.nuget\\packages\\nswag.msbuild\\14.8.0\\nswag.msbuild.14.8.0.nupkg.sha512",
     "C:\\Users\\Amin\\.nuget\\packages\\system.diagnostics.diagnosticsource\\11.0.0\\system.diagnostics.diagnosticsource.11.0.0.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1900",
-      "level": "Warning",
-      "message": "Error occurred while getting package vulnerability data: Unable to load the service index for source https://mirror-nuget.runflare.com/v3/index.json.",
-      "projectPath": "H:\\AiProjects\\RagAssistantWebApp\\RagAssistant.Web\\RagAssistant.Web\\RagAssistant.Client\\RagAssistant.Client.csproj",
-      "warningLevel": 1,
-      "filePath": "H:\\AiProjects\\RagAssistantWebApp\\RagAssistant.Web\\RagAssistant.Web\\RagAssistant.Client\\RagAssistant.Client.csproj",
-      "targetGraphs": []
-    }
-  ]
+  "logs": []
 }

@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,12 +21,12 @@ public sealed class DocumentsPageTests
     {
         var html = await RenderAsync(EmptyPage(), AllPermissions());
 
-        Assert.Contains("Documents", html, StringComparison.Ordinal);
+        Assert.Contains("dir=\"rtl\"", html, StringComparison.Ordinal);
         Assert.Contains("id=\"documents-search\"", html, StringComparison.Ordinal);
         Assert.Contains("id=\"documents-page-size\"", html, StringComparison.Ordinal);
-        Assert.Contains("No documents yet", html, StringComparison.Ordinal);
-        Assert.Contains("Upload document", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("alert-danger", html, StringComparison.Ordinal);
+        Assert.Contains("هنوز سندی ندارید", html, StringComparison.Ordinal);
+        Assert.Contains("بارگذاری سند", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("documents-notice is-error", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -38,8 +39,8 @@ public sealed class DocumentsPageTests
             Permissions = [DocumentPermissions.Read],
         });
 
-        Assert.Contains("No documents yet", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Upload document", html, StringComparison.Ordinal);
+        Assert.Contains("هنوز سندی ندارید", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("بارگذاری سند", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,11 +71,43 @@ public sealed class DocumentsPageTests
 
         Assert.Contains("report.pdf", html, StringComparison.Ordinal);
         Assert.Contains("contracts", html, StringComparison.Ordinal);
-        Assert.Contains("Processing", html, StringComparison.Ordinal);
-        Assert.Contains("Details", html, StringComparison.Ordinal);
-        Assert.Contains("Edit", html, StringComparison.Ordinal);
-        Assert.Contains("Delete", html, StringComparison.Ordinal);
-        Assert.Contains("Page 1 of 1", html, StringComparison.Ordinal);
+        Assert.Contains("PDF", html, StringComparison.Ordinal);
+        Assert.Contains("2 KB", html, StringComparison.Ordinal);
+        Assert.Contains("در حال پردازش", html, StringComparison.Ordinal);
+        Assert.Contains("جزئیات", html, StringComparison.Ordinal);
+        Assert.Contains("ویرایش", html, StringComparison.Ordinal);
+        Assert.Contains("حذف", html, StringComparison.Ordinal);
+        Assert.Contains("صفحه 1 از 1", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_document_row_keeps_the_status_returned_by_the_api()
+    {
+        var page = new DocumentDtoPagedResult
+        {
+            Items =
+            [
+                new DocumentDto
+                {
+                    Id = 9,
+                    Type = (FileType)5,
+                    Status = (FileStatus)2,
+                    FileName = null,
+                    SizeInBytes = null,
+                    CreationDate = null,
+                },
+            ],
+            Page = 1,
+            PageSize = 20,
+            TotalCount = 1,
+            TotalPages = 1,
+        };
+
+        var html = await RenderAsync(page, AllPermissions());
+
+        Assert.Contains("ایندکس‌شده", html, StringComparison.Ordinal);
+        Assert.Contains("سند #9", html, StringComparison.Ordinal);
+        Assert.Contains("بدون مجموعه", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,7 +121,7 @@ public sealed class DocumentsPageTests
 
         var html = await RenderAsync(service, AllPermissions());
 
-        Assert.Contains("alert-danger", html, StringComparison.Ordinal);
+        Assert.Contains("documents-notice is-error", html, StringComparison.Ordinal);
         Assert.Contains(DocumentMessages.NetworkError, html, StringComparison.Ordinal);
     }
 
@@ -130,7 +163,10 @@ public sealed class DocumentsPageTests
         return await renderer.Dispatcher.InvokeAsync(async () =>
         {
             var output = await renderer.RenderComponentAsync<RagAssistant.Web.Components.Pages.Documents>();
-            return output.ToHtmlString();
+
+            // The static renderer emits Persian characters as numeric character references,
+            // so decode the markup before asserting on the Persian UI strings.
+            return WebUtility.HtmlDecode(output.ToHtmlString());
         });
     }
 

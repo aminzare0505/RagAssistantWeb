@@ -1,30 +1,27 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="home">RagAssistant.Web</a>
-    </div>
-</div>
+<nav class="app-nav" aria-label="ناوبری اصلی">
+    <NavLink class="app-nav-link" href="home" Match="NavLinkMatch.All">
+        <svg class="app-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 3.2 3 10.4v9.2a1.4 1.4 0 0 0 1.4 1.4h4.2v-5.6h6.8V21h4.2A1.4 1.4 0 0 0 21 19.6v-9.2z"
+                  fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+        <span>خانه</span>
+    </NavLink>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+    <NavLink class="app-nav-link" href="chat">
+        <svg class="app-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20.5 12c0 4.1-3.8 7.4-8.5 7.4-1 0-2-.15-2.9-.42L4.6 20.2l1.1-3.2A6.9 6.9 0 0 1 3.5 12C3.5 7.9 7.3 4.6 12 4.6s8.5 3.3 8.5 7.4Z"
+                  fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+        <span>گفتگو</span>
+    </NavLink>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="home" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="documents">
-                <span class="bi bi-file-earmark-text-fill-nav-menu" aria-hidden="true"></span> Documents
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="chat">
-                <span class="bi bi-chat-dots-fill-nav-menu" aria-hidden="true"></span> Chat
-            </NavLink>
-        </div>
-    </nav>
-</div>
-
+    <NavLink class="app-nav-link" href="documents">
+        <svg class="app-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M13.6 3.4H7.2A2.2 2.2 0 0 0 5 5.6v12.8a2.2 2.2 0 0 0 2.2 2.2h9.6a2.2 2.2 0 0 0 2.2-2.2V8.8z"
+                  fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M13.4 3.6v3.6a1.6 1.6 0 0 0 1.6 1.6h3.4M8.6 13h6.8M8.6 16.4h4.4"
+                  fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span>اسناد</span>
+    </NavLink>
+</nav>

@@ -31,7 +31,7 @@ public sealed class DocumentMetadataValidatorTests
     {
         var errors = DocumentMetadataValidator.ValidateFileName("report.pdf", (FileType)2);
 
-        Assert.Contains(errors, error => error.Contains("extension must match", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("مطابقت", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -41,7 +41,7 @@ public sealed class DocumentMetadataValidatorTests
     {
         Assert.Contains(
             DocumentMetadataValidator.ValidateFileName(fileName, (FileType)1),
-            error => error.Contains("required", StringComparison.OrdinalIgnoreCase));
+            error => error.Contains("الزامی", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class DocumentMetadataValidatorTests
     {
         var errors = DocumentMetadataValidator.ValidateFileName("..\\secret.pdf", (FileType)1);
 
-        Assert.Contains(errors, error => error.Contains("path", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(errors, error => error.Contains("مسیر", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class DocumentMetadataValidatorTests
     {
         var errors = DocumentMetadataValidator.ValidateFileName("CON.pdf", (FileType)1);
 
-        Assert.Contains(errors, error => error.Contains("reserved", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(errors, error => error.Contains("رزرو", StringComparison.Ordinal));
     }
 
     [Fact]

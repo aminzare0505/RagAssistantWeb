@@ -4,45 +4,45 @@
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
 
-<PageTitle>Documents · RagAssistant</PageTitle>
+<PageTitle>اسناد | RagAssistant</PageTitle>
 
-<div class="documents-page">
+<div class="documents-page" dir="rtl" lang="fa">
     <header class="documents-header">
         <div class="documents-heading">
-            <span class="documents-eyebrow">Library</span>
-            <h1>Documents</h1>
+            <span class="documents-eyebrow">کتابخانه</span>
+            <h1>اسناد</h1>
             <p class="documents-subtitle">
-                Upload the files your assistant can search, and keep their metadata up to date.
+                فایل‌هایی را بارگذاری کنید که دستیار بتواند در آن‌ها جست‌وجو کند و اطلاعات آن‌ها را
+                به‌روز نگه دارید.
             </p>
         </div>
 
         <div class="documents-header-actions">
             <button type="button"
-                    class="btn btn-outline-secondary"
+                    class="documents-button is-ghost"
                     @onclick="RefreshAsync"
                     disabled="@_isLoading">
-                <span class="spinner-border spinner-border-sm me-1 @(_isLoading ? string.Empty : "visually-hidden")"
+                <span class="spinner-border spinner-border-sm @(_isLoading ? string.Empty : "visually-hidden")"
                       aria-hidden="true"></span>
-                Refresh
+                به‌روزرسانی
             </button>
             @if (_canCreate)
             {
-                <button type="button" class="btn btn-primary" @onclick="OpenUploadDialog">
-                    Upload document
+                <button type="button" class="documents-button is-primary" @onclick="OpenUploadDialog">
+                    بارگذاری سند
                 </button>
             }
         </div>
     </header>
 
-    <section class="documents-toolbar" aria-label="Document filters">
+    <section class="documents-toolbar" aria-label="جست‌وجو و نمایش اسناد">
         <div class="documents-search">
-            <label class="visually-hidden" for="documents-search">Search documents</label>
-            <div class="input-group">
-                <span class="input-group-text" aria-hidden="true">&#128269;</span>
+            <label class="visually-hidden" for="documents-search">جست‌وجوی اسناد</label>
+            <div class="documents-search-field">
+                <span class="documents-search-icon" aria-hidden="true">&#128269;</span>
                 <input id="documents-search"
                        type="search"
-                       class="form-control"
-                       placeholder="Search by file or collection name"
+                       placeholder="جست‌وجو بر اساس نام فایل یا مجموعه"
                        maxlength="256"
                        value="@_search"
                        @oninput="OnSearchInputAsync"
@@ -51,32 +51,33 @@
                 @if (!string.IsNullOrEmpty(_search))
                 {
                     <button type="button"
-                            class="btn btn-outline-secondary"
+                            class="documents-search-clear"
                             @onclick="ClearSearchAsync"
-                            aria-label="Clear search">
-                        Clear
+                            aria-label="پاک کردن جست‌وجو">
+                        پاک کردن
                     </button>
                 }
             </div>
         </div>
 
         <div class="documents-toolbar-meta">
-            <label class="visually-hidden" for="documents-page-size">Documents per page</label>
-            <select id="documents-page-size"
-                    class="form-select form-select-sm"
-                    @bind="_pageSize"
-                    @bind:after="OnPageSizeChangedAsync"
-                    disabled="@_isLoading">
-                @foreach (var size in PageSizes)
-                {
-                    <option value="@size">@size per page</option>
-                }
-            </select>
+            <label class="visually-hidden" for="documents-page-size">تعداد سند در هر صفحه</label>
+            <div class="documents-select">
+                <select id="documents-page-size"
+                        @bind="_pageSize"
+                        @bind:after="OnPageSizeChangedAsync"
+                        disabled="@_isLoading">
+                    @foreach (var size in PageSizes)
+                    {
+                        <option value="@size">@size در صفحه</option>
+                    }
+                </select>
+            </div>
 
             @if (_pageData is not null)
             {
                 <span class="documents-count">
-                    @_pageData.TotalCount @(_pageData.TotalCount == 1 ? "document" : "documents")
+                    @_pageData.TotalCount سند
                 </span>
             }
         </div>
@@ -84,49 +85,51 @@
 
     @if (_notice is not null)
     {
-        <div class="alert alert-success d-flex align-items-start gap-2 py-2 px-3" role="status" aria-live="polite">
-            <span aria-hidden="true">&#10003;</span>
-            <span class="flex-grow-1">@_notice</span>
-            <button type="button" class="btn-close" aria-label="Dismiss" @onclick="DismissNotice"></button>
+        <div class="documents-notice is-success" role="status" aria-live="polite">
+            <span class="documents-notice-icon" aria-hidden="true">&#10003;</span>
+            <span class="documents-notice-text">@_notice</span>
+            <button type="button" class="documents-notice-close" aria-label="بستن" @onclick="DismissNotice">
+                &#10005;
+            </button>
         </div>
     }
 
     @if (_loadError is not null)
     {
-        <div class="alert alert-danger py-2 px-3" role="alert" aria-live="assertive">
-            <div class="d-flex align-items-start gap-2">
-                <span aria-hidden="true">&#9888;</span>
-                <div class="flex-grow-1">
-                    <div>@_loadError</div>
-                    @if (_loadErrors.Count > 0)
-                    {
-                        <ul class="mb-0 mt-1 small">
-                            @foreach (var error in _loadErrors)
-                            {
-                                <li>@error</li>
-                            }
-                        </ul>
-                    }
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RefreshAsync">Retry</button>
+        <div class="documents-notice is-error" role="alert" aria-live="assertive">
+            <span class="documents-notice-icon" aria-hidden="true">&#9888;</span>
+            <div class="documents-notice-text">
+                <div>@_loadError</div>
+                @if (_loadErrors.Count > 0)
+                {
+                    <ul class="documents-notice-list">
+                        @foreach (var error in _loadErrors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                }
             </div>
+            <button type="button" class="documents-button is-ghost is-small" @onclick="RefreshAsync">
+                تلاش دوباره
+            </button>
         </div>
     }
 
     <section class="documents-card" aria-busy="@(_isLoading ? "true" : "false")">
         <div class="documents-progress @(_isLoading ? "is-active" : string.Empty)" aria-hidden="true"></div>
 
-        <div class="table-responsive">
-            <table class="table documents-table align-middle mb-0">
-                <caption class="visually-hidden">Documents available to the assistant</caption>
+        <div class="documents-table-wrap">
+            <table class="documents-table">
+                <caption class="visually-hidden">اسناد در دسترس دستیار</caption>
                 <thead>
                     <tr>
-                        <th scope="col">Document</th>
-                        <th scope="col" class="d-none d-sm-table-cell">Type</th>
-                        <th scope="col" class="d-none d-md-table-cell">Size</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="d-none d-lg-table-cell">Added</th>
-                        <th scope="col" class="text-end">Actions</th>
+                        <th scope="col">سند</th>
+                        <th scope="col" class="documents-col-type">نوع</th>
+                        <th scope="col" class="documents-col-size">حجم</th>
+                        <th scope="col" class="documents-col-status">وضعیت</th>
+                        <th scope="col" class="documents-col-date">تاریخ افزودن</th>
+                        <th scope="col" class="documents-col-actions">اقدامات</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -136,11 +139,11 @@
                         {
                             <tr class="documents-skeleton-row" aria-hidden="true">
                                 <td><span class="documents-skeleton w-75"></span></td>
-                                <td class="d-none d-sm-table-cell"><span class="documents-skeleton w-50"></span></td>
-                                <td class="d-none d-md-table-cell"><span class="documents-skeleton w-50"></span></td>
-                                <td><span class="documents-skeleton w-75"></span></td>
-                                <td class="d-none d-lg-table-cell"><span class="documents-skeleton w-75"></span></td>
-                                <td><span class="documents-skeleton w-50 ms-auto"></span></td>
+                                <td class="documents-col-type"><span class="documents-skeleton w-50"></span></td>
+                                <td class="documents-col-size"><span class="documents-skeleton w-50"></span></td>
+                                <td class="documents-col-status"><span class="documents-skeleton w-75"></span></td>
+                                <td class="documents-col-date"><span class="documents-skeleton w-75"></span></td>
+                                <td class="documents-col-actions"><span class="documents-skeleton w-50"></span></td>
                             </tr>
                         }
                     }
@@ -152,24 +155,24 @@
                                     <span class="documents-empty-icon" aria-hidden="true">&#128196;</span>
                                     @if (!string.IsNullOrWhiteSpace(_search))
                                     {
-                                        <h2 class="h6 mb-1">No documents match your search</h2>
-                                        <p class="text-muted small mb-3">
-                                            Try a different file or collection name.
+                                        <h2 class="documents-empty-title">سندی با این جست‌وجو پیدا نشد</h2>
+                                        <p class="documents-empty-text">
+                                            نام فایل یا مجموعه دیگری را امتحان کنید.
                                         </p>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ClearSearchAsync">
-                                            Clear search
+                                        <button type="button" class="documents-button is-ghost is-small" @onclick="ClearSearchAsync">
+                                            پاک کردن جست‌وجو
                                         </button>
                                     }
                                     else
                                     {
-                                        <h2 class="h6 mb-1">No documents yet</h2>
-                                        <p class="text-muted small mb-3">
-                                            Upload a PDF, Word, Excel, text or CSV file to get started.
+                                        <h2 class="documents-empty-title">هنوز سندی ندارید</h2>
+                                        <p class="documents-empty-text">
+                                            برای شروع یک فایل PDF، Word، Excel، متنی یا CSV بارگذاری کنید.
                                         </p>
                                         @if (_canCreate)
                                         {
-                                            <button type="button" class="btn btn-sm btn-primary" @onclick="OpenUploadDialog">
-                                                Upload document
+                                            <button type="button" class="documents-button is-primary is-small" @onclick="OpenUploadDialog">
+                                                بارگذاری سند
                                             </button>
                                         }
                                     }
@@ -183,6 +186,7 @@
                         {
                             var type = DocumentTypeInfo.From(document.Type);
                             var status = DocumentStatusInfo.From(document.Status);
+                            var statusClass = DocumentUiText.StatusCssClass(document.Status);
 
                             <tr>
                                 <td>
@@ -199,58 +203,58 @@
                                                 }
                                                 else
                                                 {
-                                                    <span class="text-muted">No collection</span>
+                                                    <span class="documents-muted">بدون مجموعه</span>
                                                 }
                                                 <span class="documents-meta-separator" aria-hidden="true">·</span>
-                                                <span class="d-lg-none">@DocumentFormat.Created(document.CreationDate)</span>
+                                                <span class="documents-row-date">@DocumentFormat.Created(document.CreationDate)</span>
                                             </span>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="d-none d-sm-table-cell">
-                                    <span class="documents-type-label">@type.Label</span>
+                                <td class="documents-col-type">
+                                    <span class="documents-type-label">@DocumentUiText.TypeLabel(document.Type)</span>
                                 </td>
-                                <td class="d-none d-md-table-cell">
+                                <td class="documents-col-size">
                                     <span class="documents-size">@DocumentFormat.Size(document.SizeInBytes)</span>
                                 </td>
-                                <td>
-                                    <span class="badge @status.BadgeClass documents-status" title="@status.Description">
+                                <td class="documents-col-status">
+                                    <span class="documents-status @statusClass" title="@DocumentUiText.StatusDescription(document.Status)">
                                         @if (status.IsBusy)
                                         {
-                                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                                            <span class="documents-status-dot" aria-hidden="true"></span>
                                         }
-                                        @status.Label
+                                        @DocumentUiText.StatusLabel(document.Status)
                                     </span>
                                 </td>
-                                <td class="d-none d-lg-table-cell">
+                                <td class="documents-col-date">
                                     <span class="documents-date" title="@DocumentFormat.CreatedFull(document.CreationDate)">
                                         @DocumentFormat.Created(document.CreationDate)
                                     </span>
                                 </td>
-                                <td>
+                                <td class="documents-col-actions">
                                     <div class="documents-actions">
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-secondary"
+                                                class="documents-action"
                                                 @onclick="() => OpenDetailsAsync(document)"
-                                                aria-label="View details for @DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                            Details
+                                                aria-label="جزئیات @DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                            جزئیات
                                         </button>
                                         @if (_canUpdate)
                                         {
                                             <button type="button"
-                                                    class="btn btn-sm btn-outline-secondary"
+                                                    class="documents-action"
                                                     @onclick="() => OpenEditDialog(document)"
-                                                    aria-label="Edit @DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                                Edit
+                                                    aria-label="ویرایش @DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                                ویرایش
                                             </button>
                                         }
                                         @if (_canDelete)
                                         {
                                             <button type="button"
-                                                    class="btn btn-sm btn-outline-danger"
+                                                    class="documents-action is-danger"
                                                     @onclick="() => AskDelete(document)"
-                                                    aria-label="Delete @DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                                Delete
+                                                    aria-label="حذف @DocumentFormat.DisplayName(document.FileName, document.Id)">
+                                                حذف
                                             </button>
                                         }
                                     </div>
@@ -268,35 +272,35 @@
 
             <footer class="documents-pagination">
                 <span class="documents-range">
-                    @(RangeStart)–@(RangeEnd) of @pageData.TotalCount
+                    نمایش @(RangeStart)–@(RangeEnd) از @pageData.TotalCount
                 </span>
                 <div class="documents-pager">
                     <button type="button"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(1)"
                             disabled="@(!CanGoPrevious)">
-                        First
+                        اولین
                     </button>
                     <button type="button"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(_page - 1)"
                             disabled="@(!CanGoPrevious)">
-                        Previous
+                        قبلی
                     </button>
                     <span class="documents-page-indicator">
-                        Page @_page of @(Math.Max(pageData.TotalPages, 1))
+                        صفحه @_page از @(Math.Max(pageData.TotalPages, 1))
                     </span>
                     <button type="button"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(_page + 1)"
                             disabled="@(!CanGoNext)">
-                        Next
+                        بعدی
                     </button>
                     <button type="button"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(pageData.TotalPages)"
                             disabled="@(!CanGoNext)">
-                        Last
+                        آخرین
                     </button>
                 </div>
             </footer>
@@ -316,14 +320,16 @@
              @onkeydown="OnDialogKeyDown"
              @onclick:stopPropagation="true">
             <header class="documents-dialog-header">
-                <h2 id="upload-dialog-title" class="h5 mb-0">Upload document</h2>
-                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseUpload" disabled="@_isUploading"></button>
+                <h2 id="upload-dialog-title">بارگذاری سند</h2>
+                <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseUpload" disabled="@_isUploading">
+                    &#10005;
+                </button>
             </header>
 
             <div class="documents-dialog-body">
-                <p class="text-muted small">
-                    The file is stored by the API and queued for processing. Supported formats:
-                    PDF, Word, Excel, text and CSV.
+                <p class="documents-dialog-hint">
+                    فایل توسط API ذخیره و برای پردازش در صف قرار می‌گیرد. قالب‌های پشتیبانی‌شده:
+                    PDF، Word، Excel، متن و CSV.
                 </p>
 
                 <div class="upload-picker @(_uploadFile is null ? string.Empty : "has-file")">
@@ -332,11 +338,11 @@
                                accept="@DocumentTypeInfo.AcceptAttribute"
                                OnChange="OnFileSelected"
                                disabled="@_isUploading" />
-                    <label for="document-file" class="btn btn-outline-primary btn-sm">Choose file</label>
+                    <label for="document-file" class="documents-button is-ghost is-small">انتخاب فایل</label>
                     @if (_uploadFile is null)
                     {
                         <span class="upload-hint">
-                            No file selected · up to @DocumentFormat.Size(DocumentUploadLimits.MaxBytes)
+                            فایلی انتخاب نشده است · حداکثر @DocumentFormat.Size(DocumentUploadLimits.MaxBytes)
                         </span>
                     }
                     else
@@ -351,29 +357,30 @@
                 @if (_uploadFile is not null && _uploadTypeValue != 0)
                 {
                     var selectedType = DocumentTypeInfo.From((FileType)_uploadTypeValue);
-                    <p class="small text-muted mt-2 mb-3">
-                        Detected type: <span class="badge text-bg-secondary">@selectedType.Label</span>
+                    <p class="documents-detected">
+                        نوع تشخیص‌داده‌شده:
+                        <span class="doc-type @selectedType.CssClass">@selectedType.ShortLabel</span>
+                        <span class="documents-muted">@DocumentUiText.TypeLabel((FileType)_uploadTypeValue)</span>
                     </p>
                 }
 
-                <div class="mb-3 mt-3">
-                    <label class="form-label" for="upload-collection">
-                        Collection <span class="text-muted fw-normal">(optional)</span>
+                <div class="documents-field">
+                    <label for="upload-collection">
+                        مجموعه <span class="documents-muted">(اختیاری)</span>
                     </label>
                     <input id="upload-collection"
-                           class="form-control"
                            maxlength="256"
-                           placeholder="e.g. contracts-2026"
+                           placeholder="مثلاً contracts-2026"
                            @bind="_uploadCollection"
                            @bind:event="oninput"
                            disabled="@_isUploading" />
-                    <div class="form-text">Letters, digits, underscores and hyphens only.</div>
+                    <span class="documents-field-hint">فقط حروف، ارقام، زیرخط و خط تیره مجاز است.</span>
                 </div>
 
                 @if (_uploadErrors.Count > 0)
                 {
-                    <div class="alert alert-danger py-2 px-3 small mb-0" role="alert" aria-live="assertive">
-                        <ul class="mb-0 ps-3">
+                    <div class="documents-form-error" role="alert" aria-live="assertive">
+                        <ul>
                             @foreach (var error in _uploadErrors)
                             {
                                 <li>@error</li>
@@ -384,21 +391,21 @@
             </div>
 
             <footer class="documents-dialog-footer">
-                <button type="button" class="btn btn-outline-secondary" @onclick="CloseUpload" disabled="@_isUploading">
-                    Cancel
+                <button type="button" class="documents-button is-ghost" @onclick="CloseUpload" disabled="@_isUploading">
+                    انصراف
                 </button>
                 <button type="button"
-                        class="btn btn-primary"
+                        class="documents-button is-primary"
                         @onclick="UploadAsync"
                         disabled="@(_isUploading || _uploadFile is null)">
                     @if (_isUploading)
                     {
-                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                        <span>Uploading…</span>
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>در حال بارگذاری…</span>
                     }
                     else
                     {
-                        <span>Upload</span>
+                        <span>بارگذاری</span>
                     }
                 </button>
             </footer>
@@ -410,6 +417,7 @@
 {
     var detailsType = DocumentTypeInfo.From(_detailsDocument.Type);
     var detailsStatus = DocumentStatusInfo.From(_detailsDocument.Status);
+    var detailsStatusClass = DocumentUiText.StatusCssClass(_detailsDocument.Status);
 
     <div class="documents-modal" @onclick="CloseDetailsFromBackdrop">
         <div class="documents-dialog"
@@ -421,69 +429,71 @@
              @onkeydown="OnDialogKeyDown"
              @onclick:stopPropagation="true">
             <header class="documents-dialog-header">
-                <h2 id="details-dialog-title" class="h5 mb-0">Document details</h2>
-                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDetails"></button>
+                <h2 id="details-dialog-title">جزئیات سند</h2>
+                <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseDetails">
+                    &#10005;
+                </button>
             </header>
 
             <div class="documents-dialog-body">
                 @if (_detailsLoading)
                 {
-                    <p class="text-muted small mb-2" role="status">
-                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                        Refreshing details…
+                    <p class="documents-dialog-hint" role="status">
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        در حال به‌روزرسانی جزئیات…
                     </p>
                 }
 
                 @if (_detailsError is not null)
                 {
-                    <div class="alert alert-warning py-2 px-3 small" role="alert">@_detailsError</div>
+                    <div class="documents-form-error" role="alert">@_detailsError</div>
                 }
 
                 <div class="documents-detail-title">
                     <span class="doc-type @detailsType.CssClass" aria-hidden="true">@detailsType.ShortLabel</span>
                     <div>
                         <div class="documents-detail-name">@DocumentFormat.DisplayName(_detailsDocument.FileName, _detailsDocument.Id)</div>
-                        <span class="badge @detailsStatus.BadgeClass">@detailsStatus.Label</span>
+                        <span class="documents-status @detailsStatusClass">@DocumentUiText.StatusLabel(_detailsDocument.Status)</span>
                     </div>
                 </div>
 
-                <p class="text-muted small mt-2">@detailsStatus.Description</p>
+                <p class="documents-dialog-hint">@DocumentUiText.StatusDescription(_detailsDocument.Status)</p>
 
                 <dl class="documents-detail-list">
-                    <dt>Identifier</dt>
+                    <dt>شناسه</dt>
                     <dd>#@_detailsDocument.Id</dd>
 
-                    <dt>Type</dt>
-                    <dd>@detailsType.Label</dd>
+                    <dt>نوع</dt>
+                    <dd>@DocumentUiText.TypeLabel(_detailsDocument.Type)</dd>
 
-                    <dt>Collection</dt>
+                    <dt>مجموعه</dt>
                     <dd>@(string.IsNullOrWhiteSpace(_detailsDocument.CollectionName) ? "—" : _detailsDocument.CollectionName)</dd>
 
-                    <dt>Size</dt>
+                    <dt>حجم</dt>
                     <dd>@DocumentFormat.Size(_detailsDocument.SizeInBytes)</dd>
 
-                    <dt>Added</dt>
+                    <dt>تاریخ افزودن</dt>
                     <dd title="@DocumentFormat.CreatedFull(_detailsDocument.CreationDate)">
                         @DocumentFormat.Created(_detailsDocument.CreationDate)
                     </dd>
 
-                    <dt>Status</dt>
-                    <dd>@detailsStatus.Label</dd>
+                    <dt>وضعیت</dt>
+                    <dd>@DocumentUiText.StatusLabel(_detailsDocument.Status)</dd>
                 </dl>
             </div>
 
             <footer class="documents-dialog-footer">
-                <button type="button" class="btn btn-outline-secondary" @onclick="CloseDetails">Close</button>
+                <button type="button" class="documents-button is-ghost" @onclick="CloseDetails">بستن</button>
                 @if (_canUpdate)
                 {
-                    <button type="button" class="btn btn-outline-primary" @onclick="EditFromDetails">
-                        Edit metadata
+                    <button type="button" class="documents-button is-ghost" @onclick="EditFromDetails">
+                        ویرایش اطلاعات
                     </button>
                 }
                 @if (_canDelete)
                 {
-                    <button type="button" class="btn btn-outline-danger" @onclick="DeleteFromDetails">
-                        Delete
+                    <button type="button" class="documents-button is-danger" @onclick="DeleteFromDetails">
+                        حذف
                     </button>
                 }
             </footer>
@@ -506,49 +516,49 @@
              @onclick:stopPropagation="true">
             <EditForm Model="editModel" OnValidSubmit="SaveEditAsync" class="documents-form">
                 <header class="documents-dialog-header">
-                    <h2 id="edit-dialog-title" class="h5 mb-0">Edit document</h2>
-                    <button type="button" class="btn-close" aria-label="Close" @onclick="CloseEdit" disabled="@_isSaving"></button>
+                    <h2 id="edit-dialog-title">ویرایش سند</h2>
+                    <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseEdit" disabled="@_isSaving">
+                        &#10005;
+                    </button>
                 </header>
 
                 <div class="documents-dialog-body">
                     <DataAnnotationsValidator />
 
-                    <div class="mb-3">
-                        <label class="form-label" for="edit-file-name">File name</label>
+                    <div class="documents-field">
+                        <label for="edit-file-name">نام فایل</label>
                         <InputText id="edit-file-name"
-                                   class="form-control"
                                    @bind-Value="editModel.FileName"
                                    disabled="@_isSaving" />
-                        <ValidationMessage For="() => editModel.FileName" class="validation-message small d-block mt-1" />
-                        <div class="form-text">The extension must stay compatible with the document type.</div>
+                        <ValidationMessage For="() => editModel.FileName" class="documents-field-error" />
+                        <span class="documents-field-hint">پسوند فایل باید با نوع سند سازگار بماند.</span>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label" for="edit-collection">
-                            Collection <span class="text-muted fw-normal">(optional)</span>
+                    <div class="documents-field">
+                        <label for="edit-collection">
+                            مجموعه <span class="documents-muted">(اختیاری)</span>
                         </label>
                         <InputText id="edit-collection"
-                                   class="form-control"
                                    @bind-Value="editModel.CollectionName"
                                    disabled="@_isSaving" />
-                        <ValidationMessage For="() => editModel.CollectionName" class="validation-message small d-block mt-1" />
-                        <div class="form-text">Letters, digits, underscores and hyphens only.</div>
+                        <ValidationMessage For="() => editModel.CollectionName" class="documents-field-error" />
+                        <span class="documents-field-hint">فقط حروف، ارقام، زیرخط و خط تیره مجاز است.</span>
                     </div>
 
-                    <dl class="documents-detail-list documents-detail-list-compact">
-                        <dt>Type</dt>
-                        <dd>@DocumentTypeInfo.From(editModel.Type).Label (read-only)</dd>
-                        <dt>Size</dt>
-                        <dd>@DocumentFormat.Size(editModel.SizeInBytes) (read-only)</dd>
+                    <dl class="documents-detail-list is-compact">
+                        <dt>نوع</dt>
+                        <dd>@DocumentUiText.TypeLabel(editModel.Type) (فقط خواندنی)</dd>
+                        <dt>حجم</dt>
+                        <dd>@DocumentFormat.Size(editModel.SizeInBytes) (فقط خواندنی)</dd>
                     </dl>
 
                     @if (_editError is not null)
                     {
-                        <div class="alert alert-danger py-2 px-3 small mb-0" role="alert" aria-live="assertive">
+                        <div class="documents-form-error" role="alert" aria-live="assertive">
                             <div>@_editError</div>
                             @if (_editErrors.Count > 0)
                             {
-                                <ul class="mb-0 mt-1 ps-3">
+                                <ul>
                                     @foreach (var error in _editErrors)
                                     {
                                         <li>@error</li>
@@ -560,18 +570,18 @@
                 </div>
 
                 <footer class="documents-dialog-footer">
-                    <button type="button" class="btn btn-outline-secondary" @onclick="CloseEdit" disabled="@_isSaving">
-                        Cancel
+                    <button type="button" class="documents-button is-ghost" @onclick="CloseEdit" disabled="@_isSaving">
+                        انصراف
                     </button>
-                    <button type="submit" class="btn btn-primary" disabled="@_isSaving">
+                    <button type="submit" class="documents-button is-primary" disabled="@_isSaving">
                         @if (_isSaving)
                         {
-                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                            <span>Saving…</span>
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <span>در حال ذخیره…</span>
                         }
                         else
                         {
-                            <span>Save changes</span>
+                            <span>ذخیره تغییرات</span>
                         }
                     </button>
                 </footer>
@@ -583,7 +593,7 @@
 @if (_showDelete && _deleteTarget is not null)
 {
     <div class="documents-modal" @onclick="CloseDeleteFromBackdrop">
-        <div class="documents-dialog documents-dialog-sm"
+        <div class="documents-dialog is-small"
              role="alertdialog"
              aria-modal="true"
              aria-labelledby="delete-dialog-title"
@@ -593,40 +603,42 @@
              @onkeydown="OnDialogKeyDown"
              @onclick:stopPropagation="true">
             <header class="documents-dialog-header">
-                <h2 id="delete-dialog-title" class="h5 mb-0">Delete document</h2>
-                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDelete" disabled="@_isDeleting"></button>
+                <h2 id="delete-dialog-title">حذف سند</h2>
+                <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseDelete" disabled="@_isDeleting">
+                    &#10005;
+                </button>
             </header>
 
             <div class="documents-dialog-body">
-                <p id="delete-dialog-description" class="mb-2">
-                    Delete <strong>@DocumentFormat.DisplayName(_deleteTarget.FileName, _deleteTarget.Id)</strong>?
+                <p id="delete-dialog-description" class="documents-dialog-lead">
+                    سند <strong>@DocumentFormat.DisplayName(_deleteTarget.FileName, _deleteTarget.Id)</strong> حذف شود؟
                 </p>
-                <p class="text-muted small mb-0">
-                    The document and its indexed content will be removed. Documents cited by chat
-                    messages cannot be deleted.
+                <p class="documents-dialog-hint">
+                    سند و محتوای ایندکس‌شده آن حذف می‌شود. اسنادی که در پیام‌های گفتگو استفاده شده‌اند
+                    قابل حذف نیستند.
                 </p>
 
                 @if (_deleteError is not null)
                 {
-                    <div class="alert alert-danger py-2 px-3 small mt-3 mb-0" role="alert" aria-live="assertive">
+                    <div class="documents-form-error" role="alert" aria-live="assertive">
                         @_deleteError
                     </div>
                 }
             </div>
 
             <footer class="documents-dialog-footer">
-                <button type="button" class="btn btn-outline-secondary" @onclick="CloseDelete" disabled="@_isDeleting">
-                    Cancel
+                <button type="button" class="documents-button is-ghost" @onclick="CloseDelete" disabled="@_isDeleting">
+                    انصراف
                 </button>
-                <button type="button" class="btn btn-danger" @onclick="ConfirmDeleteAsync" disabled="@_isDeleting">
+                <button type="button" class="documents-button is-danger" @onclick="ConfirmDeleteAsync" disabled="@_isDeleting">
                     @if (_isDeleting)
                     {
-                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                        <span>Deleting…</span>
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>در حال حذف…</span>
                     }
                     else
                     {
-                        <span>Delete document</span>
+                        <span>حذف سند</span>
                     }
                 </button>
             </footer>
@@ -905,10 +917,10 @@
                 return;
             }
 
-            var uploadedName = DocumentFormat.DisplayName(_uploadFile.Name);
+            var uploadedName = _uploadFile.Name;
 
             ResetUploadState();
-            _notice = $"{DocumentMessages.UploadSucceeded} \"{uploadedName}\"";
+            _notice = $"{DocumentMessages.UploadSucceeded} «{uploadedName}»";
             _page = 1;
             await LoadAsync(keepNotice: true);
         }

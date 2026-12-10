@@ -19,8 +19,8 @@ public sealed class DocumentFormatTests
     [Fact]
     public void DisplayName_falls_back_to_the_identifier()
     {
-        Assert.Equal("Document #12", DocumentFormat.DisplayName(null, 12));
-        Assert.Equal("Document #12", DocumentFormat.DisplayName("   ", 12));
+        Assert.Equal("سند #12", DocumentFormat.DisplayName(null, 12));
+        Assert.Equal("سند #12", DocumentFormat.DisplayName("   ", 12));
         Assert.Equal("report.pdf", DocumentFormat.DisplayName("report.pdf", 12));
     }
 

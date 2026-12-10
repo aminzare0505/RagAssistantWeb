@@ -2,42 +2,49 @@
 @inject IAuthenticationService AuthenticationService
 @inject NavigationManager NavigationManager
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="app-shell" dir="rtl" lang="fa">
+    <header class="app-header">
+        <div class="app-header-inner">
+            <a class="app-brand" href="home" aria-label="RagAssistant">
+                <span class="app-brand-mark" aria-hidden="true">R</span>
+                <span class="app-brand-text">
+                    <span class="app-brand-name">RagAssistant</span>
+                    <span class="app-brand-tagline">دستیار هوشمند اسناد</span>
+                </span>
+            </a>
 
-    <main>
-        <div class="top-row px-4">
+            <NavMenu />
+
             <AuthorizeView>
                 <Authorized>
-                    <div class="user-area">
-                        <span class="user-chip" title="@context.User.Identity?.Name">
-                            <span class="user-avatar" aria-hidden="true">@ToUser(context.User).Initials</span>
-                            <span class="user-name">@ToUser(context.User).DisplayName</span>
+                    <div class="app-user">
+                        <span class="app-user-chip" title="@context.User.Identity?.Name">
+                            <span class="app-user-avatar" aria-hidden="true">@ToUser(context.User).Initials</span>
+                            <span class="app-user-name">@ToUser(context.User).DisplayName</span>
                         </span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="SignOutAsync">
-                            Sign out
+                        <button type="button" class="app-signout" @onclick="SignOutAsync">
+                            خروج
                         </button>
                     </div>
                 </Authorized>
                 <NotAuthorized>
-                    <a href="login">Sign in</a>
+                    <a class="app-signin" href="login">ورود</a>
                 </NotAuthorized>
             </AuthorizeView>
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank" rel="noopener">About</a>
         </div>
+    </header>
 
-        <article class="content px-4">
+    <main class="app-main">
+        <div class="app-content">
             @Body
-        </article>
+        </div>
     </main>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss" role="button" aria-label="Dismiss">&#10005;</span>
+    خطای پیش‌بینی‌نشده‌ای رخ داد.
+    <a href="." class="reload">بارگذاری دوباره</a>
+    <span class="dismiss" role="button" aria-label="بستن">&#10005;</span>
 </div>
 
 @code {
