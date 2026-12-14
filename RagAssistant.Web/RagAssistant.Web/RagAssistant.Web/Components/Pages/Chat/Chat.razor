@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @implements IAsyncDisposable
 @using System.Diagnostics
+@using System.Net
 @inject IChatService ChatService
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
@@ -9,7 +10,7 @@
 
 <PageTitle>گفتگو با اسناد | RagAssistant</PageTitle>
 
-<div class="chat-page @(_showSidebar ? "show-sidebar" : string.Empty)" dir="rtl" lang="fa">
+<div class="chat-page @(_showSidebar ? "show-sidebar" : string.Empty)" dir="@ChatOperationText.Direction(Language)" lang="@Language">
     <ChatSidebar Conversations="_conversations"
                  SelectedId="_selectedConversationId"
                  IsLoading="_conversationsLoading"
@@ -51,6 +52,12 @@
             </div>
 
             <div class="chat-header-meta">
+                <span class="chat-operation-pill @(_operation == ChatOperationChoice.Auto ? "is-auto" : "is-explicit")"
+                      title="@ChatOperationText.Description(_operation, Language)">
+                    <span class="chat-operation-pill-icon" aria-hidden="true">&#9881;</span>
+                    @ChatOperationText.Label(_operation, Language)
+                </span>
+
                 <span class="chat-mode-pill @(SelectedDocumentCount > 0 ? "is-documents" : string.Empty)">
                     @DocumentModeLabel
                 </span>
@@ -132,6 +139,9 @@
                       IsStreaming="_isStreaming"
                       CanSend="CanSend"
                       Error="@_streamError"
+                      Language="@Language"
+                      Operation="_operation"
+                      OperationChanged="ApplyOperation"
                       SelectedDocuments="_selectedDocuments"
                       SelectedDocumentsChanged="ApplyDocumentSelection"
                       OnSend="SendAsync"
@@ -144,10 +154,16 @@
     private const int MessagePageSize = 100;
     private const int MaxResolvedSourceDocuments = 30;
 
+    /// <summary>Language of this surface; the page markup, labels and direction are derived from it.</summary>
+    [Parameter]
+    public string Language { get; set; } = ChatOperationText.Persian;
+
     private readonly List<ChatConversationDto> _conversations = [];
     private readonly List<ChatMessageView> _messages = [];
     private readonly Dictionary<int, string?> _documentNames = [];
     private readonly List<DocumentDto> _selectedDocuments = [];
+
+    private ChatOperationChoice _operation = ChatOperationChoice.Auto;
 
     private ChatConversationDtoPagedResult? _conversationPage;
     private int _conversationListPage = 1;
@@ -189,10 +205,16 @@
         : $"{_selectedDocuments.Count} سند انتخاب‌شده";
 
     /// <summary>
-    /// The single document id the running contract can carry. It is null whenever nothing is
-    /// selected, so a general chat request never repeats a previous selection.
+    /// Every selected document id, in selection order and without duplicates, sent once per turn
+    /// on the existing <c>selectedDocumentIds</c> query parameter. Empty means general chat, so
+    /// normal RAG behaviour is preserved.
     /// </summary>
-    private int? SelectedDocumentId => _selectedDocuments.Count > 0 ? _selectedDocuments[0].Id : null;
+    private IReadOnlyList<int> SelectedDocumentIds
+        => _selectedDocuments
+            .Select(document => document.Id)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToArray();
 
     protected override async Task OnInitializedAsync()
     {
@@ -339,6 +361,12 @@
         _selectedDocuments.Clear();
         _selectedDocuments.AddRange(documents);
     }
+
+    /// <summary>
+    /// Stores the operation chosen in the composer. It is deliberately independent from the
+    /// document selection and is kept for the following messages of this chat until changed.
+    /// </summary>
+    private void ApplyOperation(ChatOperationChoice operation) => _operation = operation;
 
     private async Task LoadConversationMessagesAsync(long conversationId, bool showLoading)
     {
@@ -488,7 +516,9 @@
         }
 
         var content = text.Trim();
-        var history = ChatRequestHistory.Build(_messages, content, SelectedDocumentId);
+        var history = ChatRequestHistory.Build(_messages, content);
+        var selectedDocumentIds = SelectedDocumentIds;
+        var operation = ChatOperations.ToApiOperation(_operation);
         var isNewConversation = _selectedConversationId is null;
         var title = isNewConversation ? ChatMessages.TitleFromMessage(content) : null;
         var knownConversationIds = _conversations.Select(conversation => conversation.Id).ToHashSet();
@@ -524,7 +554,13 @@
 
         try
         {
-            await foreach (var chunk in ChatService.StreamAnswerAsync(history, _selectedConversationId, title, cts.Token))
+            await foreach (var chunk in ChatService.StreamAnswerAsync(
+                               history,
+                               _selectedConversationId,
+                               title,
+                               selectedDocumentIds,
+                               operation,
+                               cts.Token))
             {
                 if (string.IsNullOrEmpty(chunk))
                 {
@@ -566,7 +602,9 @@
         {
             assistantMessage.IsStreaming = false;
             assistantMessage.IsPersisted = false;
-            _streamError = exception.Message;
+            _streamError = exception.StatusCode == (int)HttpStatusCode.NotImplemented
+                ? ChatOperationText.Unavailable(Language)
+                : exception.Message;
         }
         finally
         {

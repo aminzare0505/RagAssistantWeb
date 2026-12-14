@@ -20,12 +20,18 @@ public interface IChatService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Streams the assistant answer chunk by chunk. Throws <see cref="ChatServiceException"/> for
-    /// API/transport failures and <see cref="OperationCanceledException"/> when the caller cancels.
+    /// Streams the assistant answer chunk by chunk using the existing <c>api/Chat/ChatStream</c>
+    /// contract. The selected document ids and the explicit operation are forwarded as the query
+    /// parameters that endpoint already accepts; an empty selection or a <c>null</c> operation
+    /// leaves the request identical to the previous general-chat request.
+    /// Throws <see cref="ChatServiceException"/> for API/transport failures and
+    /// <see cref="OperationCanceledException"/> when the caller cancels.
     /// </summary>
     IAsyncEnumerable<string> StreamAnswerAsync(
         IReadOnlyList<Conversation> history,
         long? conversationId,
         string? title,
+        IReadOnlyList<int>? selectedDocumentIds = null,
+        ChatOperation? operation = null,
         CancellationToken cancellationToken = default);
 }

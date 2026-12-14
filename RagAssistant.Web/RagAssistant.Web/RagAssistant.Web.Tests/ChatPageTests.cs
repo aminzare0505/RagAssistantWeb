@@ -46,6 +46,23 @@ public sealed class ChatPageTests
     }
 
     [Fact]
+    public async Task The_composer_offers_the_operation_selector_with_auto_selected()
+    {
+        var html = await RenderAsync(EmptyConversations(), AllPermissions());
+
+        // The selector is part of the existing composer and offers every supported operation.
+        Assert.Contains("id=\"chat-operation-select\"", html, StringComparison.Ordinal);
+        Assert.Contains("عملیات", html, StringComparison.Ordinal);
+        Assert.Contains("خودکار", html, StringComparison.Ordinal);
+        Assert.Contains("پرسش و پاسخ", html, StringComparison.Ordinal);
+        Assert.Contains("خلاصه‌سازی", html, StringComparison.Ordinal);
+        Assert.Contains("تحلیل سند", html, StringComparison.Ordinal);
+        Assert.Contains("استخراج نکات کلیدی", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"1\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"4\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_conversation_is_listed_in_the_sidebar()
     {
         var page = new ChatConversationDtoPagedResult
@@ -179,6 +196,8 @@ public sealed class ChatPageTests
             IReadOnlyList<Conversation> history,
             long? conversationId,
             string? title,
+            IReadOnlyList<int>? selectedDocumentIds = null,
+            ChatOperation? operation = null,
             CancellationToken cancellationToken = default)
             => throw new InvalidOperationException("The render test must not stream.");
     }

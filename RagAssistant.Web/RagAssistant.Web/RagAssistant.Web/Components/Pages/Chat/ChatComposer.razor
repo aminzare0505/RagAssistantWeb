@@ -6,6 +6,41 @@
                         OnSelectionChanged="NotifyDocumentsChangedAsync"
                         Disabled="@(Disabled || IsStreaming)" />
 
+    <div class="chat-operation-row" dir="@OperationDirection">
+        <label class="chat-operation-label" for="chat-operation-select">
+            @ChatOperationText.SectionLabel(Language)
+        </label>
+
+        <span class="chat-operation-field">
+            <select id="chat-operation-select"
+                    class="chat-operation-select"
+                    value="@((int)Operation)"
+                    title="@ChatOperationText.Description(Operation, Language)"
+                    aria-describedby="chat-operation-hint"
+                    disabled="@(Disabled || IsStreaming)"
+                    @onchange="OnOperationChangedAsync">
+                @foreach (var choice in ChatOperations.All)
+                {
+                    <option value="@((int)choice)" selected="@(choice == Operation)">
+                        @ChatOperationText.Label(choice, Language)
+                    </option>
+                }
+            </select>
+            <span class="chat-operation-caret" aria-hidden="true">&#9662;</span>
+        </span>
+
+        <span class="chat-operation-hint" id="chat-operation-hint">
+            @ChatOperationText.Description(Operation, Language)
+        </span>
+
+        @if (ShowsDocumentRequirement)
+        {
+            <span class="chat-operation-warning" role="status">
+                @ChatOperationText.MissingDocumentsHint(Language)
+            </span>
+        }
+    </div>
+
     <div class="chat-input-shell">
         <label class="visually-hidden" for="chat-input">پیام</label>
         <textarea id="chat-input"
@@ -69,6 +104,18 @@
     [Parameter]
     public EventCallback<IReadOnlyList<DocumentDto>> SelectedDocumentsChanged { get; set; }
 
+    /// <summary>Operation kept by the page for the following messages of this chat.</summary>
+    [Parameter]
+    public ChatOperationChoice Operation { get; set; } = ChatOperationChoice.Auto;
+
+    /// <summary>Raised when the user changes the operation; the page owns the value.</summary>
+    [Parameter]
+    public EventCallback<ChatOperationChoice> OperationChanged { get; set; }
+
+    /// <summary>Language of the chat surface, used for the selector labels and its direction.</summary>
+    [Parameter]
+    public string Language { get; set; } = ChatOperationText.Persian;
+
     [Parameter]
     public EventCallback<string> OnSend { get; set; }
 
@@ -80,6 +127,18 @@
     private IJSObjectReference? _jsModule;
     private string _text = string.Empty;
     private bool _focusRequested = true;
+
+    private string OperationDirection => ChatOperationText.Direction(Language);
+
+    /// <summary>
+    /// The document operations act on explicitly selected documents. The hint is advisory only:
+    /// the API stays authoritative and the operation remains selectable.
+    /// </summary>
+    private bool ShowsDocumentRequirement
+        => SelectedDocuments.Count == 0
+           && Operation is ChatOperationChoice.Summarization
+               or ChatOperationChoice.DocumentAnalysis
+               or ChatOperationChoice.KeyPointsExtraction;
 
     public ChatComposer()
     {
@@ -121,6 +180,32 @@
 
     private Task NotifyDocumentsChangedAsync(IReadOnlyList<DocumentDto> documents)
         => SelectedDocumentsChanged.InvokeAsync(documents);
+
+    private async Task OnOperationChangedAsync(ChangeEventArgs args)
+    {
+        if (Disabled || IsStreaming)
+        {
+            return;
+        }
+
+        if (!int.TryParse(
+                args.Value?.ToString(),
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var value))
+        {
+            return;
+        }
+
+        var choice = ChatOperations.FromApiValue(value);
+
+        if (choice == Operation)
+        {
+            return;
+        }
+
+        await OperationChanged.InvokeAsync(choice);
+    }
 
     private async Task SubmitAsync()
     {

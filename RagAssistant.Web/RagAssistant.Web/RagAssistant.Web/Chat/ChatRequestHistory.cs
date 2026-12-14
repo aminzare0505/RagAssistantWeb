@@ -7,21 +7,18 @@ namespace RagAssistant.Web.Chat;
 /// <c>api/Chat/ChatStream</c> endpoint from the messages currently on screen.
 /// </summary>
 /// <remarks>
-/// The contract carries one optional <c>DocumentId</c> per conversation entry and there is no list
-/// of document ids, so the document chosen for the pending question is attached to that entry only.
-/// When no document is selected every entry is sent without an id, which is the general-chat
-/// request: previously selected ids can never leak into it.
+/// The request body stays the conversation array the endpoint has always accepted. The documents
+/// the user selected for the pending turn do not travel here: the contract carries a single
+/// optional <c>DocumentId</c> per entry, while selection is now a list. The ids are sent once per
+/// turn on the <c>selectedDocumentIds</c> query parameter instead, so every entry is written
+/// without an id and a general-chat request can never repeat a previous selection.
 /// </remarks>
 public static class ChatRequestHistory
 {
-    /// <summary>
-    /// Returns the persisted conversation so far plus the new user message. <paramref name="documentId"/>
-    /// is attached to the new user message and to nothing else.
-    /// </summary>
+    /// <summary>Returns the persisted conversation so far plus the new user message.</summary>
     public static List<Conversation> Build(
         IEnumerable<ChatMessageView> messages,
-        string newUserMessage,
-        int? documentId = null)
+        string newUserMessage)
     {
         ArgumentNullException.ThrowIfNull(messages);
 
@@ -45,7 +42,6 @@ public static class ChatRequestHistory
         {
             MessageType = (MessageEnum)ChatRole.User,
             Text = newUserMessage,
-            DocumentId = documentId is > 0 ? documentId : null,
         });
 
         return history;

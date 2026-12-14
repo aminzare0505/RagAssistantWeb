@@ -5,8 +5,9 @@ namespace RagAssistant.Web.Tests;
 
 /// <summary>
 /// The chat request is still the list of <see cref="Conversation"/> the existing streaming endpoint
-/// accepts. These tests pin the two modes: general chat never carries a document id, and a chosen
-/// document is attached to the pending user message only.
+/// accepts. Selected documents now travel once per turn on the <c>selectedDocumentIds</c> query
+/// parameter, so the body must never carry an id: a general-chat request can then never repeat a
+/// previous selection.
 /// </summary>
 public sealed class ChatRequestHistoryTests
 {
@@ -26,33 +27,21 @@ public sealed class ChatRequestHistoryTests
     }
 
     [Fact]
-    public void The_selected_document_is_attached_to_the_new_user_message_only()
+    public void Selected_documents_are_never_embedded_in_the_conversation_body()
     {
+        // The body is the same whether one, several or no documents are selected: the selection is
+        // a request-level concern, not a per-message one.
         var messages = new[]
         {
             new ChatMessageView { Role = (MessageEnum)ChatRole.User, Content = "خلاصه بده" },
             new ChatMessageView { Role = (MessageEnum)ChatRole.Assistant, Content = "خلاصه …" },
         };
 
-        var history = ChatRequestHistory.Build(messages, "بیشتر توضیح بده", documentId: 12);
+        var history = ChatRequestHistory.Build(messages, "بیشتر توضیح بده");
 
-        var last = Assert.Single(history, conversation => (int)conversation.MessageType == ChatRole.User
-                                                          && conversation.Text == "بیشتر توضیح بده");
-
-        Assert.Equal(12, last.DocumentId);
         Assert.Equal(3, history.Count);
-        Assert.Equal(2, history.Count(conversation => conversation.DocumentId is null));
-    }
-
-    [Fact]
-    public void A_missing_or_invalid_document_id_is_not_sent()
-    {
-        var history = ChatRequestHistory.Build([], "سؤال", documentId: 0);
-
-        var only = Assert.Single(history);
-        Assert.Null(only.DocumentId);
-        Assert.Equal((int)ChatRole.User, (int)only.MessageType);
-        Assert.Equal("سؤال", only.Text);
+        Assert.All(history, conversation => Assert.Null(conversation.DocumentId));
+        Assert.Equal("بیشتر توضیح بده", history[^1].Text);
     }
 
     [Fact]
@@ -87,5 +76,16 @@ public sealed class ChatRequestHistoryTests
 
         Assert.Equal([1, 3, 1], history.Select(conversation => (int)conversation.MessageType));
         Assert.Equal("سه", history[^1].Text);
+    }
+
+    [Fact]
+    public void An_empty_history_still_contains_the_new_user_turn()
+    {
+        var history = ChatRequestHistory.Build([], "سؤال");
+
+        var only = Assert.Single(history);
+        Assert.Null(only.DocumentId);
+        Assert.Equal((int)ChatRole.User, (int)only.MessageType);
+        Assert.Equal("سؤال", only.Text);
     }
 }

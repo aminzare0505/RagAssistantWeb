@@ -85,10 +85,12 @@ public sealed class ChatService : IChatService
         IReadOnlyList<Conversation> history,
         long? conversationId,
         string? title,
+        IReadOnlyList<int>? selectedDocumentIds = null,
+        ChatOperation? operation = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await using var enumerator = _streamingClient
-            .StreamTextAsync(history, conversationId, title, cancellationToken)
+            .StreamTextAsync(history, conversationId, title, selectedDocumentIds, operation, cancellationToken)
             .GetAsyncEnumerator(cancellationToken);
 
         while (true)
@@ -255,6 +257,7 @@ public sealed class ChatService : IChatService
             (int)HttpStatusCode.Unauthorized => ChatMessages.SessionExpired,
             (int)HttpStatusCode.Forbidden => ChatMessages.Forbidden,
             (int)HttpStatusCode.NotFound => FirstMessage(message, ChatMessages.NotFound),
+            (int)HttpStatusCode.NotImplemented => ChatMessages.OperationUnavailable,
             >= 500 => ChatMessages.ServerError,
             null => FirstMessage(message, fallbackMessage),
             _ => FirstMessage(message, fallbackMessage),

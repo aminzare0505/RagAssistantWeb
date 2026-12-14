@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -33,11 +34,13 @@ public sealed class ChatStreamingClient : IChatStreamingClient
         IReadOnlyList<Conversation> history,
         long? conversationId,
         string? title,
+        IReadOnlyList<int>? selectedDocumentIds = null,
+        ChatOperation? operation = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(history);
 
-        using var request = BuildRequest(history, conversationId, title);
+        using var request = BuildRequest(history, conversationId, title, selectedDocumentIds, operation);
 
         using var response = await _httpClient
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
@@ -79,23 +82,37 @@ public sealed class ChatStreamingClient : IChatStreamingClient
     private static HttpRequestMessage BuildRequest(
         IReadOnlyList<Conversation> history,
         long? conversationId,
-        string? title)
+        string? title,
+        IReadOnlyList<int>? selectedDocumentIds,
+        ChatOperation? operation)
     {
         var uri = new StringBuilder(StreamPath);
         var hasQuery = false;
 
         if (conversationId is not null)
         {
-            uri.Append("?conversationId=")
-                .Append(Uri.EscapeDataString(conversationId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            hasQuery = true;
+            AppendQuery(uri, ref hasQuery, "conversationId", conversationId.Value.ToString(CultureInfo.InvariantCulture));
         }
 
         if (!string.IsNullOrWhiteSpace(title))
         {
-            uri.Append(hasQuery ? '&' : '?')
-                .Append("title=")
-                .Append(Uri.EscapeDataString(title));
+            AppendQuery(uri, ref hasQuery, "title", title);
+        }
+
+        if (selectedDocumentIds is not null)
+        {
+            // One parameter per id, which is how the existing int[] query parameter binds.
+            foreach (var documentId in selectedDocumentIds.Where(id => id > 0).Distinct())
+            {
+                AppendQuery(uri, ref hasQuery, "selectedDocumentIds", documentId.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        if (operation is not null)
+        {
+            // The generated enum carries the numeric contract values (1..4); sending the number
+            // keeps the binding independent of member names and of the current culture.
+            AppendQuery(uri, ref hasQuery, "operation", ((int)operation.Value).ToString(CultureInfo.InvariantCulture));
         }
 
         var body = JsonSerializer.SerializeToUtf8Bytes(history, JsonOptions);
@@ -110,6 +127,16 @@ public sealed class ChatStreamingClient : IChatStreamingClient
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
 
         return request;
+    }
+
+    private static void AppendQuery(StringBuilder uri, ref bool hasQuery, string name, string value)
+    {
+        uri.Append(hasQuery ? '&' : '?')
+            .Append(name)
+            .Append('=')
+            .Append(Uri.EscapeDataString(value));
+
+        hasQuery = true;
     }
 
     private static async Task<string?> ReadErrorMessageAsync(

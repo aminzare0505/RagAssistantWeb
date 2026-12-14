@@ -107,6 +107,30 @@
     color: #fff;
 }
 
+.chat-operation-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--chat-tint-strong);
+    color: var(--chat-blue-dark);
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.chat-operation-pill.is-explicit {
+    background: #fff;
+    border-color: rgba(75, 142, 241, 0.45);
+}
+
+.chat-operation-pill-icon {
+    font-size: 0.78rem;
+    line-height: 1;
+}
+
 .chat-streaming-pill {
     display: inline-flex;
     align-items: center;

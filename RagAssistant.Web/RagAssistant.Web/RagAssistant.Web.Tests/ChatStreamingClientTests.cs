@@ -108,7 +108,7 @@ public sealed class ChatStreamingClientTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var chunk in client.StreamTextAsync(History(), null, "T", cts.Token))
+            await foreach (var chunk in client.StreamTextAsync(History(), null, "T", cancellationToken: cts.Token))
             {
                 received.Add(chunk);
                 cts.Cancel();
@@ -142,6 +142,78 @@ public sealed class ChatStreamingClientTests
         Assert.Contains("text/event-stream", handler.LastRequest.Headers.Accept.ToString(), StringComparison.Ordinal);
         Assert.Contains("\"messageType\":1", handler.LastBody, StringComparison.Ordinal);
         Assert.Contains("\"text\":\"hi\"", handler.LastBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_selected_documents_and_the_operation_travel_on_the_existing_query_parameters()
+    {
+        var stream = new ChunkedReadStream();
+        stream.Write("data: \"[DONE]\"\n\n");
+        stream.Complete();
+
+        var handler = new StreamingStubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StreamingHttpContent(stream),
+        });
+
+        var client = new ChatStreamingClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test/") });
+
+        await CollectAsync(client.StreamTextAsync(
+            History(),
+            42,
+            "My chat",
+            selectedDocumentIds: [7, 9],
+            operation: ChatOperation._2));
+
+        Assert.NotNull(handler.LastRequest);
+        Assert.Equal(
+            "https://api.test/api/Chat/ChatStream?conversationId=42&title=My%20chat&selectedDocumentIds=7&selectedDocumentIds=9&operation=2",
+            handler.LastRequest!.RequestUri!.AbsoluteUri);
+
+        // The ids stay off the conversation body: the endpoint reads them from the query.
+        Assert.Contains("\"documentId\":null", handler.LastBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Duplicate_and_invalid_document_ids_are_not_sent_twice()
+    {
+        var stream = new ChunkedReadStream();
+        stream.Write("data: \"[DONE]\"\n\n");
+        stream.Complete();
+
+        var handler = new StreamingStubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StreamingHttpContent(stream),
+        });
+
+        var client = new ChatStreamingClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test/") });
+
+        await CollectAsync(client.StreamTextAsync(History(), null, null, selectedDocumentIds: [5, 0, 5, -2]));
+
+        Assert.Equal(
+            "https://api.test/api/Chat/ChatStream?selectedDocumentIds=5",
+            handler.LastRequest!.RequestUri!.AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task An_empty_selection_and_auto_operation_leave_the_request_unchanged()
+    {
+        var stream = new ChunkedReadStream();
+        stream.Write("data: \"[DONE]\"\n\n");
+        stream.Complete();
+
+        var handler = new StreamingStubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StreamingHttpContent(stream),
+        });
+
+        var client = new ChatStreamingClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test/") });
+
+        await CollectAsync(client.StreamTextAsync(History(), null, null, selectedDocumentIds: [], operation: null));
+
+        Assert.Equal(
+            "https://api.test/api/Chat/ChatStream",
+            handler.LastRequest!.RequestUri!.AbsoluteUri);
     }
 
     private static ChatStreamingClient CreateClient(ChunkedReadStream stream)

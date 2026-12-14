@@ -19,6 +19,8 @@ public static class ChatMessages
     public const string SessionExpired = "نشست شما منقضی شده است. برای ادامه دوباره وارد شوید.";
     public const string Forbidden = "حساب کاربری شما اجازه استفاده از گفتگو را ندارد.";
     public const string ServerError = "سرور نتوانست درخواست را کامل کند. لطفاً کمی بعد دوباره تلاش کنید.";
+    public const string OperationUnavailable =
+        "این عملیات در سرور هنوز فعال نشده است. عملیات دیگری را انتخاب کنید یا از حالت خودکار استفاده کنید.";
     public const string NetworkError = "سرور در دسترس نیست. اتصال خود را بررسی کنید و دوباره تلاش کنید.";
     public const string Timeout = "پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.";
     public const string Unexpected = "درخواست به‌طور غیرمنتظره‌ای شکست خورد. لطفاً دوباره تلاش کنید.";

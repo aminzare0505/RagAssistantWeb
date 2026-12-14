@@ -10,6 +10,97 @@
     border-radius: 0 0 18px 18px;
 }
 
+/* Operation selector, aligned with the document picker row above the message box. */
+
+.chat-operation-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding: 0 0.1rem;
+}
+
+.chat-operation-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--chat-muted, #7b8798);
+    white-space: nowrap;
+}
+
+.chat-operation-field {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.chat-operation-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0.3rem 0.75rem;
+    padding-inline-end: 1.7rem;
+    border: 1px solid var(--chat-line, #e3ecf8);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--chat-blue-dark, #2f6fd0);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.chat-operation-select:hover:not(:disabled) {
+    border-color: var(--chat-blue, #4b8ef1);
+    background: var(--chat-tint, #f4f8ff);
+    box-shadow: 0 4px 14px rgba(75, 142, 241, 0.14);
+}
+
+.chat-operation-select:focus {
+    outline: 0;
+    border-color: var(--chat-blue, #4b8ef1);
+    box-shadow: 0 0 0 0.18rem rgba(75, 142, 241, 0.16);
+}
+
+.chat-operation-select:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.chat-operation-select option {
+    background: #fff;
+    color: var(--chat-ink, #243b53);
+    font-family: inherit;
+}
+
+.chat-operation-caret {
+    position: absolute;
+    inset-inline-end: 0.55rem;
+    font-size: 0.62rem;
+    line-height: 1;
+    color: var(--chat-blue-dark, #2f6fd0);
+    pointer-events: none;
+}
+
+.chat-operation-hint {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: var(--chat-muted, #7b8798);
+}
+
+.chat-operation-warning {
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: #fff7e6;
+    border: 1px solid #f4d9a5;
+    color: #8a5a10;
+    font-size: 0.7rem;
+    line-height: 1.7;
+}
+
 .chat-input-shell {
     display: flex;
     flex-direction: column;
@@ -139,6 +230,10 @@
 @media (max-width: 575.98px) {
     .chat-composer {
         padding: 0.6rem 0.55rem 0.7rem;
+    }
+
+    .chat-operation-hint {
+        display: none;
     }
 
     .chat-hint {

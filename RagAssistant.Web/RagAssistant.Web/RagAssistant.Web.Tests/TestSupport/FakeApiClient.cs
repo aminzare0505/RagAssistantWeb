@@ -83,7 +83,13 @@ internal sealed class FakeApiClient : IClient
         => OnGetChatDetails?.Invoke(id, page, pageSize, cancellationToken)
             ?? throw new NotSupportedException("GetChatDetailsAsync was not configured.");
 
-    public Task ChatStreamAsync(long? conversationId = null, string? title = null, IEnumerable<Conversation>? body = null, CancellationToken cancellationToken = default)
+    public Task ChatStreamAsync(
+        long? conversationId = null,
+        string? title = null,
+        IEnumerable<int>? selectedDocumentIds = null,
+        ChatOperation? operation = null,
+        IEnumerable<Conversation>? body = null,
+        CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 
     public Task TestAsync(CancellationToken cancellationToken = default)

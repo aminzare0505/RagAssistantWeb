@@ -175,6 +175,40 @@ public sealed class ChatServiceTests
     }
 
     [Fact]
+    public async Task StreamAnswer_forwards_the_selected_documents_and_the_explicit_operation()
+    {
+        var streaming = new FakeStreamingClient(["ok"]);
+
+        await foreach (var _ in CreateService(new FakeApiClient(), streaming)
+                           .StreamAnswerAsync(
+                               History(),
+                               conversationId: 12,
+                               title: null,
+                               selectedDocumentIds: [3, 4],
+                               operation: ChatOperation._2))
+        {
+        }
+
+        Assert.Equal([3, 4], streaming.CapturedDocumentIds);
+        Assert.Equal(ChatOperation._2, streaming.CapturedOperation);
+        Assert.Equal(12, streaming.CapturedConversationId);
+    }
+
+    [Fact]
+    public async Task StreamAnswer_keeps_the_general_chat_request_when_nothing_is_selected()
+    {
+        var streaming = new FakeStreamingClient(["ok"]);
+
+        await foreach (var _ in CreateService(new FakeApiClient(), streaming)
+                           .StreamAnswerAsync(History(), null, "Title"))
+        {
+        }
+
+        Assert.Empty(streaming.CapturedDocumentIds);
+        Assert.Null(streaming.CapturedOperation);
+    }
+
+    [Fact]
     public async Task StreamAnswer_maps_a_streaming_failure_to_a_chat_service_exception()
     {
         var streaming = new FakeStreamingClient
@@ -195,6 +229,28 @@ public sealed class ChatServiceTests
     }
 
     [Fact]
+    public async Task StreamAnswer_maps_an_unimplemented_operation_to_a_localized_message()
+    {
+        var streaming = new FakeStreamingClient
+        {
+            Failure = new ChatStreamingException(
+                "The 'DocumentAnalysis' operation is not available yet.",
+                statusCode: 501),
+        };
+
+        var exception = await Assert.ThrowsAsync<ChatServiceException>(async () =>
+        {
+            await foreach (var _ in CreateService(new FakeApiClient(), streaming)
+                               .StreamAnswerAsync(History(), null, null, [7], ChatOperation._3))
+            {
+            }
+        });
+
+        Assert.Equal(501, exception.StatusCode);
+        Assert.Equal(ChatMessages.OperationUnavailable, exception.Message);
+    }
+
+    [Fact]
     public async Task StreamAnswer_propagates_caller_cancellation()
     {
         using var cts = new CancellationTokenSource();
@@ -206,7 +262,7 @@ public sealed class ChatServiceTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
             await foreach (var _ in CreateService(new FakeApiClient(), streaming)
-                               .StreamAnswerAsync(History(), null, "T", cts.Token))
+                               .StreamAnswerAsync(History(), null, "T", cancellationToken: cts.Token))
             {
             }
         });
@@ -245,14 +301,22 @@ public sealed class ChatServiceTests
 
         public long? CapturedConversationId { get; private set; }
 
+        public IReadOnlyList<int> CapturedDocumentIds { get; private set; } = [];
+
+        public ChatOperation? CapturedOperation { get; private set; }
+
         public async IAsyncEnumerable<string> StreamTextAsync(
             IReadOnlyList<Conversation> history,
             long? conversationId,
             string? title,
+            IReadOnlyList<int>? selectedDocumentIds = null,
+            ChatOperation? operation = null,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             CapturedTitle = title;
             CapturedConversationId = conversationId;
+            CapturedDocumentIds = selectedDocumentIds ?? [];
+            CapturedOperation = operation;
 
             foreach (var chunk in _chunks)
             {

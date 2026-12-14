@@ -1,0 +1,909 @@
+{
+  "DocumentForm/app.js": {
+    "mtime": 1766207117.0,
+    "seen": 1797161548.974368,
+    "ast_hash": "ce48895ce3575c6951ca3dcf5e63813d",
+    "semantic_hash": "ce48895ce3575c6951ca3dcf5e63813d"
+  },
+  "DocumentForm/styles.css": {
+    "mtime": 1766207117.0,
+    "seen": 1797161548.974368,
+    "ast_hash": "afe9ed5813b9481b5710830047fc7bc4",
+    "semantic_hash": "afe9ed5813b9481b5710830047fc7bc4",
+    "ast_empty": true
+  },
+  "Forms/Documents/app.js": {
+    "mtime": 1766207117.0,
+    "seen": 1797161548.974368,
+    "ast_hash": "ce48895ce3575c6951ca3dcf5e63813d",
+    "semantic_hash": "ce48895ce3575c6951ca3dcf5e63813d"
+  },
+  "Forms/Documents/styles.css": {
+    "mtime": 1766207117.0,
+    "seen": 1797161548.974368,
+    "ast_hash": "afe9ed5813b9481b5710830047fc7bc4",
+    "semantic_hash": "afe9ed5813b9481b5710830047fc7bc4",
+    "ast_empty": true
+  },
+  "Forms/css/style.css": {
+    "mtime": 1792491810.0,
+    "seen": 1797161548.974368,
+    "ast_hash": "4904042152f596f6dbc87a956bb70c98",
+    "semantic_hash": "4904042152f596f6dbc87a956bb70c98",
+    "ast_empty": true
+  },
+  "Forms/js/snippet.js": {
+    "mtime": 1792491810.0,
+    "seen": 1797161548.974368,
+    "ast_hash": "4c03772fdb8ae00b1ae75b3eba484c50",
+    "semantic_hash": "4c03772fdb8ae00b1ae75b3eba484c50"
+  },
+  "RagAssistant.Client/Configuration/ApiClientNames.cs": {
+    "mtime": 1796664327.2569911,
+    "seen": 1797161548.974368,
+    "ast_hash": "dfb7b8cdeaa20966a1b438e13977daf0",
+    "semantic_hash": "dfb7b8cdeaa20966a1b438e13977daf0"
+  },
+  "RagAssistant.Client/Configuration/ApiClientOptions.cs": {
+    "mtime": 1796661530.6006043,
+    "seen": 1797161548.974368,
+    "ast_hash": "6271347535e1042727c5126ebcd2bddd",
+    "semantic_hash": "6271347535e1042727c5126ebcd2bddd"
+  },
+  "RagAssistant.Client/DependencyInjection.cs": {
+    "mtime": 1796664775.1888344,
+    "seen": 1797161548.974368,
+    "ast_hash": "01e10b249d8ea2a71f3786f4af90ff7c",
+    "semantic_hash": "01e10b249d8ea2a71f3786f4af90ff7c"
+  },
+  "RagAssistant.Client/Generated/RagAssistantApiClient.cs": {
+    "mtime": 1797066753.0212228,
+    "seen": 1797161548.9754097,
+    "ast_hash": "72ab53444941e2145d0b71126840be39",
+    "semantic_hash": "72ab53444941e2145d0b71126840be39"
+  },
+  "RagAssistant.Client/RagAssistant.Client.csproj": {
+    "mtime": 1796662779.7751296,
+    "seen": 1797161548.9754097,
+    "ast_hash": "032636cb261d1b10c49eb4e2b7243cdb",
+    "semantic_hash": "032636cb261d1b10c49eb4e2b7243cdb"
+  },
+  "RagAssistant.Client/Streaming/ChatStreamingClient.cs": {
+    "mtime": 1797068017.872318,
+    "seen": 1797161548.9754097,
+    "ast_hash": "221efa20c00e15a4b1ba741dbff54813",
+    "semantic_hash": "221efa20c00e15a4b1ba741dbff54813"
+  },
+  "RagAssistant.Client/Streaming/ChatStreamingException.cs": {
+    "mtime": 1796718168.3535168,
+    "seen": 1797161548.9754097,
+    "ast_hash": "0f62e99dbfb9e8ceccee09a0c056b767",
+    "semantic_hash": "0f62e99dbfb9e8ceccee09a0c056b767"
+  },
+  "RagAssistant.Client/Streaming/IChatStreamingClient.cs": {
+    "mtime": 1797067891.1906695,
+    "seen": 1797161548.9754097,
+    "ast_hash": "7066545bf3f4df859c9099d8dc79bc0c",
+    "semantic_hash": "7066545bf3f4df859c9099d8dc79bc0c"
+  },
+  "RagAssistant.Client/Streaming/SseEventReader.cs": {
+    "mtime": 1796718168.7255387,
+    "seen": 1797161548.9754097,
+    "ast_hash": "ae2333fe976c68757c2ad3ac9ae70457",
+    "semantic_hash": "ae2333fe976c68757c2ad3ac9ae70457"
+  },
+  "RagAssistant.Client/nswag.json": {
+    "mtime": 1796662652.305749,
+    "seen": 1797161548.9754097,
+    "ast_hash": "f14c32a12f4d84e9e6edb07aefc06574",
+    "semantic_hash": "f14c32a12f4d84e9e6edb07aefc06574",
+    "ast_empty": true
+  },
+  "RagAssistant.Web.Tests/AccessTokenReaderTests.cs": {
+    "mtime": 1796665255.9914794,
+    "seen": 1797161548.9754097,
+    "ast_hash": "d278004468dd076fd28935d639c2b2d5",
+    "semantic_hash": "d278004468dd076fd28935d639c2b2d5"
+  },
+  "RagAssistant.Web.Tests/AuthenticationHeaderHandlerTests.cs": {
+    "mtime": 1796665313.1996002,
+    "seen": 1797161548.9754097,
+    "ast_hash": "bbadb2e3256d89643160b20972fd8105",
+    "semantic_hash": "bbadb2e3256d89643160b20972fd8105"
+  },
+  "RagAssistant.Web.Tests/AuthenticationServiceTests.cs": {
+    "mtime": 1796665300.3675728,
+    "seen": 1797161548.976456,
+    "ast_hash": "e15fc289f61932360727c902556e9a7f",
+    "semantic_hash": "e15fc289f61932360727c902556e9a7f"
+  },
+  "RagAssistant.Web.Tests/ChatDocumentsTests.cs": {
+    "mtime": 1796888318.3561273,
+    "seen": 1797161548.976456,
+    "ast_hash": "66f123e0efc68bd3acc8e43738a1fbde",
+    "semantic_hash": "66f123e0efc68bd3acc8e43738a1fbde"
+  },
+  "RagAssistant.Web.Tests/ChatMarkdownTests.cs": {
+    "mtime": 1796720602.8454168,
+    "seen": 1797161548.976456,
+    "ast_hash": "4d8c3f02e7263b087eebe9aeeae0463a",
+    "semantic_hash": "4d8c3f02e7263b087eebe9aeeae0463a"
+  },
+  "RagAssistant.Web.Tests/ChatOperationsTests.cs": {
+    "mtime": 1797068921.4643414,
+    "seen": 1797161548.976456,
+    "ast_hash": "2456a1fff1f28fa6ae9f5bfa439ad8b3",
+    "semantic_hash": "2456a1fff1f28fa6ae9f5bfa439ad8b3"
+  },
+  "RagAssistant.Web.Tests/ChatPageTests.cs": {
+    "mtime": 1797068899.2914705,
+    "seen": 1797161548.976456,
+    "ast_hash": "2ed6168445de4feba289fae0439375cb",
+    "semantic_hash": "2ed6168445de4feba289fae0439375cb"
+  },
+  "RagAssistant.Web.Tests/ChatRequestHistoryTests.cs": {
+    "mtime": 1797068723.8737068,
+    "seen": 1797161548.976456,
+    "ast_hash": "40fdef31a7959661247a7bf264f1a290",
+    "semantic_hash": "40fdef31a7959661247a7bf264f1a290"
+  },
+  "RagAssistant.Web.Tests/ChatServiceTests.cs": {
+    "mtime": 1797068804.790805,
+    "seen": 1797161548.976456,
+    "ast_hash": "0475be450276309724ddf091c50a5d63",
+    "semantic_hash": "0475be450276309724ddf091c50a5d63"
+  },
+  "RagAssistant.Web.Tests/ChatStreamingClientTests.cs": {
+    "mtime": 1797068862.8911235,
+    "seen": 1797161548.9774935,
+    "ast_hash": "721de4f64e2afc7db69f9e6585400b63",
+    "semantic_hash": "721de4f64e2afc7db69f9e6585400b63"
+  },
+  "RagAssistant.Web.Tests/DocumentFormatTests.cs": {
+    "mtime": 1796893373.9060848,
+    "seen": 1797161548.9774935,
+    "ast_hash": "a5a0234f766f8d27b9fe988d3fdc6363",
+    "semantic_hash": "a5a0234f766f8d27b9fe988d3fdc6363"
+  },
+  "RagAssistant.Web.Tests/DocumentMetadataValidatorTests.cs": {
+    "mtime": 1796893373.9380982,
+    "seen": 1797161548.9774935,
+    "ast_hash": "2bc0286b3d21779f90c8b0733ea305a6",
+    "semantic_hash": "2bc0286b3d21779f90c8b0733ea305a6"
+  },
+  "RagAssistant.Web.Tests/DocumentServiceTests.cs": {
+    "mtime": 1796815882.846733,
+    "seen": 1797161548.9774935,
+    "ast_hash": "1d5b82dcbe8bfcf2521d35d3e0d4d87a",
+    "semantic_hash": "1d5b82dcbe8bfcf2521d35d3e0d4d87a"
+  },
+  "RagAssistant.Web.Tests/DocumentUiTextTests.cs": {
+    "mtime": 1796893405.86892,
+    "seen": 1797161548.9774935,
+    "ast_hash": "dc717ace8a7264e0fde4519262ddb514",
+    "semantic_hash": "dc717ace8a7264e0fde4519262ddb514"
+  },
+  "RagAssistant.Web.Tests/DocumentsPageTests.cs": {
+    "mtime": 1796893393.1836486,
+    "seen": 1797161548.9774935,
+    "ast_hash": "371bc327011f50023b47035433ccb626",
+    "semantic_hash": "371bc327011f50023b47035433ccb626"
+  },
+  "RagAssistant.Web.Tests/GlobalUsings.cs": {
+    "mtime": 1796665368.3255777,
+    "seen": 1797161548.9774935,
+    "ast_hash": "eb155b5d80ee2c20e7d763fa524154d7",
+    "semantic_hash": "eb155b5d80ee2c20e7d763fa524154d7"
+  },
+  "RagAssistant.Web.Tests/LoginPageTests.cs": {
+    "mtime": 1796831875.378079,
+    "seen": 1797161548.9774935,
+    "ast_hash": "34d2d5247e5d8a41c72b02e49bb02155",
+    "semantic_hash": "34d2d5247e5d8a41c72b02e49bb02155"
+  },
+  "RagAssistant.Web.Tests/RagAssistant.Web.Tests.csproj": {
+    "mtime": 1796830415.666749,
+    "seen": 1797161548.978533,
+    "ast_hash": "60ea82a7dfa4c7267f7f1e84fad38013",
+    "semantic_hash": "60ea82a7dfa4c7267f7f1e84fad38013"
+  },
+  "RagAssistant.Web.Tests/RegisterPageTests.cs": {
+    "mtime": 1796832548.899411,
+    "seen": 1797161548.978533,
+    "ast_hash": "072adb3064ba581162412484e30618ca",
+    "semantic_hash": "072adb3064ba581162412484e30618ca"
+  },
+  "RagAssistant.Web.Tests/ReturnUrlValidatorTests.cs": {
+    "mtime": 1796831965.7532194,
+    "seen": 1797161548.978533,
+    "ast_hash": "11ddae0a4df70123876246bbd326a3fd",
+    "semantic_hash": "11ddae0a4df70123876246bbd326a3fd"
+  },
+  "RagAssistant.Web.Tests/SessionTokenStoreTests.cs": {
+    "mtime": 1796665272.5301666,
+    "seen": 1797161548.978533,
+    "ast_hash": "d268cc0675c95d622e052988de8f9d08",
+    "semantic_hash": "d268cc0675c95d622e052988de8f9d08"
+  },
+  "RagAssistant.Web.Tests/TestSupport/FakeApiClient.cs": {
+    "mtime": 1797069184.1779592,
+    "seen": 1797161548.978533,
+    "ast_hash": "4e02bc21f943ac76b3e149410f54bcf8",
+    "semantic_hash": "4e02bc21f943ac76b3e149410f54bcf8"
+  },
+  "RagAssistant.Web.Tests/TestSupport/FakeRefreshTokenApi.cs": {
+    "mtime": 1796665227.755652,
+    "seen": 1797161548.978533,
+    "ast_hash": "a526515c3fdcb3c46552c7a4a7fcc73f",
+    "semantic_hash": "a526515c3fdcb3c46552c7a4a7fcc73f"
+  },
+  "RagAssistant.Web.Tests/TestSupport/FakeTimeProvider.cs": {
+    "mtime": 1796665209.1164494,
+    "seen": 1797161548.978533,
+    "ast_hash": "ee720a540b0c1c741c768d46733f337e",
+    "semantic_hash": "ee720a540b0c1c741c768d46733f337e"
+  },
+  "RagAssistant.Web.Tests/TestSupport/FakeTokenPersistence.cs": {
+    "mtime": 1796665221.271774,
+    "seen": 1797161548.9795706,
+    "ast_hash": "c68bbc3ae8fd278b539abe4b9230d129",
+    "semantic_hash": "c68bbc3ae8fd278b539abe4b9230d129"
+  },
+  "RagAssistant.Web.Tests/TestSupport/StreamingHttp.cs": {
+    "mtime": 1796720956.301166,
+    "seen": 1797161548.9795706,
+    "ast_hash": "7c3c951ac0ff9e18ab0791c907ebea45",
+    "semantic_hash": "7c3c951ac0ff9e18ab0791c907ebea45"
+  },
+  "RagAssistant.Web.Tests/TestSupport/StubHttpMessageHandler.cs": {
+    "mtime": 1796665234.5735166,
+    "seen": 1797161548.9795706,
+    "ast_hash": "056c8cc260ae7f202282c245dd651628",
+    "semantic_hash": "056c8cc260ae7f202282c245dd651628"
+  },
+  "RagAssistant.Web.Tests/TestSupport/TestTokens.cs": {
+    "mtime": 1796665215.1316566,
+    "seen": 1797161548.9795706,
+    "ast_hash": "2bbb5ce1f583f31de5d172a8e6ba3ced",
+    "semantic_hash": "2bbb5ce1f583f31de5d172a8e6ba3ced"
+  },
+  "RagAssistant.Web.slnx": {
+    "mtime": 1796665320.3976827,
+    "seen": 1797161548.9795706,
+    "ast_hash": "6178f357b94c79af8f557d0b302d4001",
+    "semantic_hash": "6178f357b94c79af8f557d0b302d4001"
+  },
+  "RagAssistant.Web/Authentication/AccessTokenReader.cs": {
+    "mtime": 1796665057.142607,
+    "seen": 1797161548.9795706,
+    "ast_hash": "b9a7ae344f067255f8b5e7cd006dda1f",
+    "semantic_hash": "b9a7ae344f067255f8b5e7cd006dda1f"
+  },
+  "RagAssistant.Web/Authentication/AuthenticationClaimTypes.cs": {
+    "mtime": 1796664685.5918367,
+    "seen": 1797161548.9795706,
+    "ast_hash": "521d30a7b25f0fbae6e7f6b42dd31750",
+    "semantic_hash": "521d30a7b25f0fbae6e7f6b42dd31750"
+  },
+  "RagAssistant.Web/Authentication/AuthenticationExtensions.cs": {
+    "mtime": 1796831161.0361488,
+    "seen": 1797161548.9806545,
+    "ast_hash": "a08f13b50c0509b7698e6f780a378186",
+    "semantic_hash": "a08f13b50c0509b7698e6f780a378186"
+  },
+  "RagAssistant.Web/Authentication/AuthenticationHeaderHandler.cs": {
+    "mtime": 1796664974.621152,
+    "seen": 1797161548.9806545,
+    "ast_hash": "c6ac03ab22e88d9faa2c13dfd0bf7287",
+    "semantic_hash": "c6ac03ab22e88d9faa2c13dfd0bf7287"
+  },
+  "RagAssistant.Web/Authentication/AuthenticationMessages.cs": {
+    "mtime": 1796831123.5393987,
+    "seen": 1797161548.9806545,
+    "ast_hash": "f0638399a712d2b6e74d66fe16fc64c3",
+    "semantic_hash": "f0638399a712d2b6e74d66fe16fc64c3"
+  },
+  "RagAssistant.Web/Authentication/AuthenticationService.cs": {
+    "mtime": 1796664740.5120404,
+    "seen": 1797161548.9806545,
+    "ast_hash": "b3bc1313a4d88ba8df74666d8cfb4c39",
+    "semantic_hash": "b3bc1313a4d88ba8df74666d8cfb4c39"
+  },
+  "RagAssistant.Web/Authentication/AuthenticationUser.cs": {
+    "mtime": 1796664696.3853142,
+    "seen": 1797161548.9806545,
+    "ast_hash": "cf26dd060ffbe7869ecdb56652c1d86e",
+    "semantic_hash": "cf26dd060ffbe7869ecdb56652c1d86e"
+  },
+  "RagAssistant.Web/Authentication/CircuitHttpClient.cs": {
+    "mtime": 1796718225.3505335,
+    "seen": 1797161548.9806545,
+    "ast_hash": "af4cdd9793e60d5cb32d38ed913418fe",
+    "semantic_hash": "af4cdd9793e60d5cb32d38ed913418fe"
+  },
+  "RagAssistant.Web/Authentication/IAccessTokenReader.cs": {
+    "mtime": 1796664363.4308581,
+    "seen": 1797161548.9806545,
+    "ast_hash": "aa6b65e91401a9f8947d6e63f6be2f92",
+    "semantic_hash": "aa6b65e91401a9f8947d6e63f6be2f92"
+  },
+  "RagAssistant.Web/Authentication/IAuthenticationService.cs": {
+    "mtime": 1796664707.2696664,
+    "seen": 1797161548.981701,
+    "ast_hash": "479e5397fc29374760876b70f734cdc0",
+    "semantic_hash": "479e5397fc29374760876b70f734cdc0"
+  },
+  "RagAssistant.Web/Authentication/IRefreshTokenApi.cs": {
+    "mtime": 1796664395.9057865,
+    "seen": 1797161548.981701,
+    "ast_hash": "053bfb4723e6ca6c393cfc5680031846",
+    "semantic_hash": "053bfb4723e6ca6c393cfc5680031846"
+  },
+  "RagAssistant.Web/Authentication/IRegistrationService.cs": {
+    "mtime": 1796831018.396784,
+    "seen": 1797161548.981701,
+    "ast_hash": "1ed1f9565730ceeed268150d8ec67292",
+    "semantic_hash": "1ed1f9565730ceeed268150d8ec67292"
+  },
+  "RagAssistant.Web/Authentication/ITokenPersistence.cs": {
+    "mtime": 1796664343.055046,
+    "seen": 1797161548.981701,
+    "ast_hash": "bccb732f77fd872cc6471f65415f357a",
+    "semantic_hash": "bccb732f77fd872cc6471f65415f357a"
+  },
+  "RagAssistant.Web/Authentication/ITokenStore.cs": {
+    "mtime": 1796664380.151232,
+    "seen": 1797161548.981701,
+    "ast_hash": "e507bea291afad895d9b78e8262df905",
+    "semantic_hash": "e507bea291afad895d9b78e8262df905"
+  },
+  "RagAssistant.Web/Authentication/LoginResult.cs": {
+    "mtime": 1796664707.2691865,
+    "seen": 1797161548.981701,
+    "ast_hash": "42a81dcec3abdbff1b1471694b3b34a3",
+    "semantic_hash": "42a81dcec3abdbff1b1471694b3b34a3"
+  },
+  "RagAssistant.Web/Authentication/ProtectedSessionTokenPersistence.cs": {
+    "mtime": 1796664343.057066,
+    "seen": 1797161548.981701,
+    "ast_hash": "56f59eced8b38b01f7c0bf58f46b98d3",
+    "semantic_hash": "56f59eced8b38b01f7c0bf58f46b98d3"
+  },
+  "RagAssistant.Web/Authentication/RagAuthenticationStateProvider.cs": {
+    "mtime": 1796664754.2147355,
+    "seen": 1797161548.9827476,
+    "ast_hash": "60bc06ac877d809daca800f2f7fb8788",
+    "semantic_hash": "60bc06ac877d809daca800f2f7fb8788"
+  },
+  "RagAssistant.Web/Authentication/RefreshTokenApi.cs": {
+    "mtime": 1796664988.2417872,
+    "seen": 1797161548.9827476,
+    "ast_hash": "b6bf3e553e68d3e0745ab3c45df2314f",
+    "semantic_hash": "b6bf3e553e68d3e0745ab3c45df2314f"
+  },
+  "RagAssistant.Web/Authentication/RegistrationResult.cs": {
+    "mtime": 1796831018.396784,
+    "seen": 1797161548.9827476,
+    "ast_hash": "cebefa1cf7e37d170b37f9a89eb6a7dd",
+    "semantic_hash": "cebefa1cf7e37d170b37f9a89eb6a7dd"
+  },
+  "RagAssistant.Web/Authentication/RegistrationService.cs": {
+    "mtime": 1796831161.0361488,
+    "seen": 1797161548.9827476,
+    "ast_hash": "43cf41b7963d507cbe435cdc21899729",
+    "semantic_hash": "43cf41b7963d507cbe435cdc21899729"
+  },
+  "RagAssistant.Web/Authentication/ReturnUrlValidator.cs": {
+    "mtime": 1796831798.6789558,
+    "seen": 1797161548.9827476,
+    "ast_hash": "66ce00fc8a4259995b4fed68ebe078f4",
+    "semantic_hash": "66ce00fc8a4259995b4fed68ebe078f4"
+  },
+  "RagAssistant.Web/Authentication/SessionTokenStore.cs": {
+    "mtime": 1796664395.9057865,
+    "seen": 1797161548.9827476,
+    "ast_hash": "c3786a4f226a71e80e159aadcd6a19ea",
+    "semantic_hash": "c3786a4f226a71e80e159aadcd6a19ea"
+  },
+  "RagAssistant.Web/Authentication/TokenSet.cs": {
+    "mtime": 1796664343.055046,
+    "seen": 1797161548.9827476,
+    "ast_hash": "07123ade8dbf22c348e81e6239874a6b",
+    "semantic_hash": "07123ade8dbf22c348e81e6239874a6b"
+  },
+  "RagAssistant.Web/Chat/ChatDocuments.cs": {
+    "mtime": 1796887955.9279838,
+    "seen": 1797161548.9837918,
+    "ast_hash": "00f9cc8349c0d5706bd9895abc148612",
+    "semantic_hash": "00f9cc8349c0d5706bd9895abc148612"
+  },
+  "RagAssistant.Web/Chat/ChatMarkdown.cs": {
+    "mtime": 1796718641.7838728,
+    "seen": 1797161548.9837918,
+    "ast_hash": "01873cd081d948e6596b4bfd69c2e13a",
+    "semantic_hash": "01873cd081d948e6596b4bfd69c2e13a"
+  },
+  "RagAssistant.Web/Chat/ChatMarkdownBlock.cs": {
+    "mtime": 1796718641.6527274,
+    "seen": 1797161548.9837918,
+    "ast_hash": "8b5c61de12b556fd55ae4941a21215f1",
+    "semantic_hash": "8b5c61de12b556fd55ae4941a21215f1"
+  },
+  "RagAssistant.Web/Chat/ChatMessageView.cs": {
+    "mtime": 1796719701.805321,
+    "seen": 1797161548.9837918,
+    "ast_hash": "e4c0a066065574cf7fd32f77906aafc0",
+    "semantic_hash": "e4c0a066065574cf7fd32f77906aafc0"
+  },
+  "RagAssistant.Web/Chat/ChatMessages.cs": {
+    "mtime": 1797068085.0841599,
+    "seen": 1797161548.9837918,
+    "ast_hash": "b61fd3865f977bcc1c88fc5d5aab34d9",
+    "semantic_hash": "b61fd3865f977bcc1c88fc5d5aab34d9"
+  },
+  "RagAssistant.Web/Chat/ChatOperationText.cs": {
+    "mtime": 1797069501.0470006,
+    "seen": 1797161548.9837918,
+    "ast_hash": "6e747bc3c96d5957391e0bd8322877a2",
+    "semantic_hash": "6e747bc3c96d5957391e0bd8322877a2"
+  },
+  "RagAssistant.Web/Chat/ChatOperations.cs": {
+    "mtime": 1797067854.9224749,
+    "seen": 1797161548.9837918,
+    "ast_hash": "b4c58f176531adaa7112c4ea10ca1b75",
+    "semantic_hash": "b4c58f176531adaa7112c4ea10ca1b75"
+  },
+  "RagAssistant.Web/Chat/ChatPermissions.cs": {
+    "mtime": 1796718465.3679442,
+    "seen": 1797161548.9837918,
+    "ast_hash": "ee0039d9626ddabb64196751f9860735",
+    "semantic_hash": "ee0039d9626ddabb64196751f9860735"
+  },
+  "RagAssistant.Web/Chat/ChatRequestHistory.cs": {
+    "mtime": 1797068103.7530458,
+    "seen": 1797161548.984835,
+    "ast_hash": "611cfaf1672904c1960eff701e22519f",
+    "semantic_hash": "611cfaf1672904c1960eff701e22519f"
+  },
+  "RagAssistant.Web/Chat/ChatResult.cs": {
+    "mtime": 1796718465.0573344,
+    "seen": 1797161548.984835,
+    "ast_hash": "4a694bf6991b6c85e90048beb6114ef8",
+    "semantic_hash": "4a694bf6991b6c85e90048beb6114ef8"
+  },
+  "RagAssistant.Web/Chat/ChatRole.cs": {
+    "mtime": 1796718756.3529904,
+    "seen": 1797161548.984835,
+    "ast_hash": "cfb496a94319f6dceb9301fff713d9ea",
+    "semantic_hash": "cfb496a94319f6dceb9301fff713d9ea"
+  },
+  "RagAssistant.Web/Chat/ChatService.cs": {
+    "mtime": 1797068068.1030514,
+    "seen": 1797161548.984835,
+    "ast_hash": "370f6356a92b8e39a1483492bae2c911",
+    "semantic_hash": "370f6356a92b8e39a1483492bae2c911"
+  },
+  "RagAssistant.Web/Chat/ChatServiceException.cs": {
+    "mtime": 1796718465.512033,
+    "seen": 1797161548.984835,
+    "ast_hash": "79d003ba6947e479996e2cca0c9d70fe",
+    "semantic_hash": "79d003ba6947e479996e2cca0c9d70fe"
+  },
+  "RagAssistant.Web/Chat/IChatService.cs": {
+    "mtime": 1797068034.0542545,
+    "seen": 1797161548.984835,
+    "ast_hash": "a63f13a5490582b65c6c4aec60b55acf",
+    "semantic_hash": "a63f13a5490582b65c6c4aec60b55acf"
+  },
+  "RagAssistant.Web/Components/App.razor": {
+    "mtime": 1796664837.421196,
+    "seen": 1797161548.984835,
+    "ast_hash": "df5f9b4e08940b7c001017b1bf9d79e9",
+    "semantic_hash": "df5f9b4e08940b7c001017b1bf9d79e9"
+  },
+  "RagAssistant.Web/Components/Authentication/AuthBrand.razor": {
+    "mtime": 1796831220.854925,
+    "seen": 1797161548.9858806,
+    "ast_hash": "510ab362bd3d4efdbfddad7367ed599f",
+    "semantic_hash": "510ab362bd3d4efdbfddad7367ed599f"
+  },
+  "RagAssistant.Web/Components/Authentication/RedirectToLogin.razor": {
+    "mtime": 1796664851.693781,
+    "seen": 1797161548.9858806,
+    "ast_hash": "c951038096cfd15800d415ca1717058e",
+    "semantic_hash": "c951038096cfd15800d415ca1717058e"
+  },
+  "RagAssistant.Web/Components/Layout/EmptyLayout.razor": {
+    "mtime": 1796664851.695952,
+    "seen": 1797161548.9858806,
+    "ast_hash": "e514051308fa8030778f776e174767fa",
+    "semantic_hash": "e514051308fa8030778f776e174767fa"
+  },
+  "RagAssistant.Web/Components/Layout/LandingLayout.razor": {
+    "mtime": 1796806431.5229313,
+    "seen": 1797161548.9858806,
+    "ast_hash": "2f494f4898dcc1ddce3ad614798b0d49",
+    "semantic_hash": "2f494f4898dcc1ddce3ad614798b0d49"
+  },
+  "RagAssistant.Web/Components/Layout/LandingLayout.razor.css": {
+    "mtime": 1796807574.611077,
+    "seen": 1797161548.9858806,
+    "ast_hash": "0480be7c5f0cde542dae8dba1ce6b9e8",
+    "semantic_hash": "0480be7c5f0cde542dae8dba1ce6b9e8",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Layout/MainLayout.razor": {
+    "mtime": 1796893147.4795914,
+    "seen": 1797161548.9858806,
+    "ast_hash": "55359ba1cd1f2405f223e2252bdcad85",
+    "semantic_hash": "55359ba1cd1f2405f223e2252bdcad85"
+  },
+  "RagAssistant.Web/Components/Layout/MainLayout.razor.css": {
+    "mtime": 1796893165.447875,
+    "seen": 1797161548.9858806,
+    "ast_hash": "2f55d2dcd9f1f6041543c3addfd3bd92",
+    "semantic_hash": "2f55d2dcd9f1f6041543c3addfd3bd92",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Layout/NavMenu.razor": {
+    "mtime": 1796893181.5213742,
+    "seen": 1797161548.9858806,
+    "ast_hash": "d0ea536057d4581c65a70ca4aaadf7db",
+    "semantic_hash": "d0ea536057d4581c65a70ca4aaadf7db"
+  },
+  "RagAssistant.Web/Components/Layout/NavMenu.razor.css": {
+    "mtime": 1796893191.0261488,
+    "seen": 1797161548.9858806,
+    "ast_hash": "1c97ac1c73579d388665435a3ada2971",
+    "semantic_hash": "1c97ac1c73579d388665435a3ada2971",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Layout/ReconnectModal.razor": {
+    "mtime": 1796651107.0151286,
+    "seen": 1797161548.9858806,
+    "ast_hash": "2f2378bed0d87a86800610190fd1da17",
+    "semantic_hash": "2f2378bed0d87a86800610190fd1da17"
+  },
+  "RagAssistant.Web/Components/Layout/ReconnectModal.razor.css": {
+    "mtime": 1796651107.0151286,
+    "seen": 1797161548.9869294,
+    "ast_hash": "905b7c83aaaeb1b7ff630f03199f1f30",
+    "semantic_hash": "905b7c83aaaeb1b7ff630f03199f1f30",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Layout/ReconnectModal.razor.js": {
+    "mtime": 1796651107.0536458,
+    "seen": 1797161548.9869294,
+    "ast_hash": "bdc7a0873231c569cd31aa85311186a3",
+    "semantic_hash": "bdc7a0873231c569cd31aa85311186a3"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/Chat.razor": {
+    "mtime": 1797068623.0825431,
+    "seen": 1797161548.9869294,
+    "ast_hash": "2c5b91d05e1fabfab684b5403e3b7dba",
+    "semantic_hash": "2c5b91d05e1fabfab684b5403e3b7dba"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/Chat.razor.css": {
+    "mtime": 1797068702.6946006,
+    "seen": 1797161548.9869294,
+    "ast_hash": "cf510974d6cbaf4d6eead9982e6c3e9f",
+    "semantic_hash": "cf510974d6cbaf4d6eead9982e6c3e9f",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatComposer.razor": {
+    "mtime": 1797068132.3533108,
+    "seen": 1797161548.9869294,
+    "ast_hash": "22a5d22d496909291e1d44c2c6ef869d",
+    "semantic_hash": "22a5d22d496909291e1d44c2c6ef869d"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatComposer.razor.css": {
+    "mtime": 1797069297.1255655,
+    "seen": 1797161548.9869294,
+    "ast_hash": "d2a8838dd1a382aed977a173b58dade9",
+    "semantic_hash": "d2a8838dd1a382aed977a173b58dade9",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatDocumentPicker.razor": {
+    "mtime": 1796888005.8237057,
+    "seen": 1797161548.9869294,
+    "ast_hash": "560d5e2397b0cf27c1dad1b6abaa3a50",
+    "semantic_hash": "560d5e2397b0cf27c1dad1b6abaa3a50"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatDocumentPicker.razor.css": {
+    "mtime": 1796888023.8364327,
+    "seen": 1797161548.9869294,
+    "ast_hash": "11dcec66e6ffb56d16e3dfb11bcfec99",
+    "semantic_hash": "11dcec66e6ffb56d16e3dfb11bcfec99",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatMessage.razor": {
+    "mtime": 1796888147.875865,
+    "seen": 1797161548.9869294,
+    "ast_hash": "b70982e11297a95f9568a7b93e136b8d",
+    "semantic_hash": "b70982e11297a95f9568a7b93e136b8d"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatMessage.razor.css": {
+    "mtime": 1796888164.306805,
+    "seen": 1797161548.9869294,
+    "ast_hash": "91f982a07afda5269d7237ed1477b2b6",
+    "semantic_hash": "91f982a07afda5269d7237ed1477b2b6",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatSidebar.razor": {
+    "mtime": 1796888119.0113358,
+    "seen": 1797161548.9869294,
+    "ast_hash": "438928169db7063de8e8b059b0764818",
+    "semantic_hash": "438928169db7063de8e8b059b0764818"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatSidebar.razor.css": {
+    "mtime": 1796888119.0123017,
+    "seen": 1797161548.9869294,
+    "ast_hash": "3a9ec5b4abfef3cdcbeea9d1c73671fe",
+    "semantic_hash": "3a9ec5b4abfef3cdcbeea9d1c73671fe",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatSources.razor": {
+    "mtime": 1796888229.1060884,
+    "seen": 1797161548.9869294,
+    "ast_hash": "c184cd6304bbd5398251c1994838ab86",
+    "semantic_hash": "c184cd6304bbd5398251c1994838ab86"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatSources.razor.css": {
+    "mtime": 1796888181.0966127,
+    "seen": 1797161548.9879754,
+    "ast_hash": "6d0125660656de028183a1d8ff22c0e6",
+    "semantic_hash": "6d0125660656de028183a1d8ff22c0e6",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatTypingIndicator.razor": {
+    "mtime": 1796888192.3478615,
+    "seen": 1797161548.9879754,
+    "ast_hash": "c8be3465d484ecaa0b066f09a4928183",
+    "semantic_hash": "c8be3465d484ecaa0b066f09a4928183"
+  },
+  "RagAssistant.Web/Components/Pages/Chat/ChatTypingIndicator.razor.css": {
+    "mtime": 1796888192.3548503,
+    "seen": 1797161548.9879754,
+    "ast_hash": "bda319deab004fd4e9cbac9ebcdcb859",
+    "semantic_hash": "bda319deab004fd4e9cbac9ebcdcb859",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Counter.razor": {
+    "mtime": 1796664917.569582,
+    "seen": 1797161548.9879754,
+    "ast_hash": "44452c481a4e632a02534e44cdf21849",
+    "semantic_hash": "44452c481a4e632a02534e44cdf21849"
+  },
+  "RagAssistant.Web/Components/Pages/Documents.razor": {
+    "mtime": 1796893290.002364,
+    "seen": 1797161548.9879754,
+    "ast_hash": "98a7d3f7e3397860ab4b193fc681021d",
+    "semantic_hash": "98a7d3f7e3397860ab4b193fc681021d"
+  },
+  "RagAssistant.Web/Components/Pages/Documents.razor.css": {
+    "mtime": 1796893326.7606578,
+    "seen": 1797161548.9879754,
+    "ast_hash": "424b6929ef5f170231a8aa3b80639ae9",
+    "semantic_hash": "424b6929ef5f170231a8aa3b80639ae9",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/Error.razor": {
+    "mtime": 1796651106.3877237,
+    "seen": 1797161548.9879754,
+    "ast_hash": "895aa385b310af50d09fd583be83b251",
+    "semantic_hash": "895aa385b310af50d09fd583be83b251"
+  },
+  "RagAssistant.Web/Components/Pages/Home.razor": {
+    "mtime": 1796806072.1798124,
+    "seen": 1797161548.9879754,
+    "ast_hash": "ece8d2c4cba4630d635632dd52513fd3",
+    "semantic_hash": "ece8d2c4cba4630d635632dd52513fd3"
+  },
+  "RagAssistant.Web/Components/Pages/Landing.razor": {
+    "mtime": 1796808228.4042392,
+    "seen": 1797161548.9879754,
+    "ast_hash": "9ceab3be1f5ffbb64478d7497b764a13",
+    "semantic_hash": "9ceab3be1f5ffbb64478d7497b764a13"
+  },
+  "RagAssistant.Web/Components/Pages/Login.razor": {
+    "mtime": 1796831265.5906415,
+    "seen": 1797161548.9890203,
+    "ast_hash": "b976b5e73ad583beeb3c14591cbb338d",
+    "semantic_hash": "b976b5e73ad583beeb3c14591cbb338d"
+  },
+  "RagAssistant.Web/Components/Pages/Login.razor.css": {
+    "mtime": 1796664868.921672,
+    "seen": 1797161548.9890203,
+    "ast_hash": "f272acf6b735cc6cdbc2a39d358fb0fc",
+    "semantic_hash": "f272acf6b735cc6cdbc2a39d358fb0fc",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/Components/Pages/NotFound.razor": {
+    "mtime": 1796651106.3887322,
+    "seen": 1797161548.9890203,
+    "ast_hash": "b43132764687de5710f24e46d3d3f7ff",
+    "semantic_hash": "b43132764687de5710f24e46d3d3f7ff"
+  },
+  "RagAssistant.Web/Components/Pages/Register.razor": {
+    "mtime": 1796831331.9052773,
+    "seen": 1797161548.9890203,
+    "ast_hash": "c95f3f8fee6ea78ca926c9464df882ee",
+    "semantic_hash": "c95f3f8fee6ea78ca926c9464df882ee"
+  },
+  "RagAssistant.Web/Components/Pages/Weather.razor": {
+    "mtime": 1796664917.5705853,
+    "seen": 1797161548.9890203,
+    "ast_hash": "ea9e1776261269db88c10641dd40b50d",
+    "semantic_hash": "ea9e1776261269db88c10641dd40b50d"
+  },
+  "RagAssistant.Web/Components/Routes.razor": {
+    "mtime": 1796664851.6927562,
+    "seen": 1797161548.9890203,
+    "ast_hash": "1cba03e1171360e14536456a435bf337",
+    "semantic_hash": "1cba03e1171360e14536456a435bf337"
+  },
+  "RagAssistant.Web/Components/_Imports.razor": {
+    "mtime": 1796719384.0616643,
+    "seen": 1797161548.9890203,
+    "ast_hash": "db7c221fd862f5d547a630ffd902b8a9",
+    "semantic_hash": "db7c221fd862f5d547a630ffd902b8a9"
+  },
+  "RagAssistant.Web/Documents/DocumentFormat.cs": {
+    "mtime": 1796893244.6765969,
+    "seen": 1797161548.9890203,
+    "ast_hash": "18aa7fa0e791e05d432910b740945d8a",
+    "semantic_hash": "18aa7fa0e791e05d432910b740945d8a"
+  },
+  "RagAssistant.Web/Documents/DocumentMessages.cs": {
+    "mtime": 1796893206.862373,
+    "seen": 1797161548.9900644,
+    "ast_hash": "ff93008dacf2ca8af40310f861bc4d79",
+    "semantic_hash": "ff93008dacf2ca8af40310f861bc4d79"
+  },
+  "RagAssistant.Web/Documents/DocumentMetadataValidator.cs": {
+    "mtime": 1796893234.7711513,
+    "seen": 1797161548.9900644,
+    "ast_hash": "ecaaa8207469aa5c1c113299d507728f",
+    "semantic_hash": "ecaaa8207469aa5c1c113299d507728f"
+  },
+  "RagAssistant.Web/Documents/DocumentPermissions.cs": {
+    "mtime": 1796711489.5093627,
+    "seen": 1797161548.9900644,
+    "ast_hash": "07a69df80bebef7ed72c970d07ddf0b5",
+    "semantic_hash": "07a69df80bebef7ed72c970d07ddf0b5"
+  },
+  "RagAssistant.Web/Documents/DocumentResult.cs": {
+    "mtime": 1796711488.7594292,
+    "seen": 1797161548.9900644,
+    "ast_hash": "ae4e6caf119feffa8004324505174761",
+    "semantic_hash": "ae4e6caf119feffa8004324505174761"
+  },
+  "RagAssistant.Web/Documents/DocumentService.cs": {
+    "mtime": 1796738147.1486917,
+    "seen": 1797161548.9900644,
+    "ast_hash": "c39be93b952b05f23b9998e843864562",
+    "semantic_hash": "c39be93b952b05f23b9998e843864562"
+  },
+  "RagAssistant.Web/Documents/DocumentStatusInfo.cs": {
+    "mtime": 1796711551.082702,
+    "seen": 1797161548.9900644,
+    "ast_hash": "c41db49935943ce52ce6d7d1a40b56a3",
+    "semantic_hash": "c41db49935943ce52ce6d7d1a40b56a3"
+  },
+  "RagAssistant.Web/Documents/DocumentTypeInfo.cs": {
+    "mtime": 1796711574.85732,
+    "seen": 1797161548.9900644,
+    "ast_hash": "a81e1d432d72a3eb65ff289ed026ff37",
+    "semantic_hash": "a81e1d432d72a3eb65ff289ed026ff37"
+  },
+  "RagAssistant.Web/Documents/DocumentUiText.cs": {
+    "mtime": 1796893217.1218216,
+    "seen": 1797161548.991109,
+    "ast_hash": "2ff5b3b31be33ae051b9ca4a7fb8a5ba",
+    "semantic_hash": "2ff5b3b31be33ae051b9ca4a7fb8a5ba"
+  },
+  "RagAssistant.Web/Documents/DocumentUpload.cs": {
+    "mtime": 1796711489.0087616,
+    "seen": 1797161548.991109,
+    "ast_hash": "c19a943e8f51f3fe41ed897f28cf759e",
+    "semantic_hash": "c19a943e8f51f3fe41ed897f28cf759e"
+  },
+  "RagAssistant.Web/Documents/DocumentUploadLimits.cs": {
+    "mtime": 1796711694.8035777,
+    "seen": 1797161548.991109,
+    "ast_hash": "7f006e13ca7e5e2e4764cda7c054fa94",
+    "semantic_hash": "7f006e13ca7e5e2e4764cda7c054fa94"
+  },
+  "RagAssistant.Web/Documents/IDocumentService.cs": {
+    "mtime": 1796738267.7895849,
+    "seen": 1797161548.991109,
+    "ast_hash": "d35c8379132184612a88e8a5606a36fb",
+    "semantic_hash": "d35c8379132184612a88e8a5606a36fb"
+  },
+  "RagAssistant.Web/Program.cs": {
+    "mtime": 1796720029.289217,
+    "seen": 1797161548.991109,
+    "ast_hash": "766d97c656bb68ae98fb174abaa29ede",
+    "semantic_hash": "766d97c656bb68ae98fb174abaa29ede"
+  },
+  "RagAssistant.Web/Properties/launchSettings.json": {
+    "mtime": 1796651106.4817781,
+    "seen": 1797161548.991109,
+    "ast_hash": "4ca687b36b34dbbff8b441a4c44c60ad",
+    "semantic_hash": "4ca687b36b34dbbff8b441a4c44c60ad"
+  },
+  "RagAssistant.Web/RagAssistant.Web.csproj": {
+    "mtime": 1796659752.2215054,
+    "seen": 1797161548.991109,
+    "ast_hash": "b48ed3a3b04585928d13d4fd28fa38fa",
+    "semantic_hash": "b48ed3a3b04585928d13d4fd28fa38fa"
+  },
+  "RagAssistant.Web/appsettings.Development.json": {
+    "mtime": 1796651106.4970458,
+    "seen": 1797161548.991109,
+    "ast_hash": "804b473502a4c415cf75db61c56c32aa",
+    "semantic_hash": "804b473502a4c415cf75db61c56c32aa",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/appsettings.json": {
+    "mtime": 1796664837.4186423,
+    "seen": 1797161548.991109,
+    "ast_hash": "72e668807423e0ab24b34356374ec97d",
+    "semantic_hash": "72e668807423e0ab24b34356374ec97d",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/app.css": {
+    "mtime": 1796664932.4057558,
+    "seen": 1797161548.991109,
+    "ast_hash": "26dbd39e100134ba78edb016a06877bb",
+    "semantic_hash": "26dbd39e100134ba78edb016a06877bb",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/css/auth.css": {
+    "mtime": 1796831432.5613778,
+    "seen": 1797161548.991109,
+    "ast_hash": "1dbaeaae213c547977b704d27caa5db3",
+    "semantic_hash": "1dbaeaae213c547977b704d27caa5db3",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/js/chat.js": {
+    "mtime": 1796719057.5168977,
+    "seen": 1797161548.991109,
+    "ast_hash": "9d27412bd207bcf33c03c15ad310bfac",
+    "semantic_hash": "9d27412bd207bcf33c03c15ad310bfac"
+  },
+  "RagAssistant.Web/wwwroot/landing/css/animated.css": {
+    "mtime": 1614596939.9822404,
+    "seen": 1797161548.9921603,
+    "ast_hash": "5ff920880dcc7ef4c746beb3f90e078a",
+    "semantic_hash": "5ff920880dcc7ef4c746beb3f90e078a",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/landing/css/fontawesome.css": {
+    "mtime": 1630485889.4740531,
+    "seen": 1797161548.9921603,
+    "ast_hash": "f07ddf8a98341a3f5fbeba3d3a9cb910",
+    "semantic_hash": "f07ddf8a98341a3f5fbeba3d3a9cb910",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/landing/css/landing-rtl.css": {
+    "mtime": 1796817268.0132914,
+    "seen": 1797161548.9921603,
+    "ast_hash": "24deb93e14fe606ddde95e950337b3b8",
+    "semantic_hash": "24deb93e14fe606ddde95e950337b3b8",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/landing/css/templatemo-chain-app-dev.css": {
+    "mtime": 1636561843.0371847,
+    "seen": 1797161548.9921603,
+    "ast_hash": "93cebde7e1fdfcc256378d92baeac314",
+    "semantic_hash": "93cebde7e1fdfcc256378d92baeac314",
+    "ast_empty": true
+  },
+  "RagAssistant.Web/wwwroot/landing/js/landing.js": {
+    "mtime": 1796805936.2590911,
+    "seen": 1797161548.9921603,
+    "ast_hash": "0016a5f7541ace39750269f1360a7a70",
+    "semantic_hash": "0016a5f7541ace39750269f1360a7a70"
+  }
+}
