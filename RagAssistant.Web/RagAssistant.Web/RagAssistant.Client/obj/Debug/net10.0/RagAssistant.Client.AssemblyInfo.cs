@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RagAssistant.Client")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+490be54b96c1f044846ab6493f64ff18b2f409d9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2efd5360b1b649496b458fde641d7ec840c96e71")]
 [assembly: System.Reflection.AssemblyProductAttribute("RagAssistant.Client")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RagAssistant.Client")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

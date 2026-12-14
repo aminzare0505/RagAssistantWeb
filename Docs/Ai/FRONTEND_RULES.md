@@ -1,0 +1,254 @@
+# RagAssistant Frontend — Development Rules
+
+> **Status:** Active. Applies to every future Frontend task.
+> **Created:** 2026-12-14 (Task 0.1)
+> **Scope:** The Frontend solution under `RagAssistant.Web/RagAssistant.Web/`
+> (`RagAssistant.Web`, `RagAssistant.Client`). Backend and database are out of scope unless
+> explicitly approved.
+
+This document is the single source of truth for how Frontend work must be done. If a task
+contradicts these rules, stop and ask before proceeding. These rules are mandatory, not advisory.
+
+---
+
+## 0. Mandatory workflow for every task
+
+1. Read `Docs/Ai/FRONTEND_PROGRESS.md` first to understand where development stands.
+2. Read this file and `Docs/Ai/FRONTEND_ARCHITECTURE.md` before changing architecture.
+3. Implement only what the current task requests (see §6 Scope Control).
+4. Update the documentation required by §8 **before** declaring the task complete.
+5. Report honestly whether a build was run and its real result. Never claim testing that did not
+   happen (see §7 No-Testing Policy).
+
+---
+
+## 1. Architecture and Project Boundaries
+
+- Respect the existing Blazor architecture and project structure. Do not restructure the solution
+  without an approved task.
+- Keep responsibilities separated:
+  - **UI components** (`Components/Pages`, `Components/Layout`, `Components/Authentication`) render
+    and orchestrate only.
+  - **Services** (`Documents/`, `Chat/`, `Authentication/`) contain use cases and API orchestration.
+  - **Models / DTOs** come from the generated client; do not re-declare API DTOs.
+  - **API communication** goes through the generated `IClient` and the circuit-scoped
+    `CircuitHttpClient`, never through ad-hoc `HttpClient` usage in components.
+- Use the existing `RagAssistant.Client` library for API communication. It is the only API surface.
+- **Never manually modify NSwag-generated files.** `RagAssistant.Client/Generated/RagAssistantApiClient.cs`
+  is generated output; any manual edit is overwritten on regeneration. Only `nswag.json` may be
+  changed, and only when the backend contract changes.
+- Do not introduce unnecessary dependencies or architectural complexity. Prefer the existing stack
+  (Blazor, Bootstrap CSS, Razor scoped CSS, the generated client).
+- Do not modify Backend code unless explicitly approved.
+- Reuse existing components, services, models, and helpers where appropriate. Do not duplicate
+  token, HTTP, notification, or formatting infrastructure.
+
+---
+
+## 2. UI/UX and Design Standards
+
+- Follow the existing RagAssistant visual identity.
+- Primary design direction: **blue, light blue, and white**. Preserve the established palette in
+  `wwwroot/app.css`, `wwwroot/css/auth.css`, and the landing theme.
+- Keep the interface simple, modern, professional, and responsive. Avoid unnecessary
+  dashboard-style complexity.
+- Support **Persian and English**, including correct RTL/LTR behavior. Persian text uses
+  `dir="rtl"`; mixed content uses `dir="auto"` where appropriate. Do not break RTL layout.
+- Support **light and dark themes**. (Baseline note: a theme switcher does not exist yet — see
+  `FRONTEND_PROGRESS.md`. When adding theming, use a CSS custom-property layer and a single
+  toggle; do not fork component styles per theme.)
+- Maintain consistent typography, spacing, buttons, forms, and navigation across pages.
+- Preserve existing completed pages and components unless the task explicitly requires changes.
+- Accessibility is part of design: labels, focus visibility, keyboard navigation, and sufficient
+  color contrast are required, not optional.
+
+---
+
+## 3. Blazor Development Standards
+
+- Follow recommended Blazor component lifecycle and rendering practices (`OnInitialized*`,
+  `OnParametersSet*`, `OnAfterRender*`, `ShouldRender`, `StateHasChanged`).
+- Avoid unnecessary component re-rendering. Throttle high-frequency updates (e.g. streaming) and
+  skip work for unchanged data.
+- Use asynchronous operations correctly. Never block on `.Result`/`.Wait()`; propagate
+  `CancellationToken` to API calls.
+- Handle **loading, empty, success, and error** states for every data-driven view. Never show a
+  blank screen or a raw exception.
+- Dispose resources and subscriptions when necessary (`IDisposable` / `IAsyncDisposable`, JS module
+  references, event handlers, timers).
+- Avoid duplicated business logic across components; move shared logic into services or helpers.
+- Keep JavaScript usage limited to cases where Blazor or existing libraries are insufficient
+  (e.g. sticky scroll, clipboard, landing animations). Prefer Blazor and C#.
+- Do not use `MarkupString` for untrusted content; Razor encoding is the default and must be kept.
+
+---
+
+## 4. API and Security Standards
+
+- Use existing API contracts and generated clients. Do not invent endpoints.
+- **Never invent API endpoints or simulate successful API responses.** If an API is missing,
+  document the gap (see §6 and §8) and request approval before proposing Backend changes.
+- Handle authentication, authorization, token expiration, and API errors correctly:
+  - Tokens are held in server memory and protected session storage; they are never sent to the
+    browser as cleartext.
+  - The `AuthenticationHeaderHandler` attaches the bearer token, performs proactive refresh, and
+    performs at most one replay after a 401.
+  - Surface errors through the existing result/message pattern; never leak exception detail.
+- Do not expose secrets, tokens, or sensitive information in browser logs, page source, or
+  metadata.
+- Do not bypass Backend authorization or tenant isolation. The API is the authorization authority;
+  UI permission gating is convenience only.
+- If a required API does not exist, document the gap and request approval before proposing Backend
+  changes.
+
+---
+
+## 5. SEO and Web Standards
+
+All public-facing pages must follow appropriate SEO and modern web standards.
+
+### 5.1 Public vs. private pages
+
+Before any SEO work, identify which pages are publicly accessible and indexable and which require
+authentication or must remain private. Baseline classification (see `FRONTEND_ARCHITECTURE.md` for
+detail):
+
+- **Public / indexable candidates:** `/` (landing), `/login`, `/register` (auth pages are currently
+  marked `noindex`).
+- **Private / must not be indexed:** `/home`, `/chat`, `/documents`, `/counter`, `/weather`, and any
+  authenticated content, user documents, chat history, and account information.
+
+Re-verify this classification whenever routes change.
+
+### 5.2 HTML and semantic structure
+
+- Use semantic HTML5 elements (`header`, `nav`, `main`, `section`, `article`, `footer`).
+- Maintain a logical heading hierarchy (`h1`, `h2`, `h3`, …).
+- Use meaningful page titles and descriptive content.
+- Use descriptive link text.
+- Ensure images have appropriate `alt` attributes (decorative images use `alt=""`).
+- Avoid unnecessary HTML elements and invalid markup.
+
+### 5.3 Metadata and search engine optimization
+
+- Provide a unique and meaningful `<title>` for each public page.
+- Add an appropriate meta description for each public page.
+- Use canonical URLs where applicable.
+- Configure Open Graph and social sharing metadata where appropriate.
+- Support correct language declarations (`lang`) and Persian/English page metadata.
+- Avoid duplicate titles, descriptions, and indexable URLs.
+- Use clean, meaningful, and consistent URL structures.
+- Add structured data (Schema.org / JSON-LD) only when relevant and accurate; never fabricate
+  structured data.
+
+### 5.4 Indexing and crawling
+
+- Review `robots.txt` and sitemap requirements. (Baseline: neither exists yet — see
+  `FRONTEND_PROGRESS.md`.)
+- Provide a sitemap for eligible public pages when appropriate.
+- Prevent private pages, authenticated content, user documents, chat history, and account
+  information from being indexed.
+- Do not rely only on client-side UI hiding to protect private content.
+- Use appropriate canonical, `noindex`, and robots directives where necessary.
+- Never expose private user data through metadata, page source, or public endpoints.
+
+### 5.5 Blazor-specific SEO considerations
+
+- Evaluate the current Blazor hosting and rendering model before implementing SEO changes.
+- Determine whether pages are server-rendered, prerendered, or primarily client-rendered.
+- Ensure important public page content and metadata are available to search engines as reliably as
+  the current architecture permits.
+- Do not introduce SSR, prerendering, or major hosting changes without documenting the benefits,
+  limitations, and required changes.
+- Do not claim a page is fully SEO-friendly without verifying its rendered HTML and metadata.
+
+> **Baseline constraint:** the app runs as Interactive Server with **prerendering disabled**, so the
+> HTTP response contains only the application shell. `<PageTitle>` and `<HeadContent>` are applied by
+> the running circuit, not in the initial static HTML. Any SEO improvement that requires
+> server-rendered HTML must explicitly address this constraint and be approved.
+
+### 5.6 Performance and accessibility
+
+- Optimize image sizes and loading behavior.
+- Avoid unnecessary JavaScript and CSS.
+- Use lazy loading for suitable non-critical images.
+- Maintain reasonable page loading performance.
+- Follow accessibility basics: keyboard navigation, labels, focus visibility, sufficient contrast.
+- Follow relevant web standards and avoid deprecated HTML practices.
+
+SEO must not compromise application security, authentication, or the user experience.
+
+---
+
+## 6. Scope Control
+
+- Implement only what is requested by the current task.
+- Do not redesign completed pages unnecessarily.
+- Do not change the Backend or database without explicit approval.
+- Avoid unrelated refactoring.
+- Report discovered architectural or technical issues separately instead of silently fixing them.
+- If a required API is missing, document the requirement; never implement a fake API.
+
+---
+
+## 7. Strict No-Testing Policy
+
+**The user has intentionally deleted the previous test project. Testing is not wanted at this stage
+of development.** This is a mandatory rule for all future Agent tasks until the user explicitly
+changes it.
+
+- Do not create a test project.
+- Do not recreate the previously deleted test project.
+- Do not write or generate unit tests, integration tests, UI tests, end-to-end tests, or any other
+  automated tests.
+- Do not create, modify, rename, or delete test files.
+- Do not add test-related packages, dependencies, or project references.
+- Do not introduce test frameworks or testing infrastructure.
+- Do not spend time preparing test code or test datasets.
+- Do not treat the absence of a test project as a problem that needs fixing.
+
+Agents should focus on implementation, code quality, compilation, and appropriate non-test
+verification. Build and compilation checks may be performed when appropriate; report their actual
+results honestly.
+
+**Every task report must explicitly state:**
+
+- No tests were written.
+- No test project was created or recreated.
+- No test files were added or modified.
+- Whether a build was executed and its actual result.
+
+Do not claim that functionality has been tested when only compilation or code inspection has been
+performed.
+
+---
+
+## 8. Mandatory Documentation After Every Task
+
+Documentation is a mandatory part of every Frontend task, not an optional final step. After every
+task, update:
+
+| Document | Path | When |
+|---|---|---|
+| Frontend Progress | `Docs/Ai/FRONTEND_PROGRESS.md` | **Every task** |
+| Frontend Changelog | `Docs/Changelog/FRONTEND_CHANGELOG.md` | **Every task** |
+| Frontend Architecture | `Docs/Ai/FRONTEND_ARCHITECTURE.md` | Whenever architecture changes |
+| Frontend User Guide | `Docs/Guides/FRONTEND_USER_GUIDE.md` | Whenever user-facing behavior/config changes |
+
+Rules:
+
+- Preserve previous history; append, do not replace.
+- Describe the **actual** implementation, not planned functionality. Mark planned items clearly.
+- Record known limitations, unresolved issues, and pending manual configuration.
+- State the exact recommended next task in `FRONTEND_PROGRESS.md`.
+
+---
+
+## 9. Backend and Database Boundaries
+
+- Frontend tasks must not modify Backend code or database objects without explicit approval.
+- If an API is missing, document the requirement instead of implementing a fake API.
+- Never execute SQL scripts or modify the database directly.
+- If a future approved task requires database changes, generate the necessary SQL scripts for
+  manual execution by the user, and update the cumulative database data dictionary and relevant
+  SQL Server extended-property documentation when approved changes are introduced.

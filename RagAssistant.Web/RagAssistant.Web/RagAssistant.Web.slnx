@@ -1,5 +1,4 @@
 <Solution>
   <Project Path="RagAssistant.Client/RagAssistant.Client.csproj" />
-  <Project Path="RagAssistant.Web.Tests/RagAssistant.Web.Tests.csproj" />
   <Project Path="RagAssistant.Web/RagAssistant.Web.csproj" />
 </Solution>
