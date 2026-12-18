@@ -7,7 +7,8 @@
 > changes; Task 1.1: authentication/session verification and targeted reliability fixes — see §6;
 > Task 1.2: tenant context, workspace selection, header propagation and live integration — see §5.5;
 > Task 1.3: complete document management, upload adapter, visibility/filters and picker integration
-> — see §5.7).
+> — see §5.7; Task 1.4: Account/Workspace, Organization/Members and Plan/Usage pages, services,
+> Jalali formatting and test environment provisioning — see §5.8).
 > **Scope:** Frontend solution only (`RagAssistant.Web`, `RagAssistant.Client`).
 > **Rule:** This document describes the **actual** implementation. Update it whenever the
 > architecture changes. For rules and standards see `FRONTEND_RULES.md`; for progress and next
@@ -28,6 +29,7 @@ RagAssistant.Web.slnx                       (solution — currently references 3
    │  ├─ Authentication/                    token custody, auth service, state provider, handler
    │  ├─ Chat/                              chat services, models, markdown renderer, strings
    │  ├─ Documents/                         document service, upload adapter, visibility/format/status helpers, catalog notifier, validation, strings
+   │  ├─ Account/                           account/organization/plan-usage services, result/error mapping, AccountFormat (labels, bytes, Jalali/Gregorian dates)
    │  ├─ Localization/                      LocalizationService, DI extension, SharedResources marker
    │  ├─ Preferences/                       ThemeService, DI extension
    │  ├─ Seo/                               SeoOptions, SeoService, SeoCatalog, SeoPageMetadata, DI extension
@@ -133,16 +135,17 @@ Middleware pipeline (`Program.cs`):
 2. `AddRagAssistantApiClient(builder.Configuration)` — binds/validates `Api:*`, registers refresh channel
 3. `AddRagAssistantAuthentication()` — token custody, auth service, handler, state provider
 4. `AddRagAssistantTenancy()` — scoped `TenantSelectionState`/`ITenantSelection` and `ITenantContext`/`TenantContextService`
-5. `AddScoped<IDocumentUploadApi, DocumentUploadApi>()`, `AddScoped<IDocumentCatalogNotifier, DocumentCatalogNotifier>()`, `AddScoped<IDocumentService, DocumentService>()`
-6. `AddScoped<IChatService, ChatService>()`
-7. `AddRagAssistantTheme()` — circuit-scoped `ThemeService`
-8. `AddRagAssistantLocalization()` — `AddLocalization(ResourcesPath = "Resources")` + scoped `LocalizationService`
-9. `AddHttpContextAccessor()` + `AddRagAssistantSeo(builder.Configuration)` — binds `Seo:*` and registers singleton `SeoService`
-10. `UseExceptionHandler("/Error")` + `UseHsts()` (non-Development only)
-11. `UseStatusCodePagesWithReExecute("/not-found")`
-12. `UseHttpsRedirection()`, `UseAntiforgery()`, `MapStaticAssets()`
-13. `MapRazorComponents<App>().AddInteractiveServerRenderMode().AllowAnonymous()`
-14. `MapGet("/sitemap.xml", ...)` — XML sitemap when `Seo:PublicBaseUrl` is configured; HTTP 503 with an explanatory plain-text body otherwise
+5. `AddScoped<IAccountService, AccountService>()`, `AddScoped<IOrganizationService, OrganizationService>()`, `AddScoped<IPlanUsageService, PlanUsageService>()`
+6. `AddScoped<IDocumentUploadApi, DocumentUploadApi>()`, `AddScoped<IDocumentCatalogNotifier, DocumentCatalogNotifier>()`, `AddScoped<IDocumentService, DocumentService>()`
+7. `AddScoped<IChatService, ChatService>()`
+8. `AddRagAssistantTheme()` — circuit-scoped `ThemeService`
+9. `AddRagAssistantLocalization()` — `AddLocalization(ResourcesPath = "Resources")` + scoped `LocalizationService`
+10. `AddHttpContextAccessor()` + `AddRagAssistantSeo(builder.Configuration)` — binds `Seo:*` and registers singleton `SeoService`
+11. `UseExceptionHandler("/Error")` + `UseHsts()` (non-Development only)
+12. `UseStatusCodePagesWithReExecute("/not-found")`
+13. `UseHttpsRedirection()`, `UseAntiforgery()`, `MapStaticAssets()`
+14. `MapRazorComponents<App>().AddInteractiveServerRenderMode().AllowAnonymous()`
+15. `MapGet("/sitemap.xml", ...)` — XML sitemap when `Seo:PublicBaseUrl` is configured; HTTP 503 with an explanatory plain-text body otherwise
 
 ---
 
@@ -156,6 +159,9 @@ Middleware pipeline (`Program.cs`):
 | `/home` | `Pages/Home.razor` | `MainLayout` | `[Authorize]` | Signed-in landing; shows roles/permissions |
 | `/documents` | `Pages/Documents.razor` | `MainLayout` | `[Authorize]` + workspace gate | Document management (list/upload/edit/delete/dialogs); gated by active workspace selection |
 | `/chat` | `Pages/Chat/Chat.razor` | `MainLayout` | `[Authorize]` + workspace gate | RAG chat with SSE streaming; gated by active workspace selection |
+| `/account` | `Pages/Account.razor` | `MainLayout` | `[Authorize]` | Signed-in identity, active/available workspaces, switch action, create organization form; noindex |
+| `/organization` | `Pages/Organization.razor` | `MainLayout` | `[Authorize]` | Active organization summary, member list/add/remove and conditional role editing; uses `WorkspaceStatePanel` when no workspace; noindex |
+| `/usage` | `Pages/Usage.razor` | `MainLayout` | `[Authorize]` | Plan, serviceability, limits and usage with unavailable/exhausted states and Jalali dates; uses `WorkspaceStatePanel` when no workspace; noindex |
 | `/counter` | `Pages/Counter.razor` | `MainLayout` | `[Authorize]` | Template page (legacy) |
 | `/weather` | `Pages/Weather.razor` | `MainLayout` | `[Authorize]` | Template page (legacy) |
 | `/not-found` | `Pages/NotFound.razor` | `MainLayout` | Public | Status-code re-execute target |
@@ -163,13 +169,14 @@ Middleware pipeline (`Program.cs`):
 
 Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 
-> **Workspace UI (Task 1.2):** workspace selection/switching is implemented in the existing
-> `MainLayout` header and content gate; no new route was added. `/documents` and `/chat` show
-> `WorkspaceStatePanel` until a workspace is selected. **Not yet implemented:** no account/security
-> page, no organization-management page and no plan/quota/usage page exist in the current build.
-> Planned routes and their API dependencies are documented in `FRONTEND_PROGRESS.md` ("Backend
-> integration assessment (Task 1.0)"). Any new private route must also be added to `SeoCatalog`,
-> `robots.txt` and localization resources per `FRONTEND_RULES.md`.
+> **Workspace UI (Task 1.2) and management pages (Task 1.4):** workspace selection/switching is in
+> the `MainLayout` header; `/documents` and `/chat` are gated by `MainLayout` until a workspace is
+> selected. `/account`, `/organization` and `/usage` are authenticated pages added in Task 1.4;
+> `/organization` and `/usage` render `WorkspaceStatePanel` when no workspace is active.
+> **Not yet implemented:** account security (change password/logout all), platform plan/role/user
+> administration screens, and organization settings (Backend has no such endpoints). Any new
+> private route must also be added to `SeoCatalog`, `robots.txt` and localization resources per
+> `FRONTEND_RULES.md`.
 
 ---
 
@@ -196,9 +203,10 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 - **`WorkspaceStatePanel`** (`Components/Layout/WorkspaceStatePanel.razor` + scoped CSS) — full
   content-area state for loading, load error + retry, no workspace, or workspace selection list
   (name/type/owner) used by the MainLayout route gate.
-- **`NavMenu`** — primary navigation: Home, Chat, Documents (inline SVG icons, localized labels).
-  Workspace selection lives in the header (`WorkspaceSwitcher`); there is still **no account/security
-  link, organization-management link or plan/usage link** (Task 1.0 roadmap).
+- **`NavMenu`** — primary navigation: Home, Chat, Documents, Account, Organization, Plan & Usage
+  (inline SVG icons, localized labels, responsive compact spacing). Workspace selection lives in
+  the header (`WorkspaceSwitcher`). Tasks 1.4 added the three management pages under
+  `Components/Pages/` (not shared components); no account-security page exists yet.
 - **`ReconnectModal`** — Blazor reconnection UI (+ scoped CSS/JS).
 - **`AuthBrand`** — shared brand block used by auth pages.
 - **`RedirectToLogin`** — renders for `NotAuthorized` and redirects to `/login?returnUrl=…`.
@@ -218,15 +226,16 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
   **Never edit the generated file.**
 - Operations used by the app include auth (login/refresh/register/logout), workspace discovery
   (`WorkspacesAsync`, Task 1.2), documents (list/details/update/delete via generated client; upload
-  via `IDocumentUploadApi`, Task 1.3), and chat (list/details/stream). Chat streaming uses a custom
-  SSE client because the generated `ChatStreamAsync` discards the response body.
+  via `IDocumentUploadApi`, Task 1.3), chat (list/details/stream), account/organization/usage
+  (`TenantsAsync`, `MembersGETAsync`/`POST`/`DELETE`, `RolesPUT2Async`, `RolesGETAsync` for the
+  role catalog, `Limits2Async`, `UsageAsync`; Task 1.4). Chat streaming uses a custom SSE client
+  because the generated `ChatStreamAsync` discards the response body.
 - **Generated operations not used by the app:** `DocumentsPOSTAsync` (replaced by the upload
-  adapter, §5.7), `CurrentAsync` (selection is validated against the workspace list), limits/usage
-  (`Limits2Async`, `UsageAsync`), organization (`TenantsAsync`, `MembersGETAsync`,
-  `MembersPOSTAsync`, `RolesPUT2Async`, `MembersDELETEAsync`), account security (`LogoutAllAsync`,
-  `ChangePasswordAsync`), platform plans/limits/subscriptions/overrides, roles/permissions/users
-  administration, and the backend debug `api/test/*` methods. The generated client is the API
-  contract reference; never manually edit it. See §5.4–§5.7.
+  adapter, §5.7), `CurrentAsync` (workspace selection is validated against the workspace list),
+  account security (`LogoutAllAsync`, `ChangePasswordAsync`), platform plans/limits/subscriptions/
+  overrides, roles create/update/delete/permissions administration, users administration, and the
+  backend debug `api/test/*` methods. The generated client is the API contract reference; never
+  manually edit it. See §5.4–§5.8.
 
 ### 5.2 Circuit-scoped HTTP
 
@@ -250,6 +259,10 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 | `IChatStreamingClient` → `ChatStreamingClient` | scoped | SSE streaming over the streaming `HttpClient` |
 | `ITenantContext` → `TenantContextService` | scoped | Workspace discovery/validation, active workspace selection, selection version, change events, session cleanup |
 | `ITenantSelection` → `TenantSelectionState` | scoped | Minimal active tenant GUID read by the HTTP handler (breaks DI cycle); updated only by `TenantContextService` |
+| `IAccountService` → `AccountService` | scoped | Create-organization use case (`POST api/tenants`) with local name validation and error mapping |
+| `IOrganizationService` → `OrganizationService` | scoped | Member list/add/role-replace/remove and assignable-role catalog (GET roles filtered to Backend tenant-role policy); localized error mapping |
+| `IPlanUsageService` → `PlanUsageService` | scoped | Tenant limits (`Limits2Async`) and usage (`UsageAsync`) reads with error mapping |
+| `WorkspaceRoles` / `AccountFormat` | static | Organization/role helpers and display formatting (labels, bytes/counts, Jalali/Gregorian Asia/Tehran dates) |
 
 No component performs HTTP directly; components call services.
 
@@ -447,6 +460,72 @@ No component performs HTTP directly; components call services.
   verified live. Upload success/update/delete on real documents and Organization visibility live
   checks were blocked (workspace document limits unavailable / no documents / Personal workspace
   only); no test document/user/org was created. See `FRONTEND_PROGRESS.md` Task 1.3 table.
+
+### 5.8 Account, organization, members and usage architecture (Task 1.4)
+
+- **Account/workspace page (`/account`)**: reads identity from `IAuthenticationService.GetCurrentUserAsync`
+  (JWT projection: user ID, username, optional email, global roles/permissions) and uses
+  `ITenantContext` for `Workspaces`, `ActiveWorkspace`, status/error, `RefreshAsync` and
+  `SelectAsync` (no parallel tenant mechanism). `AccountService.CreateOrganizationAsync` validates
+  trimmed/collapsed name (3–200 chars, no control chars), calls `TenantsAsync` (tenant-independent
+  `POST api/tenants`), maps envelope/API/transport errors, and the page refreshes `ITenantContext`
+  then selects the returned `TenantPublicId`. No rename/archive/delete controls exist because the
+  Backend has no such endpoints.
+- **Organization/member page (`/organization`)**: requires an active Organization workspace
+  (`WorkspaceRoles.IsOrganization`); Personal workspaces show an explanation and no member API
+  call. Management visibility uses `WorkspaceRoles.CanManageMembers` = Organization workspace with
+  the `organization_owner` membership role. This matches the current Backend tenant-permission
+  policy (only `organization_owner` can hold `members.view`/`members.manage`; custom tenant roles
+  cannot receive tenant permissions, and effective tenant permissions are not exposed). The
+  Backend remains authoritative: unexpected 403 renders permission-denied; backend messages are
+  shown for 400/404/409, localized messages for auth/5xx/transport.
+  - **Load flow:** on init/workspace change/refresh, runs `MembersGETAsync` and `RolesGETAsync`
+    (`page=1, pageSize=100, isActive=true`) concurrently with a per-load CTS + selection/load
+    version. `RolesGETAsync` requires global `roles.read`, so tenant managers get 403: members still
+    render, role editing is disabled, and an explicit localized explanation is shown. Assignable
+    roles mirror `TenantRoleAssignmentPolicy` (active, exclude `admin`, allow `user`,
+    `organization_owner`, custom non-admin roles). Role catalog is global (not tenant-scoped);
+    failures are treated as unavailable, not as empty.
+  - **Add member:** numeric internal user ID input + optional assignable-role checkboxes; when no
+    roles are selected `RoleIds` is omitted so the Backend applies the default `user` role; no fake
+    email invitation/user search exists. Calls `MembersPOSTAsync`; mutation guarded by workspace
+    version; success shows the Backend message/notice and reloads members.
+  - **Role edit:** available only when the catalog loaded; maps current role names to role IDs,
+    requires at least one selected role, calls `RolesPUT2Async` (replace) and reloads. Disabled for
+    owner membership, self membership, or unavailable catalog.
+  - **Remove member:** inline `role="alertdialog"` confirmation, calls `MembersDELETEAsync`, reloads.
+    Hidden for owner/self memberships (owner removal protected/self safety; Backend still enforces).
+    Missing member maps 404 message; permission errors map 403.
+  - **Workspace switch/session cleanup:** subscribes `ActiveWorkspaceChanged`, `Changed`, `Loc.Changed`;
+    cancels load CTS, increments load version, clears members/roles/forms/errors/dialogs, discards
+    stale responses, and reloads only if the new workspace is an Organization workspace with the
+    management role. Logout/session invalidation clears tenant context and the page stops/clears.
+- **Plan/usage page (`/usage`)**: requires active workspace (`WorkspaceStatePanel` when none); on
+  init/workspace change/refresh calls `Limits2Async` + `UsageAsync` concurrently with CTS and
+  selection/version guards; partial failures render per-endpoint errors while still showing loaded
+  data. Displays only returned data:
+  - Plan name/code (or “No serviceable plan configured”), serviceability badge, source label
+    (Unavailable/Default/Plan/DemoPlan/TenantOverride), validity/period dates only when non-null,
+    unserviceable explanation, and “plan changes managed internally / no payment” note.
+  - Canonical six dimensions (`MaxDocuments=1`, `MaxFileSizeBytes=2`, `MaxTotalStorageBytes=3`,
+    `MaxMembers=4`, `MaxChatMessages=5`, `MaxDocumentUploads=6`). Usage dimensions are primary rows;
+    limits-only rows are used when usage lacks a dimension; missing dimensions render unavailable.
+    `0`/non-positive or `IsServiceable=false` is treated as **unavailable**, never unlimited/zero.
+    Used/limit/remaining values are shown only when the dimension is serviceable with known limit;
+    progress bar (ARIA progressbar) only when both usage and limit are known; exhausted is detected
+    when used ≥ limit or remaining ≤ 0 and shown distinctly; clamped system-maximum note when
+    `isClamped`; period/next-reset values only from Backend fields (no calculated resets).
+    Byte dimensions use binary units; counts use invariant grouping.
+  - `AccountFormat.Date` converts UTC to `Asia/Tehran` (fallback Iran Standard Time/local) and
+    formats Jalali `yyyy/MM/dd HH:mm` when `LocalizationService.Language == fa`, Gregorian otherwise;
+    null renders localized `Common.Unavailable`. Error, retry, loading and empty states localized.
+- **Navigation/SEO/localization:** `NavMenu` includes Home/Chat/Documents/Account/Organization/
+  Plan & Usage; `SeoCatalog` has noindex/nofollow private metadata for the new routes and
+  `robots.txt` disallows them. All new strings are in both `.resx` files (653 keys each, parity).
+- **Test environment:** provisioned via supported APIs (users via registration; organizations via
+  creator accounts; members/roles via tenant member APIs; plans/subscriptions via platform admin
+  APIs). Details/IDs/limits are in `FRONTEND_PROGRESS.md` Task 1.4 (credentials excluded from all
+  documentation). No Backend/SQL/generated-client changes were made.
 
 ---
 

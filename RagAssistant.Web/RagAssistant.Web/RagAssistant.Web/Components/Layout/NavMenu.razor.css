@@ -42,6 +42,18 @@
     flex: 0 0 auto;
 }
 
+@media (max-width: 1399.98px) {
+    .app-nav {
+        gap: 0.15rem;
+    }
+
+    .app-nav-link {
+        gap: 0.35rem;
+        padding: 0.45rem 0.65rem;
+        font-size: 0.82rem;
+    }
+}
+
 @media (max-width: 767.98px) {
     .app-nav {
         order: 3;

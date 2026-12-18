@@ -7,6 +7,9 @@ Allow: /
 Disallow: /home
 Disallow: /chat
 Disallow: /documents
+Disallow: /account
+Disallow: /organization
+Disallow: /usage
 Disallow: /counter
 Disallow: /weather
 Disallow: /not-found

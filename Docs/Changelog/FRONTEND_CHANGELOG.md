@@ -6,6 +6,154 @@
 
 ---
 
+## [Task 1.4] Account, Workspace, Organization & Usage Management
+- **Date:** 2026-12-18
+
+### Summary
+Implemented the Account/Workspace, Organization/Members and Plan/Usage experience (pages, services,
+navigation, SEO/robots, EN/FA localization with Jalali dates) and provisioned a realistic
+multi-user, multi-organization test environment through supported Backend APIs. No Backend,
+database/SQL or generated-client files were modified; no automated tests were written/executed.
+Credentials for newly created accounts are provided only in the task final report and are not
+stored in the repository or documentation.
+
+### Implemented functionality
+- **Services (`RagAssistant.Web/Account/`)**: `AccountService` (create organization with 3–200/control
+  validation + envelope/API/transport error mapping); `OrganizationService` (members list, add
+  existing user by ID with optional roles, replace roles, remove, assignable-role catalog filtered
+  to the Backend tenant-role policy); `PlanUsageService` (limits + usage); `AccountFormat` (labels,
+  bytes/counts, Jalali calendar for `fa` / Gregorian for `en` using Asia/Tehran, explicit
+  `Unavailable`); `AccountResult`/`AccountApiResults`; `WorkspaceRoles` helper (organization
+  detection, roles, manage-members heuristic for seeded `organization_owner`, matching Backend
+  policy).
+- **`/account` page**: signed-in identity (username, user ID, optional email, global roles,
+  collapsible global permissions), active workspace card (name/type/owner/member/roles/public ID),
+  available workspace list with switch buttons reusing `ITenantContext.SelectAsync`, refresh, and
+  create-organization form (calls `POST api/tenants`, refreshes context, selects new organization).
+  No rename/archive/delete controls (Backend endpoints absent).
+- **`/organization` page**: Personal-workspace explanation; permission-denied state for roles
+  without `organization_owner`; organization summary; member list (userName, membership ID,
+  status, owner/role badges, joined date); add-existing-user form (numeric user ID, optional role
+  checkboxes when catalog accessible, default-role note, no fake invite); role editor when
+  `GET api/roles` accessible (disabled with explanation on 403); remove with inline confirmation
+  (owner/self protected); loading/error/retry/empty states; Backend messages; CTS/version guards
+  and workspace-switch cache clearing.
+- **`/usage` page**: plan name/code/serviceability/source/validity/period; six-dimension limits and
+  usage cards with used/limit/remaining; progress bar + ARIA only when both usage and limit are
+  known and serviceable; exhausted vs unavailable badges; clamped system-max note; period/next
+  reset only from Backend values; unserviceable explanation; internal plan-management/no-payment
+  note; loading/partial-error/retry and workspace-switch invalidation.
+- **Navigation/SEO/localization**: NavMenu adds Account, Organization, Plan & Usage; `SeoCatalog`
+  adds noindex private entries; `robots.txt` disallows new routes; 166 new EN/FA keys (653 total
+  keys each, exact parity; all 168 used keys present).
+
+### Actual Backend API contracts used/verified
+- `GET api/account/workspaces`, `GET api/account/workspaces/current`, `POST api/tenants`
+  (`CreateOrganizationRequest { name }`).
+- `GET/POST api/tenants/current/members`, `PUT api/tenants/current/members/{membershipId}/roles`,
+  `DELETE api/tenants/current/members/{membershipId}` (Organization workspaces only; tenant
+  permissions `members.view`/`members.manage`).
+- `GET api/roles` (global `roles.read` only; returns paged RoleModel; observed `permissionKeys`
+  empty); `POST api/roles`, `DELETE api/roles/{id}`, `POST api/roles/{id}/permissions` used only
+  for provisioning discovery.
+- `GET api/account/workspaces/current/limits`, `GET .../usage` (dimensions 1–6, period types 1–6,
+  source 0–4, serviceability).
+- Provisioning-only admin APIs: `PUT api/platform/plans/{code}`,
+  `PUT api/platform/tenants/{tenantPublicId}/subscription`, `POST api/auth/register`,
+  `GET api/users`.
+
+### Test environment provisioned (API only; no SQL/DB edits)
+- **Users** (passwords only in final report): `ra_ui_owner_a` (ID 4; owner of Org A), 
+  `ra_ui_admin_a` (ID 5; non-owner workspace admin in Org A with `organization_owner` role; member
+  in Org B with `user` role), `ra_ui_member_a` (ID 6; member in Org A with `user` role; owner of
+  Org B). Existing `amin` unchanged: one Personal workspace, `admin` global role,
+  `isServiceable=false`.
+- **Organizations**: `RA-UI-Test-Org-A` (`92345d03-6e6e-4775-8070-150d5dc7ff86`, owner
+  `ra_ui_owner_a`, 3 members, plan `ra-basic`) and `RA-UI-Test-Org-B`
+  (`593b941c-c23a-4462-9e75-aa0708e1a842`, owner `ra_ui_member_a`, members
+  `ra_ui_member_a`+`ra_ui_admin_a`, plan `ra-high`).
+- **Plans**: `ra-basic` (RA UI Test Basic): MaxDocuments 10; MaxFileSizeBytes 5,242,880 (5 MB);
+  MaxTotalStorageBytes 26,214,400 (25 MB); MaxMembers 5; MaxChatMessages 100; MaxDocumentUploads 5.
+  `ra-high` (RA UI Test High): 1000 docs; 52,428,800 (50 MB) file; 536,870,912 (512 MB) storage;
+  50 members; 20,000 chat messages; 500 uploads. No `free` plan created (amin Personal remains the
+  unserviceable scenario); no tenant overrides applied.
+- **Role limitation discovered**: `POST api/roles/{id}/permissions` rejected tenant permissions
+  for a custom role with HTTP 400 `Tenant permissions can only be granted to a platform tenant
+  role.`; custom role `ra workspace admin` was deleted after using the seeded non-owner
+  `organization_owner` role for the admin test account.
+- No test documents, conversations, or additional organizations/users were created.
+
+### Live verification (Backend reachable)
+- **Passed (live API)**: workspace discovery for all 4 accounts (1/2/3/3 workspaces);
+  Org A/B current/limits/usage with correct headers; tenant isolation (`owner_a`+Org B → 404;
+  missing header → 400; tenant-independent workspaces without header → 200); Org A members 200 for
+  owner_a and non-owner admin_a, 403 for member_a; Org B members: owner_a non-member 404, member_a
+  owner 200, admin_a member 403; unauthorized remove/role update 403; missing member
+  removal 404; plans `ra-basic`/`ra-high` limits and usage serviceable with 6 dims; `amin`
+  Personal limits `isServiceable=false` with 0 usage dims; role catalog amin 200
+  (`admin,Manager,organization_owner,user`), owner_a/admin_a 403; user registration/org creation
+  APIs exercised during provisioning.
+- **Static only**: browser rendering/interactions for new pages, workspace-switch cache isolation
+  visually, role edit UI (disabled for managers due 403 catalog), Jalali date visual rendering.
+- **Blocked/Failed**: custom tenant role with tenant permissions (Backend policy 400); tenant
+  manager role catalog/effective permissions (403/no endpoint); email invitation/user lookup;
+  organization rename/archive/delete; member paging/suspend.
+
+### Files created
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/AccountResult.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/AccountApiResults.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/IAccountService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/AccountService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/IOrganizationService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/OrganizationService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/IPlanUsageService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/PlanUsageService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Account/AccountFormat.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/WorkspaceRoles.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Account.razor` (+ `.razor.css`)
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Organization.razor` (+ `.razor.css`)
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Usage.razor` (+ `.razor.css`)
+
+### Files modified
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Program.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/_Imports.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/NavMenu.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/NavMenu.razor.css`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Seo/SeoCatalog.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/wwwroot/robots.txt`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Resources/SharedResources.resx`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Resources/SharedResources.fa.resx`
+- `Docs/Ai/FRONTEND_PROGRESS.md`
+- `Docs/Ai/FRONTEND_ARCHITECTURE.md`
+- `Docs/Changelog/FRONTEND_CHANGELOG.md`
+- `Docs/Guides/FRONTEND_USER_GUIDE.md`
+
+### Known issues / limitations
+- Tenant managers cannot list role catalog (`GET api/roles` needs global `roles.read`), so role
+  selection/editing is disabled with explanation; add-member (default role) and remove work.
+- Custom tenant admin roles cannot receive tenant permissions; only seeded `organization_owner`
+  can. UI management role heuristic relies on this current Backend policy.
+- Add member requires numeric internal user ID; no invitation/email/user search; no org settings/
+  rename/archive/delete; no member paging/suspend.
+- No browser verification; no payment/plan-change UI (plan changes internal); account security
+  (change password/logout-all) not implemented; Jalali dates added for new pages only.
+- `amin` Personal left unserviceable intentionally (no `free` plan created).
+
+### Build/verification
+- `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  0 warnings**.
+- Live HTTP checks were controlled manual integration checks; credentials/tokens never printed or
+  stored outside memory; no SQL/database actions.
+- Swagger reachable and all relevant operations/DTOs verified.
+
+### Testing
+- No tests were written.
+- No test project was created or recreated.
+- No test files were added, modified, deleted or executed.
+- No tests were executed.
+
+---
+
 ## [Task 1.3] Complete Document Management & Backend Integration
 - **Date:** 2026-12-18
 

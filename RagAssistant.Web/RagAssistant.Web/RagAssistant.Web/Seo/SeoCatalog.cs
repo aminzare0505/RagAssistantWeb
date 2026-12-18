@@ -61,6 +61,27 @@ public static class SeoCatalog
         Robots: "noindex, nofollow",
         Indexable: false);
 
+    public static SeoPageMetadata Account { get; } = new(
+        Path: "/account",
+        Title: "حساب کاربری | RagAssistant",
+        Description: null,
+        Robots: "noindex, nofollow",
+        Indexable: false);
+
+    public static SeoPageMetadata Organization { get; } = new(
+        Path: "/organization",
+        Title: "سازمان و اعضا | RagAssistant",
+        Description: null,
+        Robots: "noindex, nofollow",
+        Indexable: false);
+
+    public static SeoPageMetadata Usage { get; } = new(
+        Path: "/usage",
+        Title: "طرح و مصرف | RagAssistant",
+        Description: null,
+        Robots: "noindex, nofollow",
+        Indexable: false);
+
     public static SeoPageMetadata Counter { get; } = new(
         Path: "/counter",
         Title: "Counter",
@@ -105,6 +126,9 @@ public static class SeoCatalog
         Home,
         Documents,
         Chat,
+        Account,
+        Organization,
+        Usage,
         Counter,
         Weather,
         Error,

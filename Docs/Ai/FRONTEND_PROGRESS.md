@@ -55,28 +55,37 @@
    and upload request field/envelope handling; upload success was **blocked** by the Backend's
    unseeded workspace document limits (`The workspace document limits are unavailable; the upload
    was refused.`), so no test document was created. Build is clean (0 warnings).
+   **Task 1.4 (2026-12-18)** implemented the Account/Workspace, Organization/Members and Plan/Usage
+   pages with services and services-localized Persian/English strings (653 keys each), Jalali
+   date formatting for the new views, navigation/SEO/robots updates, and provisioned a realistic
+   multi-user test environment through supported APIs: three new accounts (`ra_ui_owner_a`,
+   `ra_ui_admin_a`, `ra_ui_member_a`), two organizations (`RA-UI-Test-Org-A` basic plan,
+   `RA-UI-Test-Org-B` high plan), and two plans (`ra-basic`, `ra-high`). Live API verification passed
+   for one/multiple workspaces, owner/non-owner admin/member roles, limits/usage (serviceable
+   basic/high vs unserviceable existing `amin` Personal), member listing authorization (200/403),
+   mutation authorization (403) and cross-tenant isolation (404/400). No passwords or tokens were
+   written to docs; new-account credentials are reported only in the task final response.
 2. **What has been completed?** See "Completed baseline", "Backend integration assessment (Task 1.0)",
    "Tenant Context & Workspace Integration (Task 1.2)", "Document Management Integration (Task 1.3)",
-   and "Task 0.2"–"Task 1.3" below.
-3. **What is still incomplete?** Upload success and metadata-update/delete on real documents could
-   not be live-verified because the test workspace has no document limits/plan seeded and had no
-   documents (no test document was created; safe 404 contract checks were verified). Plans/quota/
-   usage, account security (change password/logout-all) and organization-management UIs are
-   missing. Tenant-scoped permissions (`documents.manage`, `members.view`, `members.manage`) are
-   still not exposed by any endpoint, so role-based UI gating cannot use actual tenant permissions.
-   No server-side status/type/visibility filters, reindex/retry, download/preview or sorting
-   endpoints exist; filters are client-side over the current page only. Live browser verification
-   (Switcher interactions, ProtectedSessionStorage restore, in-app refresh rotation, SSE streaming,
-   upload UI) was not possible with available tooling. Pre-existing pending items remain
-   (`ReconnectModal` translation, production SEO configuration, legacy template pages/`Forms`
-   cleanup, stale test-project reference). See "Incomplete / pending", "Backend integration
-   assessment (Task 1.0)" and "Recommended next task".
-4. **Where should development continue?** **Next development stage: Chat integration verification
-   (streaming, citations, selected-document behavior, operation availability)**, then
-   Account/security (change password/logout-all), Organization management and Plan/quota/usage.
-   Task 1.3 delivered the previously planned document list/details/delete/visibility and upload/
-   update contract-resolution items; workspace selection was delivered in Task 1.2. The optional
-   Task 0.6 SEO/cleanup work remains pending.
+   "Account, Organization & Usage Management (Task 1.4)" and "Task 0.2"–"Task 1.4" below.
+3. **What is still incomplete?** The Backend exposes no tenant-scoped role catalog (GET api/roles
+   requires global `roles.read`), so workspace managers cannot list/choose role IDs in the UI;
+   role-change controls are implemented but disabled with an explanation for them, while add-member
+   (default role), remove and member listing work. Custom tenant roles cannot receive tenant-scoped
+   permissions (only seeded `organization_owner` can), so the test "Admin" uses the non-owner
+   `organization_owner` membership role. Other Backend gaps remain: email invitations/user lookup,
+   organization rename/archive/delete, member paging/suspend, effective tenant-permission endpoint,
+   server-side document filters/reindex/download, Chat Analysis/KeyPoints (501), usage history,
+   subscription status in tenant limits. Account security (change-password/logout-all) UI is not
+   implemented. No browser verification was performed; UI interaction/rendering is static only,
+   while API behavior was live-verified. Existing pending items remain (`ReconnectModal`
+   translation, production SEO configuration, legacy template pages/`Forms` cleanup, stale
+   test-project reference). See "Incomplete / pending", "Known issues" and "Recommended next task".
+4. **Where should development continue?** **Next development stage: browser UI verification using
+   the provisioned accounts/organizations/plans (Account, Organization, Usage, workspace switching,
+   and document upload/update/delete now unblocked by seeded test plans), plus remaining Chat
+   integration verification (streaming/citations) and optional account security
+   (change-password/logout-all).** The optional Task 0.6 SEO/cleanup work remains pending.
 
 ---
 
@@ -872,6 +881,151 @@ Therefore:
 
 ---
 
+## Account, Organization & Usage Management (Task 1.4 — 2026-12-18)
+
+### Actual Backend API contracts verified (live Swagger + controllers/DTOs)
+- Account/workspace: `GET api/account/workspaces` (tenant-independent, list of
+  `UserWorkspaceModel`: TenantPublicId Guid, Name, TenantType 1 Personal/2 Organization/3 Demo,
+  statuses, IsOwner, IsPersonal, Roles); `GET api/account/workspaces/current` (requires
+  `X-Tenant-Id`); `POST api/tenants` (tenant-independent, body `{ name }`, 3–200 chars, no control
+  chars, returns `UserWorkspaceModel`). No organization rename/archive/delete endpoint exists.
+- Members: `GET api/tenants/current/members` (`members.view`, unpaged, returns
+  `TenantMemberModel`: membershipId, userName, status 1 Active/2 Suspended/3 Removed, isOwner,
+  roles string[], createdAtUtc, updatedAtUtc, deactivatedAtUtc); `POST` (`members.manage`, body
+  `{ userId, roleIds? }`, existing internal user ID only; no invitation/email/user-search API);
+  `PUT api/tenants/current/members/{membershipId}/roles` (replace roles; body `{ roleIds }`);
+  `DELETE .../{membershipId}` (sets Removed; 404 if missing; owner removal guarded). Personal
+  workspaces reject member management (400).
+- Roles: `GET api/roles?Page=&PageSize=&IsSystem=&IsActive=` returns paged `RoleModel`
+  (`id`, `name`, `description`, `isActive`, `isSystem`, `memberCount`, `permissionKeys` — observed
+  empty in list output). Requires global `roles.read` (platform admin), so workspace managers get
+  403. Active roles: `admin`, `Manager`, `organization_owner`, `user`. Tenant permission policy:
+  tenant keys (`documents.manage`, `members.view`, `members.manage`) may only be granted to a
+  platform tenant role (`organization_owner`); `POST api/roles/{id}/permissions` rejected custom
+  role grant with HTTP 400 `Tenant permissions can only be granted to a platform tenant role.`
+- Plans/usage: `GET api/account/workspaces/current/limits` (`EffectiveLimitsModel`: planCode,
+  planName, source 0 Unavailable/1 Default/2 Plan/3 DemoPlan/4 TenantOverride, isServiceable,
+  validUntilUtc, usagePeriodStartUtc/EndUtc, limits with dimension 1..6, value, systemMaximum,
+  source, isClamped, ruleKey, periodType 1..6, periodStart/End, nextResetUtc);
+  `GET .../usage` (`TenantUsageModel`: planCode/name, periodStart/End, isServiceable, dimensions
+  with used/limit/remaining, isCumulative, isServiceable, source, period/rule fields).
+- Administrative APIs verified and used for provisioning (as platform admin `amin`, global
+  `plans.manage`/`roles.*`/`users.*`): `GET/PUT api/platform/plans/{code}` (SavePlanRequest name,
+  description, isActive, isDemoPlan, sortOrder, rules[] dimension/periodType/value/interval),
+  `PUT api/platform/tenants/{tenantPublicId}/subscription` (planCode, optional startsAtUtc/
+  endsAtUtc), `GET/PUT .../limits/overrides`, `GET api/roles`, `POST/DELETE api/roles`,
+  `POST api/roles/{id}/permissions`, `GET api/users`, `POST api/auth/register` (201, creates user +
+  Personal workspace). `api/auth/register` is tenant-independent; all member/limits/usage calls
+  require `X-Tenant-Id`.
+
+### Implemented frontend
+- **Services (`Account/`)**: `IAccountService`/`AccountService` (create organization with local
+  validation 3–200/control chars + envelope/ApiException mapping); `IOrganizationService`/
+  `OrganizationService` (members list, add existing user by ID with optional roles, replace roles,
+  remove, assignable-role catalog filtering mirroring the Backend tenant-role policy; localized
+  error mapping); `IPlanUsageService`/`PlanUsageService` (limits/usage); `AccountFormat`
+  (dimension/period/source/member-status labels, byte/count formatting, Jalali calendar for `fa` /
+  Gregorian for `en` using Asia/Tehran, explicit "Unavailable" for null); `WorkspaceRoles` helper
+  (organization detection, roles lookup, manage-members heuristic based on `organization_owner`).
+- **`/account` page**: signed-in identity (username, user ID, optional email, global roles,
+  collapsible global permissions), active workspace card (name/type/owner-member/roles/public ID),
+  available workspace list with switch buttons (reuses `ITenantContext.SelectAsync`; no parallel
+  tenant mechanism), refresh, create-organization form (calls `POST api/tenants`, refreshes
+  workspace context and selects the new organization), links to Organization/Usage. No rename/
+  archive/delete controls (API absent).
+- **`/organization` page**: active workspace summary; Personal-workspace explanation; non-manager
+  permission-denied state with roles + backend-authoritative note; for organization workspaces with
+  `organization_owner` role: member list (userName, membership ID, status, owner/role badges,
+  joined date), add-existing-user form (numeric user ID, optional role checkboxes when catalog is
+  accessible, default-role note, no fake invite), role editor when `GET api/roles` is accessible
+  (disabled with explanation when 403), remove with inline alert-confirm dialog (owner/self
+  protected), loading/error/retry/empty states, actual Backend messages, cancellation/version and
+  workspace-switch cache isolation.
+- **`/usage` page**: plan name/code/unavailability note, serviceable/not-serviceable badge, source,
+  validity/usage period dates (only when returned), serviceability warning explanation, internal
+  plan-management/no-payment note; 6-dimension limits/usage cards with used/limit/remaining, progress
+  bar + ARIA only when both known and serviceable, exhausted badge vs unavailable badge/note,
+  clamped system-maximum note, period/next-reset only from API values (no calculated reset);
+  loading/error/partial-error/retry and workspace-switch invalidation.
+- **Navigation/SEO**: NavMenu adds Account, Organization, Plan & Usage links with inline SVG icons
+  and responsive tightening; `SeoCatalog` adds noindex private entries; `robots.txt` disallows new
+  routes. Localization EN/FA parity 653 keys each; 168 keys used in new code all present.
+- **No payment/checkout/billing UI, no speculative endpoints, no document/chat changes** (except
+  navigation); Chat streaming untouched.
+
+### Provisioned test environment (via supported APIs only; no SQL/DB/Backend changes)
+- **New users** (registered via `POST api/auth/register`; strong unique passwords recorded only in
+  the Task 1.4 final response, never in repository/docs/logs):
+  - `ra_ui_owner_a` — user ID 4; intended role: **owner** of `RA-UI-Test-Org-A`
+    (`organization_owner`, `IsOwner=true`); also Personal workspace owner.
+  - `ra_ui_admin_a` — user ID 5; intended role: **non-owner workspace administrator** in
+    `RA-UI-Test-Org-A` (`organization_owner` membership role, `IsOwner=false`; able to list/manage
+    members) and **member** in `RA-UI-Test-Org-B` (`user` role); also Personal workspace owner.
+  - `ra_ui_member_a` — user ID 6; intended role: **member** in `RA-UI-Test-Org-A` (`user` role)
+    and **owner** of `RA-UI-Test-Org-B` (`organization_owner`, `IsOwner=true`); also Personal
+    workspace owner.
+  - Existing `amin` (user ID not recorded here) unchanged: only `amin (Personal)` workspace,
+    `admin` global role, `isServiceable=false` (no free plan created).
+- **Organizations created** via `POST api/tenants` by their dedicated owners:
+  - `RA-UI-Test-Org-A` — public ID `92345d03-6e6e-4775-8070-150d5dc7ff86`; owner
+    `ra_ui_owner_a`; members: `ra_ui_owner_a` (owner, `organization_owner`), `ra_ui_admin_a`
+    (member, `organization_owner` role), `ra_ui_member_a` (member, `user` role).
+  - `RA-UI-Test-Org-B` — public ID `593b941c-c23a-4462-9e75-aa0708e1a842`; owner
+    `ra_ui_member_a`; members: `ra_ui_member_a` (owner, `organization_owner`), `ra_ui_admin_a`
+    (member, `user` role) — different owner/member combination from Org A.
+- **Plans created** via admin `PUT api/platform/plans/{code}`:
+  - `ra-basic` — name `RA UI Test Basic`; active, non-demo; rules: MaxDocuments 10;
+    MaxFileSizeBytes 5,242,880 (5 MB); MaxTotalStorageBytes 26,214,400 (25 MB); MaxMembers 5;
+    MaxChatMessages 100 (SubscriptionCycle); MaxDocumentUploads 5 (SubscriptionCycle). Assigned to
+    Org A via `PUT api/platform/tenants/{orgA}/subscription`.
+  - `ra-high` — name `RA UI Test High`; active, non-demo; rules: MaxDocuments 1000;
+    MaxFileSizeBytes 52,428,800 (50 MB); MaxTotalStorageBytes 536,870,912 (512 MB); MaxMembers 50;
+    MaxChatMessages 20,000 (SubscriptionCycle); MaxDocumentUploads 500 (SubscriptionCycle).
+    Assigned to Org B.
+  - No `free` plan was created, leaving the existing `amin` Personal workspace as the
+    unserviceable-limits scenario; no tenant overrides were applied.
+- **Role provisioning finding**: created custom role `ra workspace admin` and attempted to grant
+  tenant permissions, which the Backend rejected with HTTP 400
+  `Tenant permissions can only be granted to a platform tenant role.` The admin test user was
+  reassigned to the seeded non-owner `organization_owner` role in Org A (verified live members GET
+  200 with `IsOwner=false`), and the unused custom role was deleted via `DELETE api/roles/{id}`.
+  Final catalog: `admin`, `Manager`, `organization_owner`, `user`.
+- **No test documents, conversations or additional organizations/users were created.**
+
+### Live verification results
+| Scenario / check | Result | Evidence |
+|---|---|---|
+| Existing `amin` one workspace + unserviceable limits | **Passed (live API) / Static UI** | `GET workspaces` → 1 (`amin (Personal)`, roles `admin`); `GET limits` 200 `isServiceable=false`, plan empty; `GET usage` 200 0 dimensions. |
+| `ra_ui_owner_a` multiple workspaces / owner | **Passed (live API) / Static UI** | 2 workspaces (Personal + Org A owner `organization_owner`); Org A members list 200 with 3 active members; Org A limits/usage 200 `isServiceable=true`, plan `ra-basic`, 6 dims. |
+| `ra_ui_admin_a` multiple workspaces / non-owner admin + member | **Passed (live API) / Static UI** | 3 workspaces; Org A `organization_owner` `IsOwner=false`, members GET 200 with 3 members; Org B `user` member, Org A/B current+limits+usage 200; role catalog GET 403. |
+| `ra_ui_member_a` multiple workspaces / member + Org B owner | **Passed (live API) / Static UI** | 3 workspaces; Org A `user` member → members GET 403 (`You do not have permission...`); Org B owner `organization_owner` → members GET 200 (2 members); Org B limits/usage 200 `ra-high` 6 dims; Org A limits/usage 200 `ra-basic`. |
+| Lower-limit plan (`ra-basic`) | **Passed (live API) / Static UI** | Org A limits exactly 10 docs / 5 MB file / 25 MB storage / 5 members / 100 chat messages / 5 uploads; usage serviceable 6 dims. |
+| Higher-limit plan (`ra-high`) | **Passed (live API) / Static UI** | Org B limits 1000 / 50 MB / 512 MB / 50 members / 20,000 chat messages / 500 uploads; usage serviceable 6 dims. |
+| Unserviceable workspace | **Passed (live API) / Static UI** | `amin (Personal)` limits `serviceable=false`, empty plan, usage 0 dims. |
+| Tenant isolation / switching | **Passed (live API) / Static UI** | `owner_a` + Org B header → current/limits/usage 404; missing header → 400; `/api/account/workspaces` without header → 200; `admin_a`/`member_a` Org A/B headers return correct workspace names/plans/limits. |
+| Member authorization (view) | **Passed (live)** | Org A: owner_a 200, admin_a 200, member_a 403. Org B: member_a 200, admin_a 403, owner_a (non-member) 404. |
+| Member authorization (mutations) | **Passed (live API)** | member_a add to Org A → 403; member_a remove admin_a Org A → 403; member_a role update Org A → 403; owner_a delete missing membership → 404 `/The member was not found in this workspace.`; owner_a add/role-update during provisioning → 201/200. |
+| Organization creation API | **Passed (live API) / Static UI** | Two organizations created via POST api/tenants during provisioning; response workspace PublicId/owner roles verified. |
+| Registration API | **Passed (live API)** | Three accounts created via POST api/auth/register (201, active); credentials only in final report. |
+| Role catalog access | **Passed (behavior) / UI role-change Blocked** | `amin` GET roles 200 (`admin`, `Manager`, `organization_owner`, `user`); owner_a/admin_a 403. Role-change UI controls disabled with explanation; full UI role editing not live-tested. |
+| Custom tenant admin role with tenant permissions | **Failed / Blocked by Backend policy** | HTTP 400 `Tenant permissions can only be granted to a platform tenant role.`; not retried/worked around; role deleted. |
+| Account/Organization/Usage UI browser interaction | **Static only** | Pages compile (0 warnings) and use live-verified APIs; no browser tooling available. |
+
+### Limitations / Backend dependencies (not applied)
+- No tenant-scoped assignable role catalog/effective tenant permissions endpoint; UI role changes
+  disabled for workspace managers (403). Add-member without roles (default `user`) and removal work;
+  role updates are supported only when role catalog is accessible.
+- Only seeded `organization_owner` can receive tenant permissions; custom tenant admin roles cannot.
+- No email invitation/user lookup: UI adds by numeric internal user ID only.
+- Organization settings/rename/archive/delete, member paging/suspend, usage history, subscription
+  status/start in tenant limits remain absent.
+- Account security UI (change password/logout all) remains missing; no payment/plan-change UI by
+  design.
+- No browser verification; Jalali date formatting implemented for new Task 1.4 pages; existing
+  documents dates remain Gregorian (not expanded).
+
+---
+
 ## Incomplete / pending
 
 | Item | Status | Notes |
@@ -898,12 +1052,15 @@ Therefore:
 | Documents management (listing/details/upload/update/delete/visibility/filters) | **Implemented (Task 1.3)** | Visibility display/selection (Private=1/Organization=2), upload-only HTTP adapter over shared handlers, valid visibility on update, upload cancellation, client-side current-page filters, processing status display, delete backend message, EN/FA parity (487 keys) |
 | Upload success live verification | **Blocked** | Backend accepted the multipart upload request shape and returned HTTP 200 `isSuccess=false` (`The workspace document limits are unavailable; the upload was refused.`) because no plan/usage limits are seeded; no document was created. |
 | Chat document picker integration | **Implemented (Task 1.3)** | Visibility shown in picker items/chips; only eligible statuses 2/5; catalog notifier refreshes picker after document upload/update/delete; workspace isolation preserved |
-| Account security UI | **Missing** | `ChangePasswordAsync` and `LogoutAllAsync` unused; no account page |
+| Account/Workspace UI | **Implemented (Task 1.4)** | `/account`: signed-in identity/global roles, active workspace, workspace list/switch, create organization form; live user/workspace/org creation APIs verified against Backend; browser interaction static only |
+| Organization management UI | **Implemented (Task 1.4)** | `/organization`: active org summary, member list, add existing user by ID (default role when none), remove with confirmation, role edit when role catalog is accessible; 200/403 live authorization checks passed; no invitation/user-lookup/rename/archive/delete APIs |
+| Plan/quota/usage UI | **Implemented (Task 1.4)** | `/usage`: plan/serviceability/source/validity/period, 6 dimensions with limits/usage/progress only when both known, exhausted vs unavailable states, Jalali dates in Persian; live basic/high/unserviceable responses verified; no payment/plan-change UI |
+| Tenant-scoped role catalog for workspace managers | **Backend API missing/permission-gated** | `GET api/roles` requires global `roles.read`; org managers get 403. Role-change controls are disabled with explanation; add/remove/member list work |
+| Custom tenant roles with tenant permissions | **Backend restriction** | Only seeded `organization_owner` can hold tenant permissions; POST role permissions returns 400 "Tenant permissions can only be granted to a platform tenant role." Custom role created for provisioning was removed; admin test user uses non-owner `organization_owner` role |
+| Account security UI (change password/logout-all) | **Missing** | `ChangePasswordAsync` and `LogoutAllAsync` unused; Account page covers identity/workspaces only |
 | `Forms/`, `DocumentForm/` | Present | Standalone HTML demos; decide whether to keep or remove |
 | Pre-existing `DocumentService.cs` upload defect | **Resolved (Task 1.3)** | Null-placeholder `DocumentsPOSTAsync` call replaced with `IDocumentUploadApi` adapter; `CS8625` warning gone; build clean. |
-| Effective tenant permission endpoint | **Backend API missing** | UI cannot gate `documents.manage`/`members.*` by actual permission; roles are informational only |
-| Plan/quota/usage UI | **Missing** | `Limits2Async`/`UsageAsync` unused; live endpoints returned `isServiceable=false`, empty limits/dimensions (plan not seeded); no Jalali date formatting |
-| Organization management UI | **Missing** | Member/role APIs exist with no UI; invitations/settings/user lookup endpoints absent; live members endpoint on Personal workspace returns 400 (Organization-only) |
+| Effective tenant permission endpoint | **Backend API missing** | UI cannot gate `documents.manage`/`members.*` by actual permission; Organization UI uses the seeded `organization_owner` role heuristic matching the current Backend policy (only that role can hold tenant permissions) |
 
 ---
 
@@ -1001,6 +1158,34 @@ Therefore:
     limits can be lower, e.g. default 10 MB). Upload success notice shows the Backend message and
     ID and explicitly states processing status appears in the list (never claims indexing).
     Reindex/retry is unsupported (no endpoint).
+21. **Tenant role permission policy (Task 1.4):** tenant-scoped permissions (`documents.manage`,
+    `members.view`, `members.manage`) can only be granted to the seeded platform tenant role
+    `organization_owner`; custom roles cannot receive them (Backend returns 400). Therefore a
+    non-owner workspace administrator is represented by an `organization_owner` membership role
+    with `IsOwner=false`, and the Organization UI's manage/member-list visibility uses that role
+    name (verified live: owner and non-owner with `organization_owner` get 200; `user` role gets
+    403). The Backend remains authoritative; UI hides controls for non-management roles.
+22. **Role catalog permission gap (Task 1.4):** `GET api/roles` requires global `roles.read`
+    (platform admin), so workspace managers receive 403 and cannot discover assignable role IDs.
+    The Organization UI therefore disables role selection/editing with a clear explanation while
+    still supporting add-member without roles (Backend default `user` role) and member removal.
+    `RoleModel.permissionKeys` also came back empty in the catalog list for all roles.
+23. **Organization UX limitations (Task 1.4):** add-member accepts only an existing numeric internal
+    user ID (no invitation/email or user-search API); there is no paging/suspend, no organization
+    rename/archive/delete, and no organization settings endpoint. Owner membership roles and the
+    current user's own membership are not editable/removable from the UI (owner protection/self
+    safety; Backend remains authoritative). No fake invite/payment flows were added.
+24. **Plan/usage UI behavior (Task 1.4):** displays real plan/limits/usage only; 0/missing limit is
+    shown as unavailable, not unlimited or zero; progress appears only when both usage and limit
+    are serviceable; exhausted is distinguished from unavailable; dates use Jalali calendar in
+    Persian and Gregorian in English (Asia/Tehran) via `AccountFormat.Date`; no reset date is
+    calculated, only Backend `nextResetUtc`/period fields are displayed. Plan changes are managed
+    internally (no payment/checkout UI). `GET limits`/`usage` live responses verified for basic,
+    high and unserviceable workspaces.
+25. **Test environment created (Task 1.4):** see the Task 1.4 section for usernames/IDs,
+    organization public IDs, plan codes and effective limit values. Credentials are **not** in
+    documentation; only the task final response provides them. No extra documents/conversations
+    were created.
 
 ---
 
@@ -1009,17 +1194,16 @@ Therefore:
 - Point `Api:BaseUrl` (`appsettings.json`) at a reachable Backend and ensure the Backend JWT secret
   is configured before attempting live login. The Backend/Swagger was reachable during Task 1.2
   and Task 1.3 (`https://localhost:7189`); keep it running for live checks.
-- To live-verify successful upload/update/delete, the operator must configure/seed a plan with
-  workspace document limits (currently the active Personal workspace returns `isServiceable=false`
-  and uploads are refused with "workspace document limits are unavailable"). Do not execute SQL
-  from frontend tasks; no data was created during Task 1.3.
-- Remaining browser/manual checks when a browser is available: ProtectedSessionStorage restore,
-  in-app Proactive refresh/401 replay with tenant header, workspace switcher interaction and
-  reload re-discovery, multiple-workspace switching and cache isolation (requires a second
-  workspace), settings/theme/language with workspace UI, and actual SSE token streaming with
-  selected documents. Live HTTP checks already passed for login, logout/refresh revocation,
-  workspace discovery/current, tenant-scoped Documents/Chat/Limits/Usage, missing-tenant 400 and
-  foreign-workspace 404.
+- Task 1.4 created and assigned plans `ra-basic`/`ra-high` to `RA-UI-Test-Org-A`/`RA-UI-Test-Org-B`
+  (both live `isServiceable=true` with 6 dimensions). Successful upload/update/delete can now be
+  live-verified using those test organizations (no extra test document was created in Task 1.4);
+  the existing `amin` Personal workspace remains intentionally unserviceable (no `free` plan
+  created) to preserve that scenario.
+- Remaining browser/manual checks when a browser is available: Account page with each provisioned
+  user, organization member list/add/remove/role-control behavior, Usage rendering for basic/high/
+  unserviceable plans, ProtectedSessionStorage restore, in-app reset/refresh with tenant header,
+  workspace-switch cache isolation, settings/theme/language with the new pages, and SSE streaming.
+  Live HTTP checks for the Task 1.4 APIs/roles/tenancy already passed; no browser was used.
 - Backend operator prerequisites for runtime (do not execute SQL from frontend tasks): apply all
   required Backend migrations/scripts (tenancy core + membership permission seed, Task 4.1/4.2
   document/chat visibility & tenant columns, Task 5.1/5.2/5.2.1 plan/usage scripts), configure
@@ -1037,18 +1221,18 @@ Therefore:
 
 ## Recommended next task
 
-**Next development stage: Chat integration verification** — verify streaming chat, conversation
-history, citations, multi-document selection and operation availability with the tenant context
-and the new document picker visibility/eligibility integration (custom SSE implementation must be
-preserved). Then Account/security (change password/logout-all page), Organization management
-(supported APIs only) and Plan/quota/usage pages with Jalali date formatting. See "Backend
-integration assessment (Task 1.0)" §5 for the original roadmap; Task 1.3 delivered its Document
-tasks (list/details/delete/visibility + upload/update contract resolution), and Task 1.2 delivered
-the workspace UI.
+**Next development stage: browser/UI end-to-end verification using the Task 1.4 test accounts,
+organizations and plans** — sign in as `amin`, `ra_ui_owner_a`, `ra_ui_admin_a` and
+`ra_ui_member_a`; exercise Account/workspace switching, Organization member list/add/remove and
+role-control states, Usage for `ra-basic`/`ra-high`/unserviceable Personal, and document
+upload/update/delete using the seeded test plans (no test document was created in Task 1.4).
+Complete remaining Chat integration verification (streaming/citations/operation availability) and
+optional account security (change-password/logout-all). See "Account, Organization & Usage
+Management (Task 1.4)" and "Backend integration assessment (Task 1.0)" §5.
 
-> Live upload/update/delete success verification remains blocked until the Backend operator seeds
-> workspace plan/limits for the test workspace; safe 404 contract checks and upload request/envelope
-> validation already passed live.
+> Backend capabilities still needed for fuller UI: tenant-scoped assignable role catalog (or
+> effective tenant permissions), email invitations/user lookup, organization settings/rename/
+> archive/delete, member paging/suspend, server-side document filters/reindex, usage history.
 
 > Deferred/optional: **Task 0.6 — Production SEO Configuration & System UI Cleanup** (`Seo:PublicBaseUrl`,
 > `robots.txt` `Sitemap:` line, `og:image`, `ReconnectModal` localization, legacy constant cleanup)
@@ -1550,3 +1734,56 @@ the workspace UI.
 - **Tests:** No automated tests were written, modified, deleted or executed; no Test Project was
   created or recreated; no testing frameworks/packages were added. Live HTTP checks were controlled
   manual integration checks only.
+
+### Task 1.4 — Account, Workspace, Organization & Usage Management
+- **Date:** 2026-12-18
+- **Type:** Feature implementation + multi-user/multi-organization test provisioning + live API
+  verification (no Backend/database/SQL/generated-client changes; no automated tests; no browser).
+- **Implemented:** `Account/` services (`AccountService`, `OrganizationService`, `PlanUsageService`,
+  `AccountFormat`, `AccountResult`), `WorkspaceRoles` helper, `/account` page, `/organization`
+  member-management page, `/usage` plan/limits/usage page, navigation links/icons, SEO noindex
+  entries and robots disallows, EN/FA localization (653 keys each; 168 new/used keys verified
+  present), Jalali/Gregorian date formatting with Asia/Tehran, unavailable-vs-exhausted quota
+  handling, tenant-context reuse and workspace-switch invalidation/version guards.
+- **Test environment provisioned (API only):** users `ra_ui_owner_a` (ID 4), `ra_ui_admin_a`
+  (ID 5), `ra_ui_member_a` (ID 6); organizations `RA-UI-Test-Org-A`
+  (`92345d03-6e6e-4775-8070-150d5dc7ff86`, plan `ra-basic`) and `RA-UI-Test-Org-B`
+  (`593b941c-c23a-4462-9e75-aa0708e1a842`, plan `ra-high`); plans `ra-basic` (10 docs / 5 MB
+  file / 25 MB storage / 5 members / 100 chat messages / 5 uploads) and `ra-high` (1000 / 50 MB /
+  512 MB / 50 / 20,000 / 500); existing `amin` Personal left unserviceable. New-account passwords
+  are intentionally not recorded in docs; see final report. Temporary custom role
+  `ra workspace admin` was removed after Backend rejected tenant permissions grants.
+- **Live verification:** workspaces for all four accounts, Org A/B tenant isolation and switching
+  by header, plans/limits/usage (basic/high/unserviceable), member listing authorization
+  (200/403/404), member mutation authorization (403/404), organization creation and user
+  registration APIs, and role catalog access (amin 200; managers 403) all verified. UI-only
+  behavior (rendering, dialogs, form interactions) remains static only (no browser).
+- **Files created:**
+  - `RagAssistant.Web/Account/AccountResult.cs`
+  - `RagAssistant.Web/Account/AccountApiResults.cs`
+  - `RagAssistant.Web/Account/IAccountService.cs`
+  - `RagAssistant.Web/Account/AccountService.cs`
+  - `RagAssistant.Web/Account/IOrganizationService.cs`
+  - `RagAssistant.Web/Account/OrganizationService.cs`
+  - `RagAssistant.Web/Account/IPlanUsageService.cs`
+  - `RagAssistant.Web/Account/PlanUsageService.cs`
+  - `RagAssistant.Web/Account/AccountFormat.cs`
+  - `RagAssistant.Web/Tenancy/WorkspaceRoles.cs`
+  - `RagAssistant.Web/Components/Pages/Account.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Components/Pages/Organization.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Components/Pages/Usage.razor` (+ `.razor.css`)
+- **Files modified:**
+  - `RagAssistant.Web/Program.cs`
+  - `RagAssistant.Web/Components/_Imports.razor`
+  - `RagAssistant.Web/Components/Layout/NavMenu.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Seo/SeoCatalog.cs`
+  - `RagAssistant.Web/wwwroot/robots.txt`
+  - `RagAssistant.Web/Resources/SharedResources.resx`, `SharedResources.fa.resx`
+  - Documentation: `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+    `Docs/Changelog/FRONTEND_CHANGELOG.md`, `Docs/Guides/FRONTEND_USER_GUIDE.md`
+- **Build:** `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  0 warnings**.
+- **Tests:** No automated tests were written, modified, deleted or executed; no Test Project was
+  created or recreated; no testing frameworks/packages were added. Live HTTP checks were controlled
+  manual integration checks only. Credentials/tokens were never printed or saved to project files,
+  documentation or logs.

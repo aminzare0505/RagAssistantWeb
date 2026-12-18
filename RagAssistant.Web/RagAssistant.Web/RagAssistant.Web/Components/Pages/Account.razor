@@ -1,0 +1,442 @@
+@page "/account"
+@attribute [Authorize]
+@implements IDisposable
+@inject IAuthenticationService AuthenticationService
+@inject ITenantContext TenantContext
+@inject IAccountService AccountService
+@inject LocalizationService Loc
+
+<div class="account-page">
+    <header class="account-header">
+        <div class="account-heading">
+            <span class="account-eyebrow">@Loc["Account.Eyebrow"]</span>
+            <h1>@Loc["Account.Title"]</h1>
+            <p class="account-subtitle">@Loc["Account.Subtitle"]</p>
+        </div>
+        <div class="account-header-actions">
+            <button type="button"
+                    class="account-button is-ghost"
+                    @onclick="RefreshWorkspacesAsync"
+                    disabled="@(TenantContext.Status == TenantContextStatus.Loading)">
+                @Loc["Account.RefreshWorkspaces"]
+            </button>
+        </div>
+    </header>
+
+    @if (_notice is not null)
+    {
+        <div class="account-alert is-success" role="status">@_notice</div>
+    }
+
+    @if (_actionError is not null)
+    {
+        <div class="account-alert is-error" role="alert">@_actionError</div>
+    }
+
+    @if (_switchingWorkspaceId is not null)
+    {
+        <div class="account-alert is-info" role="status">@Loc["Account.SwitchingWorkspace"]</div>
+    }
+
+    <div class="account-grid">
+        <article class="account-card">
+            <h2 class="account-card-title">@Loc["Account.ProfileTitle"]</h2>
+
+            @if (_loadingUser)
+            {
+                <div class="account-loading" role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>@Loc["Account.LoadingProfile"]</span>
+                </div>
+            }
+            else if (_user is not null)
+            {
+                <dl class="account-facts">
+                    <dt>@Loc["Account.UserName"]</dt>
+                    <dd>@_user.UserName</dd>
+
+                    <dt>@Loc["Account.UserId"]</dt>
+                    <dd><code>@_user.UserId</code></dd>
+
+                    @if (!string.IsNullOrWhiteSpace(_user.Email))
+                    {
+                        <dt>@Loc["Account.Email"]</dt>
+                        <dd>@_user.Email</dd>
+                    }
+
+                    <dt>@Loc["Account.GlobalRoles"]</dt>
+                    <dd>
+                        @if (_user.Roles.Count == 0)
+                        {
+                            <span class="account-muted">@Loc["Account.NoRoles"]</span>
+                        }
+                        else
+                        {
+                            <span class="account-badges">
+                                @foreach (var role in _user.Roles)
+                                {
+                                    <span class="account-badge">@role</span>
+                                }
+                            </span>
+                        }
+                    </dd>
+                </dl>
+
+                <details class="account-details">
+                    <summary>@Loc["Account.GlobalPermissions", _user.Permissions.Count]</summary>
+                    @if (_user.Permissions.Count == 0)
+                    {
+                        <p class="account-muted">@Loc["Common.Unavailable"]</p>
+                    }
+                    else
+                    {
+                        <div class="account-permissions">
+                            @foreach (var permission in _user.Permissions)
+                            {
+                                <code class="account-permission">@permission</code>
+                            }
+                        </div>
+                    }
+                </details>
+
+                <p class="account-hint">@Loc["Account.PermissionsNote"]</p>
+            }
+            else
+            {
+                <p class="account-muted">@Loc["Common.Unavailable"]</p>
+            }
+        </article>
+
+        <article class="account-card">
+            <h2 class="account-card-title">@Loc["Account.ActiveWorkspaceTitle"]</h2>
+            <p class="account-card-text">@Loc["Account.ActiveWorkspaceDescription"]</p>
+
+            @if (TenantContext.Status == TenantContextStatus.Loading
+                 || TenantContext.Status == TenantContextStatus.NotLoaded)
+            {
+                <div class="account-loading" role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>@Loc["Account.LoadingWorkspaces"]</span>
+                </div>
+            }
+            else if (TenantContext.Status == TenantContextStatus.Failed)
+            {
+                <div class="account-inline-error" role="alert">
+                    @(TenantContext.ErrorMessage ?? Loc["Account.WorkspacesLoadFailed"])
+                </div>
+            }
+            else if (TenantContext.ActiveWorkspace is { } active)
+            {
+                <div class="account-active-workspace">
+                    <div class="account-active-head">
+                        <span class="account-workspace-avatar" aria-hidden="true">
+                            @WorkspaceInitial(active)
+                        </span>
+                        <div class="account-active-text">
+                            <h3>@WorkspaceDisplay.Name(active, Loc)</h3>
+                            <div class="account-badges">
+                                <span class="account-badge is-type">@WorkspaceDisplay.TypeLabel(active, Loc)</span>
+                                <span class="account-badge @(active.IsOwner ? "is-owner" : "is-member")">
+                                    @(active.IsOwner ? Loc["Workspace.UI.Owner"] : Loc["Account.Member"])
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <dl class="account-facts is-compact">
+                        <dt>@Loc["Account.RolesLabel"]</dt>
+                        <dd>
+                            @if (active.Roles is { Count: > 0 })
+                            {
+                                <span class="account-badges">
+                                    @foreach (var role in active.Roles)
+                                    {
+                                        <span class="account-badge">@role</span>
+                                    }
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="account-muted">@Loc["Common.Unavailable"]</span>
+                            }
+                        </dd>
+                        <dt>@Loc["Account.WorkspaceId"]</dt>
+                        <dd><code>@active.TenantPublicId.ToString("D")</code></dd>
+                    </dl>
+
+                    <div class="account-card-actions">
+                        <a class="account-button is-primary" href="organization">@Loc["Account.OpenOrganization"]</a>
+                        <a class="account-button" href="usage">@Loc["Account.OpenUsage"]</a>
+                    </div>
+                </div>
+            }
+            else if (TenantContext.Workspaces.Count == 0)
+            {
+                <p class="account-empty">@Loc["Account.NoWorkspaces"]</p>
+            }
+            else
+            {
+                <p class="account-empty">@Loc["Account.NoWorkspaceSelected"]</p>
+            }
+        </article>
+    </div>
+
+    <section class="account-card">
+        <div class="account-section-head">
+            <div>
+                <h2 class="account-card-title">@Loc["Account.WorkspacesTitle"]</h2>
+                <p class="account-card-text">@Loc["Account.WorkspacesDescription"]</p>
+            </div>
+        </div>
+
+        @if (TenantContext.Status == TenantContextStatus.Loading
+             || TenantContext.Status == TenantContextStatus.NotLoaded)
+        {
+            <div class="account-loading" role="status">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>@Loc["Account.LoadingWorkspaces"]</span>
+            </div>
+        }
+        else if (TenantContext.Status == TenantContextStatus.Failed)
+        {
+            <div class="account-inline-error" role="alert">
+                @(TenantContext.ErrorMessage ?? Loc["Account.WorkspacesLoadFailed"])
+                <button type="button" class="account-link-button" @onclick="RefreshWorkspacesAsync">
+                    @Loc["Workspace.UI.Retry"]
+                </button>
+            </div>
+        }
+        else if (TenantContext.Workspaces.Count == 0)
+        {
+            <p class="account-empty">@Loc["Account.NoWorkspaces"]</p>
+        }
+        else
+        {
+            <ul class="account-workspace-list">
+                @foreach (var workspace in TenantContext.Workspaces)
+                {
+                    var isActive = TenantContext.ActiveTenantPublicId == workspace.TenantPublicId;
+
+                    <li class="account-workspace-row @(isActive ? "is-active" : string.Empty)">
+                        <span class="account-workspace-avatar" aria-hidden="true">@WorkspaceInitial(workspace)</span>
+                        <div class="account-workspace-row-body">
+                            <div class="account-workspace-row-title">
+                                <span class="account-workspace-name">@WorkspaceDisplay.Name(workspace, Loc)</span>
+                                @if (isActive)
+                                {
+                                    <span class="account-badge is-current">@Loc["Account.CurrentWorkspaceBadge"]</span>
+                                }
+                            </div>
+                            <div class="account-badges">
+                                <span class="account-badge is-type">@WorkspaceDisplay.TypeLabel(workspace, Loc)</span>
+                                <span class="account-badge @(workspace.IsOwner ? "is-owner" : "is-member")">
+                                    @(workspace.IsOwner ? Loc["Workspace.UI.Owner"] : Loc["Account.Member"])
+                                </span>
+                                @if (workspace.Roles is { Count: > 0 })
+                                {
+                                    @foreach (var role in workspace.Roles)
+                                    {
+                                        <span class="account-badge">@role</span>
+                                    }
+                                }
+                            </div>
+                            <span class="account-workspace-id">@workspace.TenantPublicId.ToString("D")</span>
+                        </div>
+                        <button type="button"
+                                class="account-button is-primary is-small"
+                                disabled="@(isActive || _switchingWorkspaceId is not null)"
+                                @onclick="() => SwitchWorkspaceAsync(workspace)">
+                            @(isActive ? Loc["Account.CurrentWorkspaceBadge"] : Loc["Account.SwitchWorkspace"])
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="account-card">
+        <h2 class="account-card-title">@Loc["Account.CreateOrgTitle"]</h2>
+        <p class="account-card-text">@Loc["Account.CreateOrgDescription"]</p>
+
+        <form class="account-form" @onsubmit="CreateOrganizationAsync" @onsubmit:preventDefault>
+            <div class="account-field">
+                <label for="account-new-org-name">@Loc["Account.CreateOrgNameLabel"]</label>
+                <input id="account-new-org-name"
+                       class="account-input"
+                       type="text"
+                       value="@_newOrgName"
+                       placeholder="@Loc["Account.CreateOrgNamePlaceholder"]"
+                       maxlength="200"
+                       autocomplete="off"
+                       disabled="@_creatingOrg"
+                       @oninput="OnNewOrgNameInput" />
+                <span class="account-hint">@Loc["Account.CreateOrgHint"]</span>
+            </div>
+
+            @if (_createOrgError is not null)
+            {
+                <div class="account-inline-error" role="alert">
+                    @_createOrgError
+                    @if (_createOrgErrors.Count > 0)
+                    {
+                        <ul class="account-error-list">
+                            @foreach (var error in _createOrgErrors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+
+            <div class="account-form-actions">
+                <button type="submit" class="account-button is-primary" disabled="@_creatingOrg">
+                    @(_creatingOrg ? Loc["Account.CreatingOrg"] : Loc["Account.CreateOrgButton"])
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@code {
+    private AuthenticationUser? _user;
+    private bool _loadingUser = true;
+    private bool _disposed;
+
+    private string _newOrgName = string.Empty;
+    private bool _creatingOrg;
+    private string? _createOrgError;
+    private List<string> _createOrgErrors = [];
+    private string? _notice;
+    private string? _actionError;
+    private Guid? _switchingWorkspaceId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.Changed += HandleChanged;
+        TenantContext.Changed += HandleChanged;
+
+        _user = await AuthenticationService.GetCurrentUserAsync();
+        _loadingUser = false;
+
+        if (TenantContext.Status == TenantContextStatus.NotLoaded)
+        {
+            _ = TenantContext.EnsureLoadedAsync();
+        }
+    }
+
+    private void HandleChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnNewOrgNameInput(ChangeEventArgs args)
+    {
+        _newOrgName = args.Value?.ToString() ?? string.Empty;
+    }
+
+    private async Task SwitchWorkspaceAsync(UserWorkspaceModel workspace)
+    {
+        if (_switchingWorkspaceId is not null || IsActive(workspace))
+        {
+            return;
+        }
+
+        _notice = null;
+        _actionError = null;
+        _switchingWorkspaceId = workspace.TenantPublicId;
+
+        try
+        {
+            var result = await TenantContext.SelectAsync(workspace.TenantPublicId);
+
+            if (!result.Succeeded)
+            {
+                _actionError = result.ErrorMessage ?? Loc["Workspace.Msg.NotAvailable"];
+            }
+        }
+        finally
+        {
+            _switchingWorkspaceId = null;
+        }
+    }
+
+    private async Task RefreshWorkspacesAsync()
+    {
+        _actionError = null;
+        var result = await TenantContext.RefreshAsync();
+
+        if (!result.Succeeded)
+        {
+            _actionError = result.ErrorMessage ?? Loc["Account.WorkspacesLoadFailed"];
+        }
+    }
+
+    private async Task CreateOrganizationAsync()
+    {
+        if (_creatingOrg)
+        {
+            return;
+        }
+
+        _notice = null;
+        _actionError = null;
+        _createOrgError = null;
+        _createOrgErrors = [];
+        _creatingOrg = true;
+
+        try
+        {
+            var result = await AccountService.CreateOrganizationAsync(_newOrgName);
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                _createOrgError = result.Message ?? Loc["Account.Msg.CreateOrgFailed"];
+                _createOrgErrors = result.Errors.ToList();
+                return;
+            }
+
+            var created = result.Value;
+            _newOrgName = string.Empty;
+            _notice = Loc["Account.OrgCreatedNotice", WorkspaceDisplay.Name(created, Loc)];
+
+            var refresh = await TenantContext.RefreshAsync();
+
+            if (!refresh.Succeeded)
+            {
+                _actionError = refresh.ErrorMessage ?? Loc["Account.WorkspacesLoadFailed"];
+                return;
+            }
+
+            var select = await TenantContext.SelectAsync(created.TenantPublicId);
+
+            if (!select.Succeeded)
+            {
+                _actionError = select.ErrorMessage ?? Loc["Workspace.Msg.NotAvailable"];
+            }
+        }
+        finally
+        {
+            _creatingOrg = false;
+        }
+    }
+
+    private bool IsActive(UserWorkspaceModel workspace)
+        => TenantContext.ActiveTenantPublicId == workspace.TenantPublicId;
+
+    private string WorkspaceInitial(UserWorkspaceModel workspace)
+    {
+        var name = WorkspaceDisplay.Name(workspace, Loc).Trim();
+        return name.Length == 0 ? "W" : name[..1].ToUpperInvariant();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleChanged;
+        TenantContext.Changed -= HandleChanged;
+    }
+}

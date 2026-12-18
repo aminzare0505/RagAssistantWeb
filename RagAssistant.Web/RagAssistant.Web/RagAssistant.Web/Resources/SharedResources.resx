@@ -1473,4 +1473,502 @@
   <data name="Doc.Validation.VisibilityInvalid" xml:space="preserve">
     <value>Select a valid visibility (Private or Organization).</value>
   </data>
+  <data name="Common.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="NavAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="NavOrganization" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="NavUsage" xml:space="preserve">
+    <value>Plan &amp; Usage</value>
+  </data>
+  <data name="Account.Eyebrow" xml:space="preserve">
+    <value>Account &amp; workspace</value>
+  </data>
+  <data name="Account.Title" xml:space="preserve">
+    <value>Account &amp; Workspaces</value>
+  </data>
+  <data name="Account.Subtitle" xml:space="preserve">
+    <value>Review your signed-in identity, workspace access, active workspace and create a new organization.</value>
+  </data>
+  <data name="Account.RefreshWorkspaces" xml:space="preserve">
+    <value>Refresh workspaces</value>
+  </data>
+  <data name="Account.ProfileTitle" xml:space="preserve">
+    <value>Signed-in account</value>
+  </data>
+  <data name="Account.LoadingProfile" xml:space="preserve">
+    <value>Loading account…</value>
+  </data>
+  <data name="Account.UserName" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Account.UserId" xml:space="preserve">
+    <value>User ID</value>
+  </data>
+  <data name="Account.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Account.GlobalRoles" xml:space="preserve">
+    <value>Global roles</value>
+  </data>
+  <data name="Account.NoRoles" xml:space="preserve">
+    <value>No global roles</value>
+  </data>
+  <data name="Account.GlobalPermissions" xml:space="preserve">
+    <value>Global permissions ({0})</value>
+  </data>
+  <data name="Account.PermissionsNote" xml:space="preserve">
+    <value>Workspace permissions are managed by your role in the active workspace and are not shown here.</value>
+  </data>
+  <data name="Account.ActiveWorkspaceTitle" xml:space="preserve">
+    <value>Active workspace</value>
+  </data>
+  <data name="Account.ActiveWorkspaceDescription" xml:space="preserve">
+    <value>The workspace used for documents, chat, members and usage.</value>
+  </data>
+  <data name="Account.LoadingWorkspaces" xml:space="preserve">
+    <value>Loading workspaces…</value>
+  </data>
+  <data name="Account.WorkspacesLoadFailed" xml:space="preserve">
+    <value>Could not load workspaces.</value>
+  </data>
+  <data name="Account.WorkspacesTitle" xml:space="preserve">
+    <value>Available workspaces</value>
+  </data>
+  <data name="Account.WorkspacesDescription" xml:space="preserve">
+    <value>Each workspace keeps its own documents, chats and members. Switching workspaces clears workspace-specific page data.</value>
+  </data>
+  <data name="Account.CurrentWorkspaceBadge" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Account.SwitchingWorkspace" xml:space="preserve">
+    <value>Switching workspace…</value>
+  </data>
+  <data name="Account.SwitchWorkspace" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="Account.Member" xml:space="preserve">
+    <value>Member</value>
+  </data>
+  <data name="Account.OpenOrganization" xml:space="preserve">
+    <value>Open organization</value>
+  </data>
+  <data name="Account.OpenUsage" xml:space="preserve">
+    <value>View plan &amp; usage</value>
+  </data>
+  <data name="Account.WorkspaceId" xml:space="preserve">
+    <value>Workspace ID</value>
+  </data>
+  <data name="Account.RolesLabel" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Account.NoWorkspaces" xml:space="preserve">
+    <value>No workspace is available for this account.</value>
+  </data>
+  <data name="Account.NoWorkspaceSelected" xml:space="preserve">
+    <value>No workspace selected. Choose one from the list below.</value>
+  </data>
+  <data name="Account.CreateOrgTitle" xml:space="preserve">
+    <value>Create organization</value>
+  </data>
+  <data name="Account.CreateOrgDescription" xml:space="preserve">
+    <value>Create a new Organization workspace. You become its owner and can add members. Rename, archive and deletion are not supported by the current Backend.</value>
+  </data>
+  <data name="Account.CreateOrgNameLabel" xml:space="preserve">
+    <value>Organization name</value>
+  </data>
+  <data name="Account.CreateOrgNamePlaceholder" xml:space="preserve">
+    <value>e.g. RA-UI-Test-Org-A</value>
+  </data>
+  <data name="Account.CreateOrgHint" xml:space="preserve">
+    <value>Names are 3–200 characters and must not contain control characters.</value>
+  </data>
+  <data name="Account.CreatingOrg" xml:space="preserve">
+    <value>Creating…</value>
+  </data>
+  <data name="Account.CreateOrgButton" xml:space="preserve">
+    <value>Create organization</value>
+  </data>
+  <data name="Account.OrgCreatedNotice" xml:space="preserve">
+    <value>Organization «{0}» was created and selected.</value>
+  </data>
+  <data name="Account.Msg.ValidationFailed" xml:space="preserve">
+    <value>The request was not valid.</value>
+  </data>
+  <data name="Account.Msg.SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Please sign in again.</value>
+  </data>
+  <data name="Account.Msg.Forbidden" xml:space="preserve">
+    <value>You do not have permission to perform this action.</value>
+  </data>
+  <data name="Account.Msg.NotFound" xml:space="preserve">
+    <value>The requested item was not found.</value>
+  </data>
+  <data name="Account.Msg.Conflict" xml:space="preserve">
+    <value>The request conflicts with the current state.</value>
+  </data>
+  <data name="Account.Msg.ServerError" xml:space="preserve">
+    <value>The server could not complete the request. Please try again later.</value>
+  </data>
+  <data name="Account.Msg.Timeout" xml:space="preserve">
+    <value>The request timed out. Please try again.</value>
+  </data>
+  <data name="Account.Msg.NetworkError" xml:space="preserve">
+    <value>Could not reach the server. Check your connection and try again.</value>
+  </data>
+  <data name="Account.Msg.Cancelled" xml:space="preserve">
+    <value>The operation was cancelled.</value>
+  </data>
+  <data name="Account.Msg.Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
+  <data name="Account.Msg.OrgNameRequired" xml:space="preserve">
+    <value>Enter an organization name.</value>
+  </data>
+  <data name="Account.Msg.OrgNameInvalid" xml:space="preserve">
+    <value>The organization name must not contain control characters.</value>
+  </data>
+  <data name="Account.Msg.OrgNameLength" xml:space="preserve">
+    <value>The organization name must be between 3 and 200 characters.</value>
+  </data>
+  <data name="Account.Msg.CreateOrgFailed" xml:space="preserve">
+    <value>Could not create the organization.</value>
+  </data>
+  <data name="Org.Eyebrow" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="Org.Title" xml:space="preserve">
+    <value>Organization &amp; members</value>
+  </data>
+  <data name="Org.Subtitle" xml:space="preserve">
+    <value>Review the active organization and manage its members using the real Backend API.</value>
+  </data>
+  <data name="Org.GoToAccount" xml:space="preserve">
+    <value>Go to Account</value>
+  </data>
+  <data name="Org.PersonalTitle" xml:space="preserve">
+    <value>Organization management is unavailable in a Personal workspace</value>
+  </data>
+  <data name="Org.PersonalText" xml:space="preserve">
+    <value>Switch to an Organization workspace or create a new organization from the Account page.</value>
+  </data>
+  <data name="Org.CurrentWorkspace" xml:space="preserve">
+    <value>Current organization</value>
+  </data>
+  <data name="Org.RefreshWorkspaceInfo" xml:space="preserve">
+    <value>Refresh workspace info</value>
+  </data>
+  <data name="Org.PermissionDeniedTitle" xml:space="preserve">
+    <value>Members are not available for your role</value>
+  </data>
+  <data name="Org.PermissionDeniedText" xml:space="preserve">
+    <value>Viewing and managing members requires the workspace's organization_owner role. Your current roles: {0}.</value>
+  </data>
+  <data name="Org.BackendAuthoritativeNote" xml:space="preserve">
+    <value>The Backend enforces all member permissions; controls are hidden when your workspace roles do not include the management role.</value>
+  </data>
+  <data name="Org.MembersTitle" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Org.MembersCount" xml:space="preserve">
+    <value>{0} members</value>
+  </data>
+  <data name="Org.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Org.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Org.LoadingMembers" xml:space="preserve">
+    <value>Loading members…</value>
+  </data>
+  <data name="Org.EmptyMembers" xml:space="preserve">
+    <value>No members were returned.</value>
+  </data>
+  <data name="Org.MemberId" xml:space="preserve">
+    <value>Membership ID</value>
+  </data>
+  <data name="Org.JoinedAt" xml:space="preserve">
+    <value>Joined</value>
+  </data>
+  <data name="Org.OwnerRoleHint" xml:space="preserve">
+    <value>The workspace owner's membership roles cannot be changed here.</value>
+  </data>
+  <data name="Org.SelfActionHint" xml:space="preserve">
+    <value>You cannot remove or change your own membership from this page.</value>
+  </data>
+  <data name="Org.EditRoles" xml:space="preserve">
+    <value>Edit roles</value>
+  </data>
+  <data name="Org.SaveRoles" xml:space="preserve">
+    <value>Save roles</value>
+  </data>
+  <data name="Org.SavingRoles" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Org.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Org.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Org.ConfirmRemove" xml:space="preserve">
+    <value>Remove member «{0}»?</value>
+  </data>
+  <data name="Org.ConfirmRemoveText" xml:space="preserve">
+    <value>The member loses access to this workspace. This action marks the membership as removed.</value>
+  </data>
+  <data name="Org.ConfirmRemoveButton" xml:space="preserve">
+    <value>Remove member</value>
+  </data>
+  <data name="Org.RemovingMember" xml:space="preserve">
+    <value>Removing…</value>
+  </data>
+  <data name="Org.CancelRemove" xml:space="preserve">
+    <value>Keep member</value>
+  </data>
+  <data name="Org.AddMemberTitle" xml:space="preserve">
+    <value>Add existing user</value>
+  </data>
+  <data name="Org.AddMemberDescription" xml:space="preserve">
+    <value>The Backend adds existing users by numeric user ID; email invitations and user search are not supported by the current API.</value>
+  </data>
+  <data name="Org.UserIdLabel" xml:space="preserve">
+    <value>User ID</value>
+  </data>
+  <data name="Org.UserIdPlaceholder" xml:space="preserve">
+    <value>Internal numeric user ID</value>
+  </data>
+  <data name="Org.RolesLabel" xml:space="preserve">
+    <value>Roles (optional)</value>
+  </data>
+  <data name="Org.DefaultRoleNote" xml:space="preserve">
+    <value>If no role is selected, the Backend applies the default user role.</value>
+  </data>
+  <data name="Org.AddMemberButton" xml:space="preserve">
+    <value>Add member</value>
+  </data>
+  <data name="Org.AddingMember" xml:space="preserve">
+    <value>Adding…</value>
+  </data>
+  <data name="Org.RoleEditTitle" xml:space="preserve">
+    <value>Edit roles for {0}</value>
+  </data>
+  <data name="Org.RoleCatalogHint" xml:space="preserve">
+    <value>Assignable roles are active non-administrator roles returned by the role catalog.</value>
+  </data>
+  <data name="Org.RoleCatalogUnavailable" xml:space="preserve">
+    <value>Role selection and role changes are disabled because the role catalog (GET api/roles) requires the global roles.read permission, which workspace managers do not receive. Adding a member without roles and removing members still work.</value>
+  </data>
+  <data name="Org.MemberAddedNotice" xml:space="preserve">
+    <value>Member «{0}» was added.</value>
+  </data>
+  <data name="Org.RolesUpdatedNotice" xml:space="preserve">
+    <value>Roles for «{0}» were updated.</value>
+  </data>
+  <data name="Org.MemberRemovedNotice" xml:space="preserve">
+    <value>Member «{0}» was removed.</value>
+  </data>
+  <data name="Org.Msg.MembersLoadFailed" xml:space="preserve">
+    <value>Could not load workspace members.</value>
+  </data>
+  <data name="Org.Msg.UserIdInvalid" xml:space="preserve">
+    <value>Enter a valid numeric user ID.</value>
+  </data>
+  <data name="Org.Msg.RoleInvalid" xml:space="preserve">
+    <value>Select valid roles.</value>
+  </data>
+  <data name="Org.Msg.RoleRequired" xml:space="preserve">
+    <value>Select at least one role.</value>
+  </data>
+  <data name="Org.Msg.MemberNotFound" xml:space="preserve">
+    <value>The member could not be found.</value>
+  </data>
+  <data name="Org.Msg.AddMemberFailed" xml:space="preserve">
+    <value>Could not add the member.</value>
+  </data>
+  <data name="Org.Msg.UpdateRolesFailed" xml:space="preserve">
+    <value>Could not update roles.</value>
+  </data>
+  <data name="Org.Msg.RemoveMemberFailed" xml:space="preserve">
+    <value>Could not remove the member.</value>
+  </data>
+  <data name="Org.Msg.RolesLoadFailed" xml:space="preserve">
+    <value>Could not load the role catalog.</value>
+  </data>
+  <data name="Org.MemberStatus.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Org.MemberStatus.Suspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="Org.MemberStatus.Removed" xml:space="preserve">
+    <value>Removed</value>
+  </data>
+  <data name="Org.MemberStatus.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Usage.Eyebrow" xml:space="preserve">
+    <value>Plan &amp; usage</value>
+  </data>
+  <data name="Usage.Title" xml:space="preserve">
+    <value>Plan, limits &amp; usage</value>
+  </data>
+  <data name="Usage.Subtitle" xml:space="preserve">
+    <value>Review the active workspace plan, limits and current usage from the Backend.</value>
+  </data>
+  <data name="Usage.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Usage.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Usage.Loading" xml:space="preserve">
+    <value>Loading plan and usage…</value>
+  </data>
+  <data name="Usage.LoadFailedTitle" xml:space="preserve">
+    <value>Could not load plan and usage</value>
+  </data>
+  <data name="Usage.PlanTitle" xml:space="preserve">
+    <value>Current plan</value>
+  </data>
+  <data name="Usage.PlanName" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Usage.PlanUnavailable" xml:space="preserve">
+    <value>No serviceable plan configured</value>
+  </data>
+  <data name="Usage.PlanCode" xml:space="preserve">
+    <value>Plan code</value>
+  </data>
+  <data name="Usage.Serviceability" xml:space="preserve">
+    <value>Service status</value>
+  </data>
+  <data name="Usage.Serviceable" xml:space="preserve">
+    <value>Serviceable</value>
+  </data>
+  <data name="Usage.NotServiceable" xml:space="preserve">
+    <value>Not serviceable</value>
+  </data>
+  <data name="Usage.Source" xml:space="preserve">
+    <value>Limit source</value>
+  </data>
+  <data name="Usage.ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="Usage.PeriodStart" xml:space="preserve">
+    <value>Period start</value>
+  </data>
+  <data name="Usage.PeriodEnd" xml:space="preserve">
+    <value>Period end</value>
+  </data>
+  <data name="Usage.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Usage.NextReset" xml:space="preserve">
+    <value>Next reset</value>
+  </data>
+  <data name="Usage.LimitsTitle" xml:space="preserve">
+    <value>Limits &amp; usage</value>
+  </data>
+  <data name="Usage.LimitsDescription" xml:space="preserve">
+    <value>Limits and usage are shown only when the Backend reports them as available; unavailable values are not treated as zero or unlimited.</value>
+  </data>
+  <data name="Usage.Used" xml:space="preserve">
+    <value>Used</value>
+  </data>
+  <data name="Usage.Limit" xml:space="preserve">
+    <value>Limit</value>
+  </data>
+  <data name="Usage.Remaining" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="Usage.Available" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="Usage.LimitUnavailable" xml:space="preserve">
+    <value>Limit unavailable</value>
+  </data>
+  <data name="Usage.Exhausted" xml:space="preserve">
+    <value>Limit exhausted</value>
+  </data>
+  <data name="Usage.ProgressUnavailableNote" xml:space="preserve">
+    <value>Progress is shown only when both usage and limit are available.</value>
+  </data>
+  <data name="Usage.UnavailableExplanation" xml:space="preserve">
+    <value>This workspace cannot currently perform operations that depend on plan limits because its limits are unavailable (no serviceable plan is configured).</value>
+  </data>
+  <data name="Usage.PlanManagedInternally" xml:space="preserve">
+    <value>Plan changes and subscriptions are managed internally. No payment functionality is available in the app.</value>
+  </data>
+  <data name="Usage.Clamped" xml:space="preserve">
+    <value>Limited by the system maximum ({0}).</value>
+  </data>
+  <data name="Usage.Dimension.MaxDocuments" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Usage.Dimension.MaxFileSizeBytes" xml:space="preserve">
+    <value>Maximum file size</value>
+  </data>
+  <data name="Usage.Dimension.MaxTotalStorageBytes" xml:space="preserve">
+    <value>Total storage</value>
+  </data>
+  <data name="Usage.Dimension.MaxMembers" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Usage.Dimension.MaxChatMessages" xml:space="preserve">
+    <value>Chat messages</value>
+  </data>
+  <data name="Usage.Dimension.MaxDocumentUploads" xml:space="preserve">
+    <value>Document uploads</value>
+  </data>
+  <data name="Usage.Dimension.Unknown" xml:space="preserve">
+    <value>Unknown resource</value>
+  </data>
+  <data name="Usage.Period.Daily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="Usage.Period.CalendarMonth" xml:space="preserve">
+    <value>Calendar month</value>
+  </data>
+  <data name="Usage.Period.SubscriptionCycle" xml:space="preserve">
+    <value>Subscription cycle</value>
+  </data>
+  <data name="Usage.Period.DemoSession" xml:space="preserve">
+    <value>Demo session</value>
+  </data>
+  <data name="Usage.Period.Current" xml:space="preserve">
+    <value>Current (non-resetting)</value>
+  </data>
+  <data name="Usage.Period.CustomInterval" xml:space="preserve">
+    <value>Custom interval</value>
+  </data>
+  <data name="Usage.Period.Unknown" xml:space="preserve">
+    <value>Unknown period</value>
+  </data>
+  <data name="Usage.Source.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Usage.Source.Default" xml:space="preserve">
+    <value>Fallback default</value>
+  </data>
+  <data name="Usage.Source.Plan" xml:space="preserve">
+    <value>Assigned plan</value>
+  </data>
+  <data name="Usage.Source.DemoPlan" xml:space="preserve">
+    <value>Demo plan</value>
+  </data>
+  <data name="Usage.Source.TenantOverride" xml:space="preserve">
+    <value>Workspace override</value>
+  </data>
+  <data name="Usage.Msg.LimitsLoadFailed" xml:space="preserve">
+    <value>Could not load plan limits.</value>
+  </data>
+  <data name="Usage.Msg.UsageLoadFailed" xml:space="preserve">
+    <value>Could not load workspace usage.</value>
+  </data>
 </root>

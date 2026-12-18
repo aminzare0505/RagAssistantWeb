@@ -2,6 +2,7 @@ using RagAssistant.Client;
 using RagAssistant.Web.Authentication;
 using RagAssistant.Web.Chat;
 using RagAssistant.Web.Components;
+using RagAssistant.Web.Account;
 using RagAssistant.Web.Documents;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Preferences;
@@ -34,6 +35,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddRagAssistantSeo(builder.Configuration);
 
 // Document use cases: wrap the circuit-scoped generated client; no HTTP in components.
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IOrganizationService, OrganizationService>();
+builder.Services.AddScoped<IPlanUsageService, PlanUsageService>();
 builder.Services.AddScoped<IDocumentUploadApi, DocumentUploadApi>();
 builder.Services.AddScoped<IDocumentCatalogNotifier, DocumentCatalogNotifier>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();

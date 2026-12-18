@@ -1,0 +1,577 @@
+@page "/usage"
+@attribute [Authorize]
+@implements IDisposable
+@inject ITenantContext TenantContext
+@inject IPlanUsageService PlanUsageService
+@inject LocalizationService Loc
+
+<div class="usage-page">
+    <header class="usage-header">
+        <div class="usage-heading">
+            <span class="usage-eyebrow">@Loc["Usage.Eyebrow"]</span>
+            <h1>@Loc["Usage.Title"]</h1>
+            <p class="usage-subtitle">@Loc["Usage.Subtitle"]</p>
+        </div>
+        <div class="usage-header-actions">
+            <button type="button" class="usage-button is-ghost" @onclick="LoadAsync" disabled="@_loading">
+                @Loc["Usage.Refresh"]
+            </button>
+        </div>
+    </header>
+
+    @if (TenantContext.ActiveTenantPublicId is null)
+    {
+        <WorkspaceStatePanel />
+    }
+    else
+    {
+        @if (TenantContext.ActiveWorkspace is { } workspace)
+        {
+            <section class="usage-card usage-workspace-card">
+                <div class="usage-workspace-head">
+                    <span class="usage-workspace-avatar" aria-hidden="true">@WorkspaceInitial(workspace)</span>
+                    <div>
+                        <span class="usage-eyebrow">@Loc["Account.ActiveWorkspaceTitle"]</span>
+                        <h2 class="usage-workspace-name">@WorkspaceDisplay.Name(workspace, Loc)</h2>
+                        <div class="usage-badges">
+                            <span class="usage-badge is-type">@WorkspaceDisplay.TypeLabel(workspace, Loc)</span>
+                            <span class="usage-badge">@(workspace.IsOwner ? Loc["Workspace.UI.Owner"] : Loc["Account.Member"])</span>
+                            @if (workspace.Roles is { Count: > 0 })
+                            {
+                                @foreach (var role in workspace.Roles)
+                                {
+                                    <span class="usage-badge">@role</span>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+        }
+
+        @if (_loading && _limits is null && _usage is null)
+        {
+            <section class="usage-card usage-loading" role="status">
+                <span class="spinner-border" aria-hidden="true"></span>
+                <h2>@Loc["Usage.Loading"]</h2>
+            </section>
+        }
+        else if (_limits is null && _usage is null && _limitsError is not null && _usageError is not null)
+        {
+            <section class="usage-card usage-error-card" role="alert">
+                <h2>@Loc["Usage.LoadFailedTitle"]</h2>
+                <p>@_limitsError</p>
+                @if (!string.Equals(_limitsError, _usageError, StringComparison.Ordinal))
+                {
+                    <p>@_usageError</p>
+                }
+                <div class="usage-form-actions">
+                    <button type="button" class="usage-button is-primary" @onclick="LoadAsync">
+                        @Loc["Usage.Retry"]
+                    </button>
+                </div>
+            </section>
+        }
+        else
+        {
+            @if (_limitsError is not null)
+            {
+                <div class="usage-alert is-error" role="alert">@_limitsError</div>
+            }
+            @if (_usageError is not null)
+            {
+                <div class="usage-alert is-error" role="alert">@_usageError</div>
+            }
+
+            <section class="usage-card">
+                <h2>@Loc["Usage.PlanTitle"]</h2>
+                <dl class="usage-facts">
+                    <dt>@Loc["Usage.PlanName"]</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(PlanName) ? Loc["Usage.PlanUnavailable"] : PlanName)</dd>
+
+                    <dt>@Loc["Usage.PlanCode"]</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(PlanCode) ? Loc["Common.Unavailable"] : PlanCode)</dd>
+
+                    <dt>@Loc["Usage.Serviceability"]</dt>
+                    <dd>
+                        @if (Serviceable is null)
+                        {
+                            <span class="usage-badge">@Loc["Common.Unavailable"]</span>
+                        }
+                        else if (Serviceable.Value)
+                        {
+                            <span class="usage-badge is-ready">@Loc["Usage.Serviceable"]</span>
+                        }
+                        else
+                        {
+                            <span class="usage-badge is-unavailable">@Loc["Usage.NotServiceable"]</span>
+                        }
+                    </dd>
+
+                    @if (_limits is not null)
+                    {
+                        <dt>@Loc["Usage.Source"]</dt>
+                        <dd>@AccountFormat.SourceLabel(_limits.Source, Loc)</dd>
+                    }
+
+                    @if (_limits?.ValidUntilUtc is not null)
+                    {
+                        <dt>@Loc["Usage.ValidUntil"]</dt>
+                        <dd>@AccountFormat.Date(_limits.ValidUntilUtc, Loc)</dd>
+                    }
+
+                    @if (PeriodStart is not null)
+                    {
+                        <dt>@Loc["Usage.PeriodStart"]</dt>
+                        <dd>@AccountFormat.Date(PeriodStart, Loc)</dd>
+                    }
+
+                    @if (PeriodEnd is not null)
+                    {
+                        <dt>@Loc["Usage.PeriodEnd"]</dt>
+                        <dd>@AccountFormat.Date(PeriodEnd, Loc)</dd>
+                    }
+                </dl>
+
+                @if (Serviceable == false)
+                {
+                    <div class="usage-alert is-warning" role="status">@Loc["Usage.UnavailableExplanation"]</div>
+                }
+
+                <p class="usage-hint">@Loc["Usage.PlanManagedInternally"]</p>
+            </section>
+
+            <section class="usage-card">
+                <div class="usage-section-head">
+                    <div>
+                        <h2>@Loc["Usage.LimitsTitle"]</h2>
+                        <p class="usage-card-text">@Loc["Usage.LimitsDescription"]</p>
+                    </div>
+                    <button type="button" class="usage-button is-small" @onclick="LoadAsync" disabled="@_loading">
+                        @Loc["Usage.Refresh"]
+                    </button>
+                </div>
+
+                <div class="usage-rows">
+                    @foreach (var row in BuildRows())
+                    {
+                        var limitKnown = row.IsServiceable && row.Limit is > 0;
+                        var exhausted = IsExhausted(row);
+                        var progressKnown = CanShowProgress(row);
+
+                        <article class="usage-row @(limitKnown ? (exhausted ? "is-exhausted" : "is-ready") : "is-unavailable")">
+                            <div class="usage-row-head">
+                                <h3>@AccountFormat.DimensionLabel(row.Dimension, Loc)</h3>
+                                <div class="usage-badges">
+                                    @if (!limitKnown)
+                                    {
+                                        <span class="usage-badge is-unavailable">@Loc["Usage.LimitUnavailable"]</span>
+                                    }
+                                    else if (exhausted)
+                                    {
+                                        <span class="usage-badge is-exhausted">@Loc["Usage.Exhausted"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="usage-badge is-ready">@Loc["Usage.Available"]</span>
+                                    }
+                                    @if (row.Source is { } source)
+                                    {
+                                        <span class="usage-badge">@AccountFormat.SourceLabel(source, Loc)</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="usage-values">
+                                <div class="usage-value">
+                                    <span>@Loc["Usage.Used"]</span>
+                                    <strong>@(limitKnown && row.Used is not null ? AccountFormat.UsedValue(row.Dimension, row.Used, Loc) : Loc["Common.Unavailable"])</strong>
+                                </div>
+                                <div class="usage-value">
+                                    <span>@Loc["Usage.Limit"]</span>
+                                    <strong>@(limitKnown ? AccountFormat.LimitValue(row.Dimension, row.Limit, Loc) : Loc["Common.Unavailable"])</strong>
+                                </div>
+                                <div class="usage-value">
+                                    <span>@Loc["Usage.Remaining"]</span>
+                                    <strong>@(limitKnown && row.Remaining is not null ? AccountFormat.UsedValue(row.Dimension, row.Remaining, Loc) : Loc["Common.Unavailable"])</strong>
+                                </div>
+                            </div>
+
+                            @if (progressKnown)
+                            {
+                                <div class="usage-progress"
+                                     role="progressbar"
+                                     aria-label="@AccountFormat.DimensionLabel(row.Dimension, Loc)"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100"
+                                     aria-valuenow="@ProgressPercent(row)"
+                                     aria-valuetext="@($"{AccountFormat.UsedValue(row.Dimension, row.Used, Loc)} / {AccountFormat.LimitValue(row.Dimension, row.Limit, Loc)}")">
+                                    <span class="usage-progress-fill @(exhausted ? "is-exhausted" : string.Empty)"
+                                          style="@ProgressStyle(row)"></span>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="usage-row-note">@Loc["Usage.ProgressUnavailableNote"]</p>
+                            }
+
+                            <div class="usage-row-meta">
+                                @if (row.PeriodType is { } periodType)
+                                {
+                                    <span>@Loc["Usage.Period"]: @AccountFormat.PeriodLabel(periodType, Loc)</span>
+                                }
+                                @if (row.PeriodStart is not null)
+                                {
+                                    <span>@Loc["Usage.PeriodStart"]: @AccountFormat.Date(row.PeriodStart, Loc)</span>
+                                }
+                                @if (row.PeriodEnd is not null)
+                                {
+                                    <span>@Loc["Usage.PeriodEnd"]: @AccountFormat.Date(row.PeriodEnd, Loc)</span>
+                                }
+                                @if (row.NextReset is not null)
+                                {
+                                    <span>@Loc["Usage.NextReset"]: @AccountFormat.Date(row.NextReset, Loc)</span>
+                                }
+                                @if (row.IsClamped && row.SystemMaximum is > 0)
+                                {
+                                    <span>@Loc["Usage.Clamped", AccountFormat.LimitValue(row.Dimension, row.SystemMaximum, Loc)]</span>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    private bool _disposed;
+    private EffectiveLimitsModel? _limits;
+    private TenantUsageModel? _usage;
+    private bool _loading;
+    private string? _limitsError;
+    private string? _usageError;
+    private int _loadVersion;
+    private CancellationTokenSource? _loadCts;
+
+    private string? PlanName => !string.IsNullOrWhiteSpace(_limits?.PlanName)
+        ? _limits!.PlanName
+        : !string.IsNullOrWhiteSpace(_usage?.PlanName)
+            ? _usage!.PlanName
+            : null;
+
+    private string? PlanCode => !string.IsNullOrWhiteSpace(_limits?.PlanCode)
+        ? _limits!.PlanCode
+        : !string.IsNullOrWhiteSpace(_usage?.PlanCode)
+            ? _usage!.PlanCode
+            : null;
+
+    private bool? Serviceable
+    {
+        get
+        {
+            if (_limits is null && _usage is null)
+            {
+                return null;
+            }
+
+            var serviceable = true;
+
+            if (_limits is not null)
+            {
+                serviceable &= _limits.IsServiceable;
+            }
+
+            if (_usage is not null)
+            {
+                serviceable &= _usage.IsServiceable;
+            }
+
+            return serviceable;
+        }
+    }
+
+    private DateTimeOffset? PeriodStart
+    {
+        get
+        {
+            if (_usage is not null)
+            {
+                return _usage.PeriodStartUtc;
+            }
+
+            if (_limits is not null && _limits.UsagePeriodStartUtc != default)
+            {
+                return _limits.UsagePeriodStartUtc;
+            }
+
+            return null;
+        }
+    }
+
+    private DateTimeOffset? PeriodEnd
+    {
+        get
+        {
+            if (_usage?.PeriodEndUtc is not null)
+            {
+                return _usage.PeriodEndUtc;
+            }
+
+            if (_limits?.UsagePeriodEndUtc is not null)
+            {
+                return _limits.UsagePeriodEndUtc;
+            }
+
+            return null;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.Changed += HandleChanged;
+        TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+
+        if (TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private void HandleChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void HandleWorkspaceChanged()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(HandleWorkspaceChangedAsync);
+    }
+
+    private async Task HandleWorkspaceChangedAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _loadCts?.Cancel();
+        _loadVersion++;
+        _limits = null;
+        _usage = null;
+        _loading = false;
+        _limitsError = null;
+        _usageError = null;
+        StateHasChanged();
+
+        if (!_disposed && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_loading || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        var version = ++_loadVersion;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _loadCts = cts;
+
+        _loading = true;
+        _limitsError = null;
+        _usageError = null;
+        StateHasChanged();
+
+        var limitsTask = PlanUsageService.GetLimitsAsync(cts.Token);
+        var usageTask = PlanUsageService.GetUsageAsync(cts.Token);
+        await Task.WhenAll(limitsTask, usageTask);
+
+        if (_disposed
+            || version != _loadVersion
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        _loading = false;
+
+        var limitsResult = limitsTask.Result;
+
+        if (limitsResult.IsSuccess && limitsResult.Value is not null)
+        {
+            _limits = limitsResult.Value;
+        }
+        else
+        {
+            _limits = null;
+            _limitsError = limitsResult.Message ?? Loc["Usage.Msg.LimitsLoadFailed"];
+        }
+
+        var usageResult = usageTask.Result;
+
+        if (usageResult.IsSuccess && usageResult.Value is not null)
+        {
+            _usage = usageResult.Value;
+        }
+        else
+        {
+            _usage = null;
+            _usageError = usageResult.Message ?? Loc["Usage.Msg.UsageLoadFailed"];
+        }
+    }
+
+    private IReadOnlyList<UsageRow> BuildRows()
+    {
+        var rows = new List<UsageRow>();
+        var usageDimensions = _usage?.Dimensions?.ToList() ?? [];
+        var limitEntries = _limits?.Limits?.ToList() ?? [];
+        var represented = new HashSet<PlanLimitDimension>();
+
+        foreach (var usage in usageDimensions)
+        {
+            represented.Add(usage.Dimension);
+            var limitInfo = limitEntries.FirstOrDefault(limit => limit.Dimension == usage.Dimension);
+            var serviceable = usage.IsServiceable && usage.Limit > 0;
+
+            rows.Add(new UsageRow
+            {
+                Dimension = usage.Dimension,
+                Limit = serviceable ? usage.Limit : null,
+                Used = serviceable ? usage.Used : null,
+                Remaining = serviceable ? usage.Remaining : null,
+                IsServiceable = serviceable,
+                Source = usage.Source,
+                PeriodType = usage.PeriodType,
+                PeriodStart = usage.PeriodStartUtc,
+                PeriodEnd = usage.PeriodEndUtc,
+                NextReset = usage.NextResetUtc,
+                IsClamped = limitInfo?.IsClamped == true,
+                SystemMaximum = limitInfo?.SystemMaximum,
+            });
+        }
+
+        foreach (var dimensionValue in new[] { 1, 2, 3, 4, 5, 6 })
+        {
+            var dimension = (PlanLimitDimension)dimensionValue;
+
+            if (represented.Contains(dimension))
+            {
+                continue;
+            }
+
+            var limitInfo = limitEntries.FirstOrDefault(limit => limit.Dimension == dimension);
+
+            if (limitInfo is null)
+            {
+                rows.Add(new UsageRow
+                {
+                    Dimension = dimension,
+                    IsServiceable = false,
+                });
+
+                continue;
+            }
+
+            var serviceable = _limits?.IsServiceable == true && limitInfo.Value > 0;
+
+            rows.Add(new UsageRow
+            {
+                Dimension = dimension,
+                Limit = serviceable ? limitInfo.Value : null,
+                Used = null,
+                Remaining = null,
+                IsServiceable = serviceable,
+                Source = limitInfo.Source,
+                PeriodType = limitInfo.PeriodType,
+                PeriodStart = limitInfo.PeriodStartUtc,
+                PeriodEnd = limitInfo.PeriodEndUtc,
+                NextReset = limitInfo.NextResetUtc,
+                IsClamped = limitInfo.IsClamped,
+                SystemMaximum = limitInfo.SystemMaximum,
+            });
+        }
+
+        return rows;
+    }
+
+    private static bool CanShowProgress(UsageRow row)
+        => row.IsServiceable && row.Used is not null && row.Limit is > 0;
+
+    private static bool IsExhausted(UsageRow row)
+        => CanShowProgress(row)
+           && (row.Used!.Value >= row.Limit!.Value || row.Remaining is <= 0);
+
+    private static int ProgressPercent(UsageRow row)
+    {
+        if (!CanShowProgress(row))
+        {
+            return 0;
+        }
+
+        return (int)Math.Round(Math.Clamp(row.Used!.Value * 100d / row.Limit!.Value, 0, 100));
+    }
+
+    private static string ProgressStyle(UsageRow row)
+    {
+        if (!CanShowProgress(row))
+        {
+            return string.Empty;
+        }
+
+        var percent = Math.Clamp(row.Used!.Value * 100d / row.Limit!.Value, 0, 100);
+        return FormattableString.Invariant($"width: {percent:0.#}%");
+    }
+
+    private string WorkspaceInitial(UserWorkspaceModel workspace)
+    {
+        var name = WorkspaceDisplay.Name(workspace, Loc).Trim();
+        return name.Length == 0 ? "W" : name[..1].ToUpperInvariant();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleChanged;
+        TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+    }
+
+    private sealed class UsageRow
+    {
+        public required PlanLimitDimension Dimension { get; init; }
+        public long? Limit { get; init; }
+        public long? Used { get; init; }
+        public long? Remaining { get; init; }
+        public bool IsServiceable { get; init; }
+        public PlanLimitSource? Source { get; init; }
+        public PlanLimitPeriodType? PeriodType { get; init; }
+        public DateTimeOffset? PeriodStart { get; init; }
+        public DateTimeOffset? PeriodEnd { get; init; }
+        public DateTimeOffset? NextReset { get; init; }
+        public bool IsClamped { get; init; }
+        public long? SystemMaximum { get; init; }
+    }
+}

@@ -1473,4 +1473,502 @@
   <data name="Doc.Validation.VisibilityInvalid" xml:space="preserve">
     <value>یک مقدار دسترسی معتبر (خصوصی یا سازمانی) انتخاب کنید.</value>
   </data>
+  <data name="Common.Unavailable" xml:space="preserve">
+    <value>نامشخص</value>
+  </data>
+  <data name="NavAccount" xml:space="preserve">
+    <value>حساب کاربری</value>
+  </data>
+  <data name="NavOrganization" xml:space="preserve">
+    <value>سازمان</value>
+  </data>
+  <data name="NavUsage" xml:space="preserve">
+    <value>طرح و مصرف</value>
+  </data>
+  <data name="Account.Eyebrow" xml:space="preserve">
+    <value>حساب و فضای کاری</value>
+  </data>
+  <data name="Account.Title" xml:space="preserve">
+    <value>حساب کاربری و فضاهای کاری</value>
+  </data>
+  <data name="Account.Subtitle" xml:space="preserve">
+    <value>هویت ورود، دسترسی به فضاهای کاری، فضای کاری فعال و ساخت سازمان جدید را بررسی کنید.</value>
+  </data>
+  <data name="Account.RefreshWorkspaces" xml:space="preserve">
+    <value>بازخوانی فضاهای کاری</value>
+  </data>
+  <data name="Account.ProfileTitle" xml:space="preserve">
+    <value>حساب کاربری واردشده</value>
+  </data>
+  <data name="Account.LoadingProfile" xml:space="preserve">
+    <value>در حال بارگذاری حساب…</value>
+  </data>
+  <data name="Account.UserName" xml:space="preserve">
+    <value>نام کاربری</value>
+  </data>
+  <data name="Account.UserId" xml:space="preserve">
+    <value>شناسه کاربر</value>
+  </data>
+  <data name="Account.Email" xml:space="preserve">
+    <value>ایمیل</value>
+  </data>
+  <data name="Account.GlobalRoles" xml:space="preserve">
+    <value>نقش‌های سراسری</value>
+  </data>
+  <data name="Account.NoRoles" xml:space="preserve">
+    <value>بدون نقش سراسری</value>
+  </data>
+  <data name="Account.GlobalPermissions" xml:space="preserve">
+    <value>مجوزهای سراسری ({0})</value>
+  </data>
+  <data name="Account.PermissionsNote" xml:space="preserve">
+    <value>مجوزهای هر فضای کاری توسط نقش شما در آن فضای کاری تعیین می‌شود و اینجا نمایش داده نمی‌شود.</value>
+  </data>
+  <data name="Account.ActiveWorkspaceTitle" xml:space="preserve">
+    <value>فضای کاری فعال</value>
+  </data>
+  <data name="Account.ActiveWorkspaceDescription" xml:space="preserve">
+    <value>فضای کاری استفاده‌شده برای اسناد، گفتگو، اعضا و مصرف.</value>
+  </data>
+  <data name="Account.LoadingWorkspaces" xml:space="preserve">
+    <value>در حال بارگذاری فضاهای کاری…</value>
+  </data>
+  <data name="Account.WorkspacesLoadFailed" xml:space="preserve">
+    <value>بارگذاری فضاهای کاری ممکن نشد.</value>
+  </data>
+  <data name="Account.WorkspacesTitle" xml:space="preserve">
+    <value>فضاهای کاری در دسترس</value>
+  </data>
+  <data name="Account.WorkspacesDescription" xml:space="preserve">
+    <value>هر فضای کاری اسناد، گفتگوها و اعضای خود را دارد. با تغییر فضای کاری، داده‌های مخصوص فضای کاری قبلی از صفحه‌ها پاک می‌شود.</value>
+  </data>
+  <data name="Account.CurrentWorkspaceBadge" xml:space="preserve">
+    <value>فعال</value>
+  </data>
+  <data name="Account.SwitchingWorkspace" xml:space="preserve">
+    <value>در حال تغییر فضای کاری…</value>
+  </data>
+  <data name="Account.SwitchWorkspace" xml:space="preserve">
+    <value>تغییر</value>
+  </data>
+  <data name="Account.Member" xml:space="preserve">
+    <value>عضو</value>
+  </data>
+  <data name="Account.OpenOrganization" xml:space="preserve">
+    <value>باز کردن سازمان</value>
+  </data>
+  <data name="Account.OpenUsage" xml:space="preserve">
+    <value>مشاهده طرح و مصرف</value>
+  </data>
+  <data name="Account.WorkspaceId" xml:space="preserve">
+    <value>شناسه فضای کاری</value>
+  </data>
+  <data name="Account.RolesLabel" xml:space="preserve">
+    <value>نقش‌ها</value>
+  </data>
+  <data name="Account.NoWorkspaces" xml:space="preserve">
+    <value>هیچ فضای کاری برای این حساب در دسترس نیست.</value>
+  </data>
+  <data name="Account.NoWorkspaceSelected" xml:space="preserve">
+    <value>فضای کاری انتخاب نشده است. از فهرست زیر یکی را انتخاب کنید.</value>
+  </data>
+  <data name="Account.CreateOrgTitle" xml:space="preserve">
+    <value>ساخت سازمان</value>
+  </data>
+  <data name="Account.CreateOrgDescription" xml:space="preserve">
+    <value>یک فضای کاری سازمانی جدید بسازید. شما مالک آن می‌شوید و می‌توانید عضو اضافه کنید. تغییر نام، بایگانی و حذف در Backend فعلی پشتیبانی نمی‌شود.</value>
+  </data>
+  <data name="Account.CreateOrgNameLabel" xml:space="preserve">
+    <value>نام سازمان</value>
+  </data>
+  <data name="Account.CreateOrgNamePlaceholder" xml:space="preserve">
+    <value>مثلاً RA-UI-Test-Org-A</value>
+  </data>
+  <data name="Account.CreateOrgHint" xml:space="preserve">
+    <value>نام باید بین ۳ تا ۲۰۰ نویسه باشد و کاراکتر کنترلی نداشته باشد.</value>
+  </data>
+  <data name="Account.CreatingOrg" xml:space="preserve">
+    <value>در حال ساخت…</value>
+  </data>
+  <data name="Account.CreateOrgButton" xml:space="preserve">
+    <value>ساخت سازمان</value>
+  </data>
+  <data name="Account.OrgCreatedNotice" xml:space="preserve">
+    <value>سازمان «{0}» ساخته و انتخاب شد.</value>
+  </data>
+  <data name="Account.Msg.ValidationFailed" xml:space="preserve">
+    <value>درخواست معتبر نبود.</value>
+  </data>
+  <data name="Account.Msg.SessionExpired" xml:space="preserve">
+    <value>نشست شما منقضی شده است. لطفاً دوباره وارد شوید.</value>
+  </data>
+  <data name="Account.Msg.Forbidden" xml:space="preserve">
+    <value>شما مجوز انجام این عملیات را ندارید.</value>
+  </data>
+  <data name="Account.Msg.NotFound" xml:space="preserve">
+    <value>مورد درخواستی پیدا نشد.</value>
+  </data>
+  <data name="Account.Msg.Conflict" xml:space="preserve">
+    <value>درخواست با وضعیت فعلی تضاد دارد.</value>
+  </data>
+  <data name="Account.Msg.ServerError" xml:space="preserve">
+    <value>سرور نتوانست درخواست را تکمیل کند. لطفاً بعداً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Account.Msg.Timeout" xml:space="preserve">
+    <value>درخواست با تایم‌اوت مواجه شد. دوباره تلاش کنید.</value>
+  </data>
+  <data name="Account.Msg.NetworkError" xml:space="preserve">
+    <value>ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Account.Msg.Cancelled" xml:space="preserve">
+    <value>عملیات لغو شد.</value>
+  </data>
+  <data name="Account.Msg.Unexpected" xml:space="preserve">
+    <value>خطای غیرمنتظره‌ای رخ داد.</value>
+  </data>
+  <data name="Account.Msg.OrgNameRequired" xml:space="preserve">
+    <value>نام سازمان را وارد کنید.</value>
+  </data>
+  <data name="Account.Msg.OrgNameInvalid" xml:space="preserve">
+    <value>نام سازمان نباید کاراکتر کنترلی داشته باشد.</value>
+  </data>
+  <data name="Account.Msg.OrgNameLength" xml:space="preserve">
+    <value>نام سازمان باید بین ۳ تا ۲۰۰ نویسه باشد.</value>
+  </data>
+  <data name="Account.Msg.CreateOrgFailed" xml:space="preserve">
+    <value>ساخت سازمان ممکن نشد.</value>
+  </data>
+  <data name="Org.Eyebrow" xml:space="preserve">
+    <value>سازمان</value>
+  </data>
+  <data name="Org.Title" xml:space="preserve">
+    <value>سازمان و اعضا</value>
+  </data>
+  <data name="Org.Subtitle" xml:space="preserve">
+    <value>سازمان فعال را بررسی و اعضای آن را با API واقعی Backend مدیریت کنید.</value>
+  </data>
+  <data name="Org.GoToAccount" xml:space="preserve">
+    <value>رفتن به حساب کاربری</value>
+  </data>
+  <data name="Org.PersonalTitle" xml:space="preserve">
+    <value>مدیریت سازمان در فضای کاری شخصی در دسترس نیست</value>
+  </data>
+  <data name="Org.PersonalText" xml:space="preserve">
+    <value>به یک فضای کاری سازمانی بروید یا از صفحه حساب کاربری سازمان جدید بسازید.</value>
+  </data>
+  <data name="Org.CurrentWorkspace" xml:space="preserve">
+    <value>سازمان فعلی</value>
+  </data>
+  <data name="Org.RefreshWorkspaceInfo" xml:space="preserve">
+    <value>بازخوانی اطلاعات فضای کاری</value>
+  </data>
+  <data name="Org.PermissionDeniedTitle" xml:space="preserve">
+    <value>اعضا برای نقش شما در دسترس نیست</value>
+  </data>
+  <data name="Org.PermissionDeniedText" xml:space="preserve">
+    <value>مشاهده و مدیریت اعضا نیازمند نقش organization_owner در این فضای کاری است. نقش‌های فعلی شما: {0}.</value>
+  </data>
+  <data name="Org.BackendAuthoritativeNote" xml:space="preserve">
+    <value>سرور همه مجوزهای اعضا را کنترل می‌کند؛ اگر نقش‌های شما شامل نقش مدیریتی نباشد، کنترل‌ها نمایش داده نمی‌شوند.</value>
+  </data>
+  <data name="Org.MembersTitle" xml:space="preserve">
+    <value>اعضا</value>
+  </data>
+  <data name="Org.MembersCount" xml:space="preserve">
+    <value>{0} عضو</value>
+  </data>
+  <data name="Org.Refresh" xml:space="preserve">
+    <value>بازخوانی</value>
+  </data>
+  <data name="Org.Retry" xml:space="preserve">
+    <value>تلاش مجدد</value>
+  </data>
+  <data name="Org.LoadingMembers" xml:space="preserve">
+    <value>در حال بارگذاری اعضا…</value>
+  </data>
+  <data name="Org.EmptyMembers" xml:space="preserve">
+    <value>عضوی برگردانده نشد.</value>
+  </data>
+  <data name="Org.MemberId" xml:space="preserve">
+    <value>شناسه عضویت</value>
+  </data>
+  <data name="Org.JoinedAt" xml:space="preserve">
+    <value>تاریخ عضویت</value>
+  </data>
+  <data name="Org.OwnerRoleHint" xml:space="preserve">
+    <value>نقش‌های عضویت مالک فضای کاری در اینجا قابل تغییر نیستند.</value>
+  </data>
+  <data name="Org.SelfActionHint" xml:space="preserve">
+    <value>شما نمی‌توانید عضویت خود را از این صفحه حذف یا تغییر دهید.</value>
+  </data>
+  <data name="Org.EditRoles" xml:space="preserve">
+    <value>ویرایش نقش‌ها</value>
+  </data>
+  <data name="Org.SaveRoles" xml:space="preserve">
+    <value>ذخیره نقش‌ها</value>
+  </data>
+  <data name="Org.SavingRoles" xml:space="preserve">
+    <value>در حال ذخیره…</value>
+  </data>
+  <data name="Org.Cancel" xml:space="preserve">
+    <value>انصراف</value>
+  </data>
+  <data name="Org.Remove" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Org.ConfirmRemove" xml:space="preserve">
+    <value>عضو «{0}» حذف شود؟</value>
+  </data>
+  <data name="Org.ConfirmRemoveText" xml:space="preserve">
+    <value>این عضو دسترسی به این فضای کاری را از دست می‌دهد. این عملیات عضویت را در وضعیت حذف‌شده قرار می‌دهد.</value>
+  </data>
+  <data name="Org.ConfirmRemoveButton" xml:space="preserve">
+    <value>حذف عضو</value>
+  </data>
+  <data name="Org.RemovingMember" xml:space="preserve">
+    <value>در حال حذف…</value>
+  </data>
+  <data name="Org.CancelRemove" xml:space="preserve">
+    <value>نگه داشتن عضو</value>
+  </data>
+  <data name="Org.AddMemberTitle" xml:space="preserve">
+    <value>افزودن کاربر موجود</value>
+  </data>
+  <data name="Org.AddMemberDescription" xml:space="preserve">
+    <value>Backend کاربران موجود را با شناسه عددی اضافه می‌کند؛ دعوت با ایمیل و جست‌وجوی کاربر در API فعلی پشتیبانی نمی‌شود.</value>
+  </data>
+  <data name="Org.UserIdLabel" xml:space="preserve">
+    <value>شناسه کاربر</value>
+  </data>
+  <data name="Org.UserIdPlaceholder" xml:space="preserve">
+    <value>شناسه عددی داخلی کاربر</value>
+  </data>
+  <data name="Org.RolesLabel" xml:space="preserve">
+    <value>نقش‌ها (اختیاری)</value>
+  </data>
+  <data name="Org.DefaultRoleNote" xml:space="preserve">
+    <value>اگر نقشی انتخاب نشود، Backend نقش پیش‌فرض user را اعمال می‌کند.</value>
+  </data>
+  <data name="Org.AddMemberButton" xml:space="preserve">
+    <value>افزودن عضو</value>
+  </data>
+  <data name="Org.AddingMember" xml:space="preserve">
+    <value>در حال افزودن…</value>
+  </data>
+  <data name="Org.RoleEditTitle" xml:space="preserve">
+    <value>ویرایش نقش‌های {0}</value>
+  </data>
+  <data name="Org.RoleCatalogHint" xml:space="preserve">
+    <value>نقش‌های قابل تخصیص، نقش‌های فعال و غیرمدیریتی برگشتی از فهرست نقش‌ها هستند.</value>
+  </data>
+  <data name="Org.RoleCatalogUnavailable" xml:space="preserve">
+    <value>انتخاب و تغییر نقش غیرفعال است چون فهرست نقش‌ها (GET api/roles) به مجوز سراسری roles.read نیاز دارد که به مدیران فضای کاری داده نمی‌شود. افزودن عضو بدون نقش و حذف اعضا همچنان کار می‌کند.</value>
+  </data>
+  <data name="Org.MemberAddedNotice" xml:space="preserve">
+    <value>عضو «{0}» اضافه شد.</value>
+  </data>
+  <data name="Org.RolesUpdatedNotice" xml:space="preserve">
+    <value>نقش‌های «{0}» به‌روزرسانی شد.</value>
+  </data>
+  <data name="Org.MemberRemovedNotice" xml:space="preserve">
+    <value>عضو «{0}» حذف شد.</value>
+  </data>
+  <data name="Org.Msg.MembersLoadFailed" xml:space="preserve">
+    <value>بارگذاری اعضای فضای کاری ممکن نشد.</value>
+  </data>
+  <data name="Org.Msg.UserIdInvalid" xml:space="preserve">
+    <value>یک شناسه عددی معتبر برای کاربر وارد کنید.</value>
+  </data>
+  <data name="Org.Msg.RoleInvalid" xml:space="preserve">
+    <value>نقش‌های معتبر انتخاب کنید.</value>
+  </data>
+  <data name="Org.Msg.RoleRequired" xml:space="preserve">
+    <value>حداقل یک نقش انتخاب کنید.</value>
+  </data>
+  <data name="Org.Msg.MemberNotFound" xml:space="preserve">
+    <value>عضو پیدا نشد.</value>
+  </data>
+  <data name="Org.Msg.AddMemberFailed" xml:space="preserve">
+    <value>افزودن عضو ممکن نشد.</value>
+  </data>
+  <data name="Org.Msg.UpdateRolesFailed" xml:space="preserve">
+    <value>به‌روزرسانی نقش‌ها ممکن نشد.</value>
+  </data>
+  <data name="Org.Msg.RemoveMemberFailed" xml:space="preserve">
+    <value>حذف عضو ممکن نشد.</value>
+  </data>
+  <data name="Org.Msg.RolesLoadFailed" xml:space="preserve">
+    <value>بارگذاری فهرست نقش‌ها ممکن نشد.</value>
+  </data>
+  <data name="Org.MemberStatus.Active" xml:space="preserve">
+    <value>فعال</value>
+  </data>
+  <data name="Org.MemberStatus.Suspended" xml:space="preserve">
+    <value>معلق</value>
+  </data>
+  <data name="Org.MemberStatus.Removed" xml:space="preserve">
+    <value>حذف‌شده</value>
+  </data>
+  <data name="Org.MemberStatus.Unknown" xml:space="preserve">
+    <value>نامشخص</value>
+  </data>
+  <data name="Usage.Eyebrow" xml:space="preserve">
+    <value>طرح و مصرف</value>
+  </data>
+  <data name="Usage.Title" xml:space="preserve">
+    <value>طرح، محدودیت‌ها و مصرف</value>
+  </data>
+  <data name="Usage.Subtitle" xml:space="preserve">
+    <value>طرح، محدودیت‌ها و مصرف فعلی فضای کاری فعال را از Backend بررسی کنید.</value>
+  </data>
+  <data name="Usage.Refresh" xml:space="preserve">
+    <value>بازخوانی</value>
+  </data>
+  <data name="Usage.Retry" xml:space="preserve">
+    <value>تلاش مجدد</value>
+  </data>
+  <data name="Usage.Loading" xml:space="preserve">
+    <value>در حال بارگذاری طرح و مصرف…</value>
+  </data>
+  <data name="Usage.LoadFailedTitle" xml:space="preserve">
+    <value>بارگذاری طرح و مصرف ممکن نشد</value>
+  </data>
+  <data name="Usage.PlanTitle" xml:space="preserve">
+    <value>طرح فعلی</value>
+  </data>
+  <data name="Usage.PlanName" xml:space="preserve">
+    <value>طرح</value>
+  </data>
+  <data name="Usage.PlanUnavailable" xml:space="preserve">
+    <value>طرح قابل استفاده‌ای تنظیم نشده است</value>
+  </data>
+  <data name="Usage.PlanCode" xml:space="preserve">
+    <value>کد طرح</value>
+  </data>
+  <data name="Usage.Serviceability" xml:space="preserve">
+    <value>وضعیت سرویس‌دهی</value>
+  </data>
+  <data name="Usage.Serviceable" xml:space="preserve">
+    <value>قابل استفاده</value>
+  </data>
+  <data name="Usage.NotServiceable" xml:space="preserve">
+    <value>غیرقابل استفاده</value>
+  </data>
+  <data name="Usage.Source" xml:space="preserve">
+    <value>منبع محدودیت</value>
+  </data>
+  <data name="Usage.ValidUntil" xml:space="preserve">
+    <value>معتبر تا</value>
+  </data>
+  <data name="Usage.PeriodStart" xml:space="preserve">
+    <value>شروع دوره</value>
+  </data>
+  <data name="Usage.PeriodEnd" xml:space="preserve">
+    <value>پایان دوره</value>
+  </data>
+  <data name="Usage.Period" xml:space="preserve">
+    <value>دوره</value>
+  </data>
+  <data name="Usage.NextReset" xml:space="preserve">
+    <value>بازنشانی بعدی</value>
+  </data>
+  <data name="Usage.LimitsTitle" xml:space="preserve">
+    <value>محدودیت‌ها و مصرف</value>
+  </data>
+  <data name="Usage.LimitsDescription" xml:space="preserve">
+    <value>محدودیت‌ها و مصرف فقط زمانی نمایش داده می‌شوند که Backend آن‌ها را در دسترس اعلام کند؛ مقادیر ناموجود صفر یا نامحدود در نظر گرفته نمی‌شوند.</value>
+  </data>
+  <data name="Usage.Used" xml:space="preserve">
+    <value>مصرف‌شده</value>
+  </data>
+  <data name="Usage.Limit" xml:space="preserve">
+    <value>سقف</value>
+  </data>
+  <data name="Usage.Remaining" xml:space="preserve">
+    <value>باقی‌مانده</value>
+  </data>
+  <data name="Usage.Available" xml:space="preserve">
+    <value>در دسترس</value>
+  </data>
+  <data name="Usage.LimitUnavailable" xml:space="preserve">
+    <value>سقف ناموجود</value>
+  </data>
+  <data name="Usage.Exhausted" xml:space="preserve">
+    <value>سقف تمام‌شده</value>
+  </data>
+  <data name="Usage.ProgressUnavailableNote" xml:space="preserve">
+    <value>نوار پیشرفت فقط زمانی نمایش داده می‌شود که هم مصرف و هم سقف در دسترس باشند.</value>
+  </data>
+  <data name="Usage.UnavailableExplanation" xml:space="preserve">
+    <value>این فضای کاری در حال حاضر نمی‌تواند عملیات وابسته به محدودیت‌های طرح را انجام دهد چون محدودیت‌های آن در دسترس نیستند (طرح قابل استفاده‌ای تنظیم نشده است).</value>
+  </data>
+  <data name="Usage.PlanManagedInternally" xml:space="preserve">
+    <value>تغییر طرح و اشتراک به‌صورت داخلی مدیریت می‌شود. امکان پرداخت در برنامه وجود ندارد.</value>
+  </data>
+  <data name="Usage.Clamped" xml:space="preserve">
+    <value>محدود به سقف سیستمی ({0}).</value>
+  </data>
+  <data name="Usage.Dimension.MaxDocuments" xml:space="preserve">
+    <value>اسناد</value>
+  </data>
+  <data name="Usage.Dimension.MaxFileSizeBytes" xml:space="preserve">
+    <value>حداکثر حجم فایل</value>
+  </data>
+  <data name="Usage.Dimension.MaxTotalStorageBytes" xml:space="preserve">
+    <value>کل فضای ذخیره‌سازی</value>
+  </data>
+  <data name="Usage.Dimension.MaxMembers" xml:space="preserve">
+    <value>اعضا</value>
+  </data>
+  <data name="Usage.Dimension.MaxChatMessages" xml:space="preserve">
+    <value>پیام‌های گفتگو</value>
+  </data>
+  <data name="Usage.Dimension.MaxDocumentUploads" xml:space="preserve">
+    <value>بارگذاری اسناد</value>
+  </data>
+  <data name="Usage.Dimension.Unknown" xml:space="preserve">
+    <value>منبع نامشخص</value>
+  </data>
+  <data name="Usage.Period.Daily" xml:space="preserve">
+    <value>روزانه</value>
+  </data>
+  <data name="Usage.Period.CalendarMonth" xml:space="preserve">
+    <value>ماه تقویمی</value>
+  </data>
+  <data name="Usage.Period.SubscriptionCycle" xml:space="preserve">
+    <value>دوره اشتراک</value>
+  </data>
+  <data name="Usage.Period.DemoSession" xml:space="preserve">
+    <value>نشست نمایشی</value>
+  </data>
+  <data name="Usage.Period.Current" xml:space="preserve">
+    <value>جاری (بدون بازنشانی)</value>
+  </data>
+  <data name="Usage.Period.CustomInterval" xml:space="preserve">
+    <value>بازه سفارشی</value>
+  </data>
+  <data name="Usage.Period.Unknown" xml:space="preserve">
+    <value>دوره نامشخص</value>
+  </data>
+  <data name="Usage.Source.Unavailable" xml:space="preserve">
+    <value>ناموجود</value>
+  </data>
+  <data name="Usage.Source.Default" xml:space="preserve">
+    <value>پیش‌فرض جایگزین</value>
+  </data>
+  <data name="Usage.Source.Plan" xml:space="preserve">
+    <value>طرح تخصیص‌یافته</value>
+  </data>
+  <data name="Usage.Source.DemoPlan" xml:space="preserve">
+    <value>طرح نمایشی</value>
+  </data>
+  <data name="Usage.Source.TenantOverride" xml:space="preserve">
+    <value>بازنویسی فضای کاری</value>
+  </data>
+  <data name="Usage.Msg.LimitsLoadFailed" xml:space="preserve">
+    <value>بارگذاری محدودیت‌های طرح ممکن نشد.</value>
+  </data>
+  <data name="Usage.Msg.UsageLoadFailed" xml:space="preserve">
+    <value>بارگذاری مصرف فضای کاری ممکن نشد.</value>
+  </data>
 </root>

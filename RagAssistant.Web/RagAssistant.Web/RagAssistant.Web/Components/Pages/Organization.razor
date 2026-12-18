@@ -1,0 +1,857 @@
+@page "/organization"
+@attribute [Authorize]
+@implements IDisposable
+@inject IAuthenticationService AuthenticationService
+@inject ITenantContext TenantContext
+@inject IOrganizationService OrganizationService
+@inject LocalizationService Loc
+
+<div class="org-page">
+    <header class="org-header">
+        <div class="org-heading">
+            <span class="org-eyebrow">@Loc["Org.Eyebrow"]</span>
+            <h1>@Loc["Org.Title"]</h1>
+            <p class="org-subtitle">@Loc["Org.Subtitle"]</p>
+        </div>
+        <div class="org-header-actions">
+            <a class="org-button" href="account">@Loc["Org.GoToAccount"]</a>
+        </div>
+    </header>
+
+    @if (TenantContext.ActiveTenantPublicId is null)
+    {
+        <WorkspaceStatePanel />
+    }
+    else if (TenantContext.ActiveWorkspace is not { } workspace)
+    {
+        <WorkspaceStatePanel />
+    }
+    else if (!WorkspaceRoles.IsOrganization(workspace))
+    {
+        <section class="org-card org-info-card">
+            <h2>@Loc["Org.PersonalTitle"]</h2>
+            <p>@Loc["Org.PersonalText"]</p>
+            <div class="org-form-actions">
+                <a class="org-button is-primary" href="account">@Loc["Org.GoToAccount"]</a>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="org-card org-workspace-card">
+            <div class="org-workspace-head">
+                <span class="org-workspace-avatar" aria-hidden="true">@WorkspaceInitial(workspace)</span>
+                <div>
+                    <span class="org-eyebrow">@Loc["Org.CurrentWorkspace"]</span>
+                    <h2 class="org-workspace-name">@WorkspaceDisplay.Name(workspace, Loc)</h2>
+                    <div class="org-badges">
+                        <span class="org-badge is-type">@WorkspaceDisplay.TypeLabel(workspace, Loc)</span>
+                        <span class="org-badge @(workspace.IsOwner ? "is-owner" : "is-member")">
+                            @(workspace.IsOwner ? Loc["Workspace.UI.Owner"] : Loc["Account.Member"])
+                        </span>
+                        @if (workspace.Roles is { Count: > 0 })
+                        {
+                            @foreach (var role in workspace.Roles)
+                            {
+                                <span class="org-badge">@role</span>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="org-button" @onclick="RefreshWorkspaceContextAsync">
+                @Loc["Org.RefreshWorkspaceInfo"]
+            </button>
+        </section>
+
+        @if (_notice is not null)
+        {
+            <div class="org-alert is-success" role="status">@_notice</div>
+        }
+
+        @if (_actionError is not null)
+        {
+            <div class="org-alert is-error" role="alert">@_actionError</div>
+        }
+
+        @if (!CanManageMembers || _permissionDenied)
+        {
+            <section class="org-card org-info-card">
+                <h2>@Loc["Org.PermissionDeniedTitle"]</h2>
+                <p>
+                    @if (_permissionDenied && !string.IsNullOrWhiteSpace(_loadError))
+                    {
+                        @_loadError
+                    }
+                    else
+                    {
+                        @Loc["Org.PermissionDeniedText", AccountFormat.Roles(workspace.Roles, Loc)]
+                    }
+                </p>
+                <p class="org-hint">@Loc["Org.BackendAuthoritativeNote"]</p>
+                <div class="org-form-actions">
+                    <button type="button" class="org-button" @onclick="RefreshWorkspaceContextAsync">
+                        @Loc["Org.RefreshWorkspaceInfo"]
+                    </button>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="org-card">
+                <div class="org-section-head">
+                    <div>
+                        <h2>@Loc["Org.MembersTitle"]</h2>
+                        <p class="org-card-text">@Loc["Org.MembersCount", _members.Count]</p>
+                    </div>
+                    <button type="button" class="org-button is-small" @onclick="LoadAsync" disabled="@_loading">
+                        @Loc["Org.Refresh"]
+                    </button>
+                </div>
+
+                @if (_loading)
+                {
+                    <div class="org-loading" role="status">
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>@Loc["Org.LoadingMembers"]</span>
+                    </div>
+                }
+                else if (_loadError is not null)
+                {
+                    <div class="org-inline-error" role="alert">
+                        <span>@_loadError</span>
+                        @if (_loadErrorDetails.Count > 0)
+                        {
+                            <ul class="org-error-list">
+                                @foreach (var error in _loadErrorDetails)
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        }
+                        <button type="button" class="org-link-button" @onclick="LoadAsync">@Loc["Org.Retry"]</button>
+                    </div>
+                }
+                else if (_members.Count == 0)
+                {
+                    <p class="org-empty">@Loc["Org.EmptyMembers"]</p>
+                }
+                else
+                {
+                    <div class="org-member-list">
+                        @foreach (var member in _members)
+                        {
+                            <article class="org-member">
+                                <div class="org-member-main">
+                                    <span class="org-member-avatar" aria-hidden="true">@MemberInitial(member)</span>
+                                    <div class="org-member-body">
+                                        <div class="org-member-title">
+                                            <span class="org-member-name">@member.UserName</span>
+                                            @if (member.IsOwner)
+                                            {
+                                                <span class="org-badge is-owner">@Loc["Workspace.UI.Owner"]</span>
+                                            }
+                                            <span class="org-badge @(MemberStatusClass(member.Status))">
+                                                @AccountFormat.MemberStatus(member.Status, Loc)
+                                            </span>
+                                        </div>
+                                        <div class="org-badges">
+                                            @if (member.Roles is { Count: > 0 })
+                                            {
+                                                @foreach (var role in member.Roles)
+                                                {
+                                                    <span class="org-badge">@role</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="org-badge">@Loc["Common.Unavailable"]</span>
+                                            }
+                                        </div>
+                                        <div class="org-member-meta">
+                                            <span>@Loc["Org.MemberId"]: <code>@member.MembershipId</code></span>
+                                            <span>@Loc["Org.JoinedAt"]: @AccountFormat.Date(member.CreatedAtUtc, Loc)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (member.IsOwner || IsSelf(member))
+                                {
+                                    <p class="org-member-note">
+                                        @(member.IsOwner ? Loc["Org.OwnerRoleHint"] : Loc["Org.SelfActionHint"])
+                                    </p>
+                                }
+                                else
+                                {
+                                    <div class="org-member-actions">
+                                        <button type="button"
+                                                class="org-button is-small"
+                                                disabled="@(!_rolesAvailable || _savingRoles || _loading)"
+                                                title="@(!_rolesAvailable ? (_rolesUnavailableNote ?? Loc["Org.RoleCatalogUnavailable"]) : null)"
+                                                @onclick="() => BeginEditRoles(member)">
+                                            @Loc["Org.EditRoles"]
+                                        </button>
+                                        <button type="button"
+                                                class="org-button is-small is-danger"
+                                                disabled="@(_removingMember || _loading)"
+                                                @onclick="() => AskRemove(member)">
+                                            @Loc["Org.Remove"]
+                                        </button>
+                                    </div>
+                                }
+
+                                @if (_editingMembershipId == member.MembershipId && _rolesAvailable)
+                                {
+                                    <div class="org-role-editor">
+                                        <h3>@Loc["Org.RoleEditTitle", member.UserName ?? string.Empty]</h3>
+                                        @if (_roleEditError is not null)
+                                        {
+                                            <div class="org-inline-error" role="alert">
+                                                @_roleEditError
+                                                @if (_roleEditErrors.Count > 0)
+                                                {
+                                                    <ul class="org-error-list">
+                                                        @foreach (var error in _roleEditErrors)
+                                                        {
+                                                            <li>@error</li>
+                                                        }
+                                                    </ul>
+                                                }
+                                            </div>
+                                        }
+                                        <div class="org-role-options">
+                                            @foreach (var role in _roles)
+                                            {
+                                                <label class="org-role-option">
+                                                    <input type="checkbox"
+                                                           checked="@_editRoleIds.Contains(role.Id)"
+                                                           disabled="@_savingRoles"
+                                                           @onchange="args => ToggleEditRole(role.Id, args)" />
+                                                    <span class="org-role-name">@role.Name</span>
+                                                    @if (!string.IsNullOrWhiteSpace(role.Description))
+                                                    {
+                                                        <span class="org-role-desc">@role.Description</span>
+                                                    }
+                                                </label>
+                                            }
+                                        </div>
+                                        <span class="org-hint">@Loc["Org.RoleCatalogHint"]</span>
+                                        <div class="org-form-actions">
+                                            <button type="button"
+                                                    class="org-button is-primary is-small"
+                                                    disabled="@_savingRoles"
+                                                    @onclick="() => SaveRolesAsync(member)">
+                                                @(_savingRoles ? Loc["Org.SavingRoles"] : Loc["Org.SaveRoles"])
+                                            </button>
+                                            <button type="button"
+                                                    class="org-button is-small"
+                                                    disabled="@_savingRoles"
+                                                    @onclick="CancelEditRoles">
+                                                @Loc["Org.Cancel"]
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (_confirmRemoveMembershipId == member.MembershipId)
+                                {
+                                    <div class="org-confirm" role="alertdialog" aria-label="@Loc["Org.ConfirmRemove", member.UserName ?? string.Empty]">
+                                        <p class="org-confirm-title">@Loc["Org.ConfirmRemove", member.UserName ?? string.Empty]</p>
+                                        <p class="org-confirm-text">@Loc["Org.ConfirmRemoveText"]</p>
+                                        @if (_removeError is not null)
+                                        {
+                                            <div class="org-inline-error" role="alert">@_removeError</div>
+                                        }
+                                        <div class="org-form-actions">
+                                            <button type="button"
+                                                    class="org-button is-danger is-small"
+                                                    disabled="@_removingMember"
+                                                    @onclick="() => ConfirmRemoveAsync(member)">
+                                                @(_removingMember ? Loc["Org.RemovingMember"] : Loc["Org.ConfirmRemoveButton"])
+                                            </button>
+                                            <button type="button"
+                                                    class="org-button is-small"
+                                                    disabled="@_removingMember"
+                                                    @onclick="CancelRemove">
+                                                @Loc["Org.CancelRemove"]
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="org-card">
+                <h2>@Loc["Org.AddMemberTitle"]</h2>
+                <p class="org-card-text">@Loc["Org.AddMemberDescription"]</p>
+
+                <form class="org-form" @onsubmit="AddMemberAsync" @onsubmit:preventDefault>
+                    <div class="org-form-field">
+                        <label for="org-add-user-id">@Loc["Org.UserIdLabel"]</label>
+                        <input id="org-add-user-id"
+                               class="org-input"
+                               type="text"
+                               inputmode="numeric"
+                               value="@_addUserIdText"
+                               placeholder="@Loc["Org.UserIdPlaceholder"]"
+                               autocomplete="off"
+                               disabled="@_addingMember"
+                               @oninput="OnAddUserIdInput" />
+                    </div>
+
+                    @if (_rolesAvailable)
+                    {
+                        <fieldset class="org-role-fieldset">
+                            <legend>@Loc["Org.RolesLabel"]</legend>
+                            <div class="org-role-options">
+                                @foreach (var role in _roles)
+                                {
+                                    <label class="org-role-option">
+                                        <input type="checkbox"
+                                               checked="@_addRoleIds.Contains(role.Id)"
+                                               disabled="@_addingMember"
+                                               @onchange="args => ToggleAddRole(role.Id, args)" />
+                                        <span class="org-role-name">@role.Name</span>
+                                        @if (!string.IsNullOrWhiteSpace(role.Description))
+                                        {
+                                            <span class="org-role-desc">@role.Description</span>
+                                        }
+                                    </label>
+                                }
+                            </div>
+                            <span class="org-hint">@Loc["Org.DefaultRoleNote"]</span>
+                        </fieldset>
+                    }
+                    else if (_rolesUnavailableNote is not null)
+                    {
+                        <div class="org-inline-note" role="note">@_rolesUnavailableNote</div>
+                    }
+
+                    @if (_addError is not null)
+                    {
+                        <div class="org-inline-error" role="alert">
+                            @_addError
+                            @if (_addErrorDetails.Count > 0)
+                            {
+                                <ul class="org-error-list">
+                                    @foreach (var error in _addErrorDetails)
+                                    {
+                                        <li>@error</li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    }
+
+                    <div class="org-form-actions">
+                        <button type="submit" class="org-button is-primary" disabled="@_addingMember">
+                            @(_addingMember ? Loc["Org.AddingMember"] : Loc["Org.AddMemberButton"])
+                        </button>
+                    </div>
+                </form>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    private AuthenticationUser? _user;
+    private bool _disposed;
+
+    private readonly List<TenantMemberModel> _members = [];
+    private readonly List<RoleModel> _roles = [];
+    private bool _rolesAvailable;
+    private string? _rolesUnavailableNote;
+
+    private bool _loading;
+    private bool _permissionDenied;
+    private string? _loadError;
+    private List<string> _loadErrorDetails = [];
+    private int _loadVersion;
+    private CancellationTokenSource? _loadCts;
+
+    private string? _notice;
+    private string? _actionError;
+
+    private string _addUserIdText = string.Empty;
+    private readonly HashSet<long> _addRoleIds = [];
+    private bool _addingMember;
+    private string? _addError;
+    private List<string> _addErrorDetails = [];
+
+    private long? _editingMembershipId;
+    private readonly HashSet<long> _editRoleIds = [];
+    private bool _savingRoles;
+    private string? _roleEditError;
+    private List<string> _roleEditErrors = [];
+
+    private long? _confirmRemoveMembershipId;
+    private bool _removingMember;
+    private string? _removeError;
+
+    private bool CanManageMembers => WorkspaceRoles.CanManageMembers(TenantContext.ActiveWorkspace);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.Changed += HandleChanged;
+        TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+        TenantContext.Changed += HandleTenantChanged;
+
+        _user = await AuthenticationService.GetCurrentUserAsync();
+
+        if (CanManageMembers && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private void HandleChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void HandleTenantChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void HandleWorkspaceChanged()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(HandleWorkspaceChangedAsync);
+    }
+
+    private async Task HandleWorkspaceChangedAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _loadCts?.Cancel();
+        _loadVersion++;
+
+        _members.Clear();
+        _roles.Clear();
+        _rolesAvailable = false;
+        _rolesUnavailableNote = null;
+        _loading = false;
+        _permissionDenied = false;
+        _loadError = null;
+        _loadErrorDetails = [];
+        _notice = null;
+        _actionError = null;
+        _addUserIdText = string.Empty;
+        _addRoleIds.Clear();
+        _addingMember = false;
+        _addError = null;
+        _addErrorDetails = [];
+        _editingMembershipId = null;
+        _editRoleIds.Clear();
+        _savingRoles = false;
+        _roleEditError = null;
+        _roleEditErrors = [];
+        _confirmRemoveMembershipId = null;
+        _removingMember = false;
+        _removeError = null;
+        StateHasChanged();
+
+        if (!_disposed
+            && CanManageMembers
+            && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!CanManageMembers || TenantContext.ActiveTenantPublicId is null)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        var version = ++_loadVersion;
+
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _loadCts = cts;
+
+        _loading = true;
+        _loadError = null;
+        _loadErrorDetails = [];
+        _permissionDenied = false;
+        _actionError = null;
+        StateHasChanged();
+
+        var membersTask = OrganizationService.GetMembersAsync(cts.Token);
+        var rolesTask = OrganizationService.GetAssignableRolesAsync(cts.Token);
+        await Task.WhenAll(membersTask, rolesTask);
+
+        if (_disposed
+            || version != _loadVersion
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        _loading = false;
+
+        var membersResult = membersTask.Result;
+
+        if (!membersResult.IsSuccess || membersResult.Value is null)
+        {
+            _members.Clear();
+            _loadError = membersResult.Message ?? Loc["Org.Msg.MembersLoadFailed"];
+            _loadErrorDetails = membersResult.Errors.ToList();
+            _permissionDenied = membersResult.StatusCode == 403;
+        }
+        else
+        {
+            _members.Clear();
+            _members.AddRange(membersResult.Value);
+        }
+
+        var rolesResult = rolesTask.Result;
+
+        if (rolesResult.IsSuccess && rolesResult.Value is not null)
+        {
+            _rolesAvailable = true;
+            _roles.Clear();
+            _roles.AddRange(rolesResult.Value);
+            _rolesUnavailableNote = null;
+        }
+        else
+        {
+            _rolesAvailable = false;
+            _roles.Clear();
+            _rolesUnavailableNote = rolesResult.StatusCode == 403
+                ? Loc["Org.RoleCatalogUnavailable"]
+                : rolesResult.Message ?? Loc["Org.Msg.RolesLoadFailed"];
+        }
+    }
+
+    private async Task RefreshWorkspaceContextAsync()
+    {
+        _actionError = null;
+        _notice = null;
+        var result = await TenantContext.RefreshAsync();
+
+        if (!result.Succeeded)
+        {
+            _actionError = result.ErrorMessage ?? Loc["Account.WorkspacesLoadFailed"];
+            return;
+        }
+
+        _permissionDenied = false;
+        _loadError = null;
+        _loadErrorDetails = [];
+
+        if (CanManageMembers && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+        else
+        {
+            _members.Clear();
+            _roles.Clear();
+            _rolesAvailable = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OnAddUserIdInput(ChangeEventArgs args)
+    {
+        _addUserIdText = args.Value?.ToString() ?? string.Empty;
+    }
+
+    private void ToggleAddRole(long roleId, ChangeEventArgs args)
+    {
+        if (args.Value is bool selected)
+        {
+            if (selected)
+            {
+                _addRoleIds.Add(roleId);
+            }
+            else
+            {
+                _addRoleIds.Remove(roleId);
+            }
+        }
+    }
+
+    private void ToggleEditRole(long roleId, ChangeEventArgs args)
+    {
+        if (args.Value is bool selected)
+        {
+            if (selected)
+            {
+                _editRoleIds.Add(roleId);
+            }
+            else
+            {
+                _editRoleIds.Remove(roleId);
+            }
+        }
+    }
+
+    private async Task AddMemberAsync()
+    {
+        if (_addingMember || !CanManageMembers)
+        {
+            return;
+        }
+
+        _notice = null;
+        _actionError = null;
+        _addError = null;
+        _addErrorDetails = [];
+
+        if (!long.TryParse(_addUserIdText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var userId)
+            || userId <= 0)
+        {
+            _addError = Loc["Org.Msg.UserIdInvalid"];
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        var roleIds = _addRoleIds.Count > 0 ? _addRoleIds.ToArray() : null;
+        _addingMember = true;
+
+        try
+        {
+            var result = await OrganizationService.AddMemberAsync(userId, roleIds);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                _addError = result.Message ?? Loc["Org.Msg.AddMemberFailed"];
+                _addErrorDetails = result.Errors.ToList();
+                return;
+            }
+
+            var name = result.Value.UserName ?? userId.ToString(CultureInfo.InvariantCulture);
+            _addUserIdText = string.Empty;
+            _addRoleIds.Clear();
+            _notice = string.IsNullOrWhiteSpace(result.Message)
+                ? Loc["Org.MemberAddedNotice", name]
+                : result.Message;
+            await LoadAsync();
+        }
+        finally
+        {
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _addingMember = false;
+            }
+        }
+    }
+
+    private void BeginEditRoles(TenantMemberModel member)
+    {
+        if (!_rolesAvailable || member.IsOwner || IsSelf(member))
+        {
+            return;
+        }
+
+        _editingMembershipId = member.MembershipId;
+        _confirmRemoveMembershipId = null;
+        _roleEditError = null;
+        _roleEditErrors = [];
+        _editRoleIds.Clear();
+
+        foreach (var role in _roles)
+        {
+            if (member.Roles is not null
+                && member.Roles.Any(memberRole =>
+                    string.Equals(memberRole?.Trim(), role.Name?.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                _editRoleIds.Add(role.Id);
+            }
+        }
+    }
+
+    private void CancelEditRoles()
+    {
+        _editingMembershipId = null;
+        _editRoleIds.Clear();
+        _roleEditError = null;
+        _roleEditErrors = [];
+    }
+
+    private async Task SaveRolesAsync(TenantMemberModel member)
+    {
+        if (_savingRoles || !_rolesAvailable || !CanManageMembers)
+        {
+            return;
+        }
+
+        _notice = null;
+        _actionError = null;
+        _roleEditError = null;
+        _roleEditErrors = [];
+
+        if (_editRoleIds.Count == 0)
+        {
+            _roleEditError = Loc["Org.Msg.RoleRequired"];
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        var roleIds = _editRoleIds.ToArray();
+        _savingRoles = true;
+
+        try
+        {
+            var result = await OrganizationService.UpdateRolesAsync(member.MembershipId, roleIds);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                _roleEditError = result.Message ?? Loc["Org.Msg.UpdateRolesFailed"];
+                _roleEditErrors = result.Errors.ToList();
+                return;
+            }
+
+            _editingMembershipId = null;
+            _editRoleIds.Clear();
+            var name = result.Value.UserName ?? member.UserName ?? string.Empty;
+            _notice = string.IsNullOrWhiteSpace(result.Message)
+                ? Loc["Org.RolesUpdatedNotice", name]
+                : result.Message;
+            await LoadAsync();
+        }
+        finally
+        {
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _savingRoles = false;
+            }
+        }
+    }
+
+    private void AskRemove(TenantMemberModel member)
+    {
+        if (member.IsOwner || IsSelf(member))
+        {
+            return;
+        }
+
+        _editingMembershipId = null;
+        _confirmRemoveMembershipId = member.MembershipId;
+        _removeError = null;
+        _notice = null;
+        _actionError = null;
+    }
+
+    private void CancelRemove()
+    {
+        _confirmRemoveMembershipId = null;
+        _removeError = null;
+    }
+
+    private async Task ConfirmRemoveAsync(TenantMemberModel member)
+    {
+        if (_removingMember || member.IsOwner || IsSelf(member))
+        {
+            return;
+        }
+
+        _removeError = null;
+        _notice = null;
+        _actionError = null;
+        var workspaceVersion = TenantContext.SelectionVersion;
+        _removingMember = true;
+
+        try
+        {
+            var result = await OrganizationService.RemoveMemberAsync(member.MembershipId);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess)
+            {
+                _removeError = result.Message ?? Loc["Org.Msg.RemoveMemberFailed"];
+                return;
+            }
+
+            _confirmRemoveMembershipId = null;
+            var name = result.Value?.UserName ?? member.UserName ?? string.Empty;
+            _notice = string.IsNullOrWhiteSpace(result.Message)
+                ? Loc["Org.MemberRemovedNotice", name]
+                : result.Message;
+            await LoadAsync();
+        }
+        finally
+        {
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _removingMember = false;
+            }
+        }
+    }
+
+    private bool IsSelf(TenantMemberModel member)
+        => _user is not null
+           && !string.IsNullOrWhiteSpace(_user.UserName)
+           && string.Equals(_user.UserName, member.UserName, StringComparison.OrdinalIgnoreCase);
+
+    private string WorkspaceInitial(UserWorkspaceModel workspace)
+    {
+        var name = WorkspaceDisplay.Name(workspace, Loc).Trim();
+        return name.Length == 0 ? "W" : name[..1].ToUpperInvariant();
+    }
+
+    private static string MemberInitial(TenantMemberModel member)
+    {
+        var name = member.UserName?.Trim();
+        return string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
+    }
+
+    private static string MemberStatusClass(TenantMembershipStatus status)
+        => (int)status switch
+        {
+            1 => "is-active",
+            2 => "is-suspended",
+            3 => "is-removed",
+            _ => "is-unknown",
+        };
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleChanged;
+        TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        TenantContext.Changed -= HandleTenantChanged;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+    }
+}
