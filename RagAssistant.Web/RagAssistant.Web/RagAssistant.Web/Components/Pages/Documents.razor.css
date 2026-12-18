@@ -221,6 +221,89 @@
     white-space: nowrap;
 }
 
+.documents-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 100%;
+}
+
+.documents-filter select {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--doc-line);
+    border-radius: 999px;
+    background: var(--ra-surface);
+    font-family: inherit;
+    font-size: 0.8rem;
+    color: var(--doc-body);
+    cursor: pointer;
+    max-width: 100%;
+}
+
+.documents-filter select:focus {
+    border-color: var(--doc-blue);
+    box-shadow: 0 0 0 0.2rem var(--ra-focus-ring);
+    outline: none;
+}
+
+.documents-filter select:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.documents-filter-scope {
+    font-size: 0.76rem;
+    color: var(--doc-muted);
+}
+
+.documents-select--field {
+    width: 100%;
+}
+
+.documents-select--field select {
+    width: 100%;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--ra-surface-2);
+    color: var(--doc-ink);
+}
+
+.documents-visibility {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.documents-visibility.is-private {
+    background: var(--ra-surface-3);
+    color: var(--doc-body);
+    border-color: var(--doc-line);
+}
+
+.documents-visibility.is-organization {
+    background: var(--doc-tint);
+    color: var(--doc-blue-dark);
+    border-color: var(--doc-blue);
+}
+
+.documents-detail-list dd .documents-muted {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    line-height: 1.6;
+}
+
+.documents-row-visibility,
+.documents-row-visibility-sep {
+    display: none;
+}
+
 /* Notices ----------------------------------------------------------------- */
 .documents-notice {
     display: flex;
@@ -877,8 +960,26 @@
 
 @media (max-width: 767.98px) {
     .documents-col-type,
-    .documents-col-size {
+    .documents-col-size,
+    .documents-col-visibility {
         display: none;
+    }
+
+    .documents-row-visibility,
+    .documents-row-visibility-sep {
+        display: inline;
+    }
+
+    .documents-filter {
+        flex: 1 1 auto;
+    }
+
+    .documents-filter select {
+        width: 100%;
+    }
+
+    .documents-filter-scope {
+        flex: 1 1 100%;
     }
 
     .documents-table {

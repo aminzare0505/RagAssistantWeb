@@ -30,8 +30,8 @@ public sealed class DocumentResult<T>
 
     public int? StatusCode { get; }
 
-    public static DocumentResult<T> Success(T value)
-        => new(true, value, null, [], null);
+    public static DocumentResult<T> Success(T value, string? message = null)
+        => new(true, value, message, [], null);
 
     public static DocumentResult<T> Failure(
         string message,

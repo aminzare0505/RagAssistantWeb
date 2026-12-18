@@ -42,4 +42,10 @@ public static class ChatDocuments
         ProcessedStatus => loc["Chat.Status.Processed"],
         _ => loc["Chat.Status.Unavailable"],
     };
+
+    public static string VisibilityLabel(DocumentDto document, LocalizationService loc)
+        => DocumentVisibilityInfo.Label(DocumentVisibilityInfo.Effective(document.Visibility), loc);
+
+    public static string VisibilityCssClass(DocumentDto document)
+        => DocumentVisibilityInfo.CssClass(DocumentVisibilityInfo.Effective(document.Visibility));
 }

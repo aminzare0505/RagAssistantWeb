@@ -34,6 +34,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddRagAssistantSeo(builder.Configuration);
 
 // Document use cases: wrap the circuit-scoped generated client; no HTTP in components.
+builder.Services.AddScoped<IDocumentUploadApi, DocumentUploadApi>();
+builder.Services.AddScoped<IDocumentCatalogNotifier, DocumentCatalogNotifier>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 
 // Chat use cases: paged reads via the generated client, answers via the SSE streaming client.

@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject IDocumentService DocumentService
 @inject ITenantContext TenantContext
+@inject IDocumentCatalogNotifier CatalogNotifier
 @inject LocalizationService Loc
 
 <div class="doc-picker">
@@ -13,6 +14,9 @@
                     <span class="doc-chip-type" aria-hidden="true">@ChatDocuments.TypeLabel(document)</span>
                     <span class="doc-chip-name" title="@ChatDocuments.DisplayName(document, Loc)">
                         @ChatDocuments.DisplayName(document, Loc)
+                    </span>
+                    <span class="doc-chip-visibility @ChatDocuments.VisibilityCssClass(document)">
+                        @ChatDocuments.VisibilityLabel(document, Loc)
                     </span>
                     <button type="button"
                             class="doc-chip-remove"
@@ -92,6 +96,15 @@
                         ? Loc["Chat.Picker.EmptyNoIndexed"]
                         : Loc["Chat.Picker.EmptyNoMatch"])
                 </p>
+                @if (HasMore)
+                {
+                    <button type="button"
+                            class="doc-load-more"
+                            @onclick="() => LoadAsync(_page + 1, append: true)"
+                            disabled="@_loading">
+                        @Loc["Chat.Picker.LoadMore"]
+                    </button>
+                }
             }
             else
             {
@@ -113,6 +126,10 @@
                                         @ChatDocuments.TypeLabel(document)
                                         ·
                                         @ChatDocuments.StatusLabel(document, Loc)
+                                        ·
+                                        <span class="doc-item-visibility @ChatDocuments.VisibilityCssClass(document)">
+                                            @ChatDocuments.VisibilityLabel(document, Loc)
+                                        </span>
                                     </span>
                                 </span>
                             </button>
@@ -162,6 +179,7 @@
     private string _search = string.Empty;
     private int _page = 1;
     private int _totalPages;
+    private int _catalogVersion;
 
     private bool HasMore => _totalPages > _page;
 
@@ -170,6 +188,7 @@
     protected override void OnInitialized()
     {
         TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+        CatalogNotifier.DocumentsChanged += HandleCatalogChanged;
     }
 
     private void HandleWorkspaceChanged()
@@ -182,6 +201,41 @@
         _ = InvokeAsync(ResetForWorkspaceChange);
     }
 
+    private void HandleCatalogChanged()
+    {
+        if (_disposed || _lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(RefreshForCatalogChangeAsync);
+    }
+
+    private Task RefreshForCatalogChangeAsync()
+    {
+        if (_disposed || _lifetime.IsCancellationRequested)
+        {
+            return Task.CompletedTask;
+        }
+
+        _catalogVersion++;
+        _searchCts?.Cancel();
+        _documents.Clear();
+        _loaded = false;
+        _loading = false;
+        _error = null;
+        _page = 1;
+        _totalPages = 0;
+
+        if (_open && TenantContext.ActiveTenantPublicId is not null)
+        {
+            return LoadAsync(1, append: false);
+        }
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
     private Task ResetForWorkspaceChange()
     {
         if (_disposed || _lifetime.IsCancellationRequested)
@@ -189,6 +243,7 @@
             return Task.CompletedTask;
         }
 
+        _catalogVersion++;
         _searchCts?.Cancel();
         _documents.Clear();
         _loaded = false;
@@ -228,6 +283,7 @@
         }
 
         var workspaceVersion = TenantContext.SelectionVersion;
+        var catalogVersion = _catalogVersion;
 
         _loading = true;
         _error = null;
@@ -238,6 +294,7 @@
 
         if (_disposed
             || workspaceVersion != TenantContext.SelectionVersion
+            || catalogVersion != _catalogVersion
             || TenantContext.ActiveTenantPublicId is null)
         {
             return;
@@ -334,6 +391,7 @@
     {
         _disposed = true;
         TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        CatalogNotifier.DocumentsChanged -= HandleCatalogChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();
         _searchCts?.Cancel();

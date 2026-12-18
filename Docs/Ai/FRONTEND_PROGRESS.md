@@ -45,26 +45,38 @@
    tenant-scoped Documents/Chat/Limits/Usage, missing-tenant 400, foreign-workspace 404, Chat
    validation without creating data, and logout/refresh revocation were live-verified. Only one
    workspace existed for the test account, so no test organization/user was created.
+   **Task 1.3 (2026-12-18)** completed document management integration: listing/details with
+   visibility, client-side filters over the loaded page (status/type/visibility; server supports
+   only search + paging), multipart upload through a small upload-only adapter over the shared
+   authenticated/tenant HTTP pipeline, metadata update with explicit valid visibility, deletion with
+   backend message, upload cancellation, processing-status display, and Chat document picker
+   visibility/eligibility/catalog-refresh integration. Live HTTP checks passed for login, tenant
+   header propagation, document list/search (empty), missing-document details/update/delete 404s,
+   and upload request field/envelope handling; upload success was **blocked** by the Backend's
+   unseeded workspace document limits (`The workspace document limits are unavailable; the upload
+   was refused.`), so no test document was created. Build is clean (0 warnings).
 2. **What has been completed?** See "Completed baseline", "Backend integration assessment (Task 1.0)",
-   and "Task 0.2"–"Task 1.2" below.
-3. **What is still incomplete?** Workspace/tenant context now exists and documents/chat API calls
-   carry `X-Tenant-Id`, but the pre-existing document upload contract defect remains (null
-   visibility/file arguments and inconsistent 200 success/failure envelope; Task 1.5 scope) and
-   document visibility UI is still missing. Plans/quota/usage, account security (change
-   password/logout-all) and organization-management UIs are missing. Tenant-scoped permissions
-   (`documents.manage`, `members.view`, `members.manage`) are still not exposed by any endpoint, so
-   role-based UI gating cannot use actual tenant permissions. Live browser verification (Switcher
-   interactions, ProtectedSessionStorage restore, in-app refresh rotation, SSE streaming) was not
-   possible with the available tooling; live HTTP checks used the same Backend contract directly.
-   Pre-existing pending items remain (`ReconnectModal` translation, production SEO configuration,
-   legacy template pages/`Forms` cleanup, stale test-project reference). See "Incomplete / pending",
-   "Backend integration assessment (Task 1.0)" and "Recommended next task".
-4. **Where should development continue?** **Next development stage: Task 1.4 — Documents
-   list/details/delete integration and visibility display**, followed by **Task 1.5 — Document
-   upload/update and visibility (resolve upload contract)**; then Chat verification (1.6),
-   Account/security (1.7), Organization management (1.8) and Plan/usage (1.9). Task 1.3 (workspace
-   discovery/selection/switcher) was delivered together with Task 1.2. The optional Task 0.6
-   SEO/cleanup work remains pending.
+   "Tenant Context & Workspace Integration (Task 1.2)", "Document Management Integration (Task 1.3)",
+   and "Task 0.2"–"Task 1.3" below.
+3. **What is still incomplete?** Upload success and metadata-update/delete on real documents could
+   not be live-verified because the test workspace has no document limits/plan seeded and had no
+   documents (no test document was created; safe 404 contract checks were verified). Plans/quota/
+   usage, account security (change password/logout-all) and organization-management UIs are
+   missing. Tenant-scoped permissions (`documents.manage`, `members.view`, `members.manage`) are
+   still not exposed by any endpoint, so role-based UI gating cannot use actual tenant permissions.
+   No server-side status/type/visibility filters, reindex/retry, download/preview or sorting
+   endpoints exist; filters are client-side over the current page only. Live browser verification
+   (Switcher interactions, ProtectedSessionStorage restore, in-app refresh rotation, SSE streaming,
+   upload UI) was not possible with available tooling. Pre-existing pending items remain
+   (`ReconnectModal` translation, production SEO configuration, legacy template pages/`Forms`
+   cleanup, stale test-project reference). See "Incomplete / pending", "Backend integration
+   assessment (Task 1.0)" and "Recommended next task".
+4. **Where should development continue?** **Next development stage: Chat integration verification
+   (streaming, citations, selected-document behavior, operation availability)**, then
+   Account/security (change password/logout-all), Organization management and Plan/quota/usage.
+   Task 1.3 delivered the previously planned document list/details/delete/visibility and upload/
+   update contract-resolution items; workspace selection was delivered in Task 1.2. The optional
+   Task 0.6 SEO/cleanup work remains pending.
 
 ---
 
@@ -718,6 +730,148 @@ owner true. No test organization or additional user was created (Section 4 was n
 
 ---
 
+## Document Management Integration (Task 1.3 — 2026-12-18)
+
+### Actual API contract verified (live Swagger + Backend controller/DTO/validator)
+- `GET api/documents`: query `search` (file name, max 256), `page` (1..1,000,000), `pageSize`
+  (1..100; default 20); response `ApiResponse<DocumentDtoPagedResult>` (items, page, pageSize,
+  totalCount, totalPages). No status/type/visibility filter, sorting or date filter parameters.
+- `GET api/documents/{id}`: existing tenant-scoped document details; `404` for inaccessible/missing.
+- `POST api/documents`: multipart fields `Type` (`FileType` 1 pdf, 2 doc/docx, 3 xls/xlsx, 4 txt,
+  5 csv), `FileName` (required, validated extension/device-name rules), `CollectionName`
+  (optional, `[A-Za-z0-9_-]+`, max 256), `SizeInBytes` (optional >0), `Visibility`
+  (`DocumentVisibility` 1/2; omitted defaults to Private), `File` (required). Backend validates
+  metadata/file then checks workspace plan limits (`MaxDocuments`, `MaxDocumentUploads`,
+  `MaxFileSizeBytes`), returning **HTTP 200** with anonymous body `{isSuccess, message, id, errors}`
+  (both success and application failure); 400/401/403/404/409/500 also possible. No 200 response
+  schema is declared in Swagger.
+- `PUT api/documents/{id}`: JSON `UpdateDocumentRequest` (`type`, `fileName`, `collectionName`,
+  `sizeInBytes`, `visibility` nullable: omit to preserve, 1/2 valid; `0` rejected); returns
+  `ApiResponse<DocumentDto>`; `404` when not writable; `400` validation; `403` permission.
+- `DELETE api/documents/{id}`: returns `ApiResponse<bool>`; `404` missing/inaccessible; `409`
+  referenced by chat sources; deletion marks pending deletion (backend cleanup worker).
+- `DocumentDto`: `id`, `type`, `status` (`FileStatus` 0..6), `fileName`, `collectionName`,
+  `sizeInBytes`, `visibility` (1/2), `creationDate`. Statuses: 1 Uploaded/waiting, 2 Indexed,
+  3 Failed, 4 Processing, 5 Processed, 6 Deleting.
+- File constraints: backend validator extension/name/collection rules; effective file-size limit
+  comes from workspace plan (`MaxFileSizeBytes`; system maximum 100 MB, default plan 10 MB); the
+  browser transport guard remains 100 MB. No reindex/retry or download/preview endpoint exists; no
+  server-side filter/sort endpoints exist.
+
+### Contract-mismatch decision (Task 1.0 items rechecked)
+All four Task 1.0 mismatches were rechecked against the live Swagger/Backend and remain:
+1. Generated `DocumentsPOSTAsync` still throws on null `visibility`/`file` despite Swagger/Backend
+   treating those form fields as optional.
+2. Generated upload method still returns `Task` while Backend returns the anonymous 200 envelope.
+3. Generated method still requires `collectionName`; Backend treats it optional.
+4. Generated `UpdateDocumentRequest.Visibility` is still a non-nullable enum (default 0); Swagger
+   schema has no nullable ref; Backend validates nullable 1/2 and rejects 0.
+
+**Resolution:** NSwag regeneration cannot safely fix these (no 200 response schema; no nullable
+metadata in Swagger; regeneration would churn unrelated generated code and still return `Task`).
+Therefore:
+- **Upload-only adapter:** `IDocumentUploadApi`/`DocumentUploadApi` (`Documents/DocumentUploadApi.cs`)
+  sends `POST api/documents` through the existing `CircuitHttpClient` pipeline (shared auth,
+  refresh, tenant header) with exact multipart field names, omitted empty `collectionName`, valid
+  `Visibility` (1/2), real `File` content/filename/content-type, and supports cancellation. It
+  parses the confirmed anonymous 200 envelope (`isSuccess`, `message`, `id`, `errors`) and maps
+  application failures/HTTP failures; no file names/content are logged. `DocumentService.UploadAsync`
+  returns `DocumentResult<DocumentUploadReceipt>` (ID + backend message) and notifies the document
+  catalog. Generated files were not modified; generated `DocumentsPOSTAsync` is unused.
+- **Update:** uses existing generated `DocumentsPUTAsync` with an explicit valid visibility
+  (`DocumentVisibilityInfo.Effective`: 1 or 2, never 0). When the user does not change visibility,
+  the existing effective visibility is sent back unchanged, preserving persisted semantics.
+- **Delete/List/Details:** retain generated client calls; shared HTTP status mapping now also
+  carries server success messages (delete) and validation/conflict messages.
+- **Backend change proposed (not applied):** to remove the adapter later, declare a typed
+  200 response schema for upload (or return 4xx typed `ApiResponse` failures) and mark
+  `Visibility` nullable in the OpenAPI update schema. No Backend/SQL changes were made.
+
+### Visibility handling
+- Verified numeric mapping: `Private = 1`, `Organization = 2`.
+- Upload defaults to Private; Organization option is available only in an Organization workspace
+  (disabled with an explanatory hint in Personal workspaces); validation rejects invalid/0 values
+  before sending.
+- List, details, edit and Chat picker display the actual returned visibility with badges/labels;
+  edit preserves visibility unless changed (and only offers Organization in Organization
+  workspaces). Backend remains the access-control authority; UI does not equate roles with access.
+- `DocumentVisibilityInfo` centralizes label/description/CSS/effective mapping.
+
+### Listing, details, search/filtering and pagination
+- Listing loads tenant-scoped `GET api/documents` for the active workspace; displays name, type,
+  size, status, visibility, creation date, collection, and actions; preserves loading skeleton,
+  empty, error/retry, workspace invalidation and stale-response protections from Task 1.2.
+- Details use `GetDocumentAsync` when the dialog opens and now include the visibility value and
+  description.
+- Search remains server-side (`search` by file name; placeholder/text updated accordingly);
+  pagination unchanged (10/20/50/100; server `totalPages/totalCount`).
+- Added client-side filters for status, type and visibility **over the currently loaded server
+  page only** (server does not support these filters): reset to page 1 and reload server page 1
+  when filters change, show “Showing X of Y on this page” plus server total, honest scope hint,
+  clear-filters action, and a distinct filtered-empty state. No fake server-side filters.
+- Old workspace requests and superseded loads are discarded via selection/load versions and
+  cancellation; workspace switch resets search, filters, paging, dialogs and upload state.
+
+### Upload, update, deletion, processing status
+- Upload flow validates file presence, extension/type, browser guard 100 MB, collection rules and
+  visibility; prevents duplicate submissions; supports cancellation (Cancel upload button + CTS,
+  cancelled on workspace switch/dispose); shows indeterminate uploading state (no reliable HTTP
+  percentage); displays real Backend message + document ID on success and explicitly says status
+  appears in the list (does not claim indexing); refreshes page 1 and notifies Chat picker.
+- Upload/update/delete operations are guarded by workspace selection version so old responses
+  cannot overwrite the new workspace; busy flags/dialogs reset safely; catalog notifier fires on
+  successful upload/update/delete.
+- Update sends type/fileName/collectionName/sizeInBytes (preserved read-only fields) and valid
+  visibility; success refreshes the list and shows localized notice.
+- Delete keeps confirmation; displays backend success message when present; maps 403/404/409/5xx;
+  refreshes list and decrements page if the last row disappears.
+- Processing status uses Backend `FileStatus` values; uploaded documents are shown as Uploaded and
+  not claimed as indexed. No reindex/retry endpoint exists (unsupported by current Backend; worker
+  retries pending/failed automatically).
+
+### Chat document picker integration
+- `ChatDocumentPicker` now displays visibility label in document items and selected chips, keeps
+  existing multi-select behavior and streaming protocol unchanged, and filters to eligible statuses
+  (Indexed=2 / Processed=5 via `ChatDocuments.Retrievable`).
+- Added scoped `IDocumentCatalogNotifier`/`DocumentCatalogNotifier`: successful upload/update/delete
+  notifies; an open picker refreshes its list and discards stale catalog responses using a catalog
+  version guard; closed picker reloads on next open. Workspace change still clears selected
+  documents, caches and closes the picker; old workspace responses are discarded.
+- Picker empty branch now offers Load More when more server pages exist (helps when a page has no
+  eligible indexed docs); no SSE protocol changes.
+
+### Live verification results (Backend reachable; account has 0 documents; Personal workspace)
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Login | **Passed** | HTTP 200, `isSuccess=true` (tokens not printed). |
+| 2 | Load documents with active tenant | **Passed** | `GET api/documents` with `X-Tenant-Id` → 200, `totalCount=0` (empty is successful, not failed). Without tenant header → 400. |
+| 3 | Document details (existing) | **Blocked** | Account has no documents; no test doc created. Safe `GET api/documents/2147483647` → 404 `Document was not found.` (**Passed contract check**). |
+| 4 | Tenant header propagation | **Passed** | List with header 200 vs without 400; existing Task 1.2 verification carries over. |
+| 5 | Upload one small temporary document | **Blocked (Backend limits)** | Temp text file uploaded via exact multipart contract (`Type=4`, `FileName`, `SizeInBytes`, `Visibility=1`, `File`; collection omitted → accepted). Response HTTP 200 `{isSuccess:false, message:"The workspace document limits are unavailable; the upload was refused.", errors:null}`. No document created; temp file removed. |
+| 6 | Verify actual upload response | **Passed (failure envelope) / Blocked (success)** | Confirmed HTTP 200 application-failure envelope shape parsed by adapter; success envelope not produced because limits unavailable. |
+| 7 | Verify visibility values | **Static + contract Passed / Org live Blocked** | Swagger enum `[1,2]`, Backend `Private=1/Organization=2`; upload with `Visibility=1` passed request validation to limits gate; Organization workspace unavailable (only Personal; no extra org). |
+| 8 | Update metadata | **Blocked (no doc) / Passed contract 404** | Safe `PUT api/documents/2147483647` → 404 `Document was not found.`; no existing document to update. |
+| 9 | Delete created doc | **Blocked (no doc created)** | Upload refused before creation; safe `DELETE api/documents/2147483647` → 404 `Document was not found.`; no existing user data touched. |
+| 10 | Chat picker loading | **Passed (empty list) / Static (eligibility)** | `GET api/documents?page=1&pageSize=20` returns 200 with 0 items (picker shows empty state); eligibility/visibility/refresh logic verified by code inspection. |
+| 11 | Multiple document selection | **Blocked** | No eligible indexed documents exist; existing multi-select UI preserved/static. |
+| 12 | Workspace switch clears document/picker state | **Static only** | Task 1.2 workspace isolation retained; no second workspace available. |
+| — | Search | **Passed** | `GET api/documents?search=ragassistant-task13&page=1&pageSize=10` → 200, `totalCount=0`. |
+| — | Test data created | **None** | No documents, users or organizations created; only a temporary local text file outside the repo was used and removed. |
+
+### Limitations / notes
+- Live upload success, real update and real delete remain blocked by missing workspace plan/limits
+  seeding on the Backend (operator prerequisite; no SQL executed).
+- No Organization visibility live test (Personal workspace only); UI disables Organization outside
+  Organization workspaces.
+- Filters are client-side current-page only; no server-side status/type/visibility filters,
+  sorting, download/preview or reindex endpoints.
+- Upload progress is indeterminate (no reliable byte-progress reporting in existing HTTP pipeline);
+  cancellation and duplicate-submit protection are implemented.
+- No backend debug endpoints used; no credentials/tokens in code, logs or docs; no browser tooling
+  available (UI interaction verified statically).
+
+---
+
 ## Incomplete / pending
 
 | Item | Status | Notes |
@@ -741,10 +895,12 @@ owner true. No test organization or additional user was created (Section 4 was n
 | Workspace discovery/selection/switcher | **Implemented (Task 1.2)** | `WorkspacesAsync` load/retry/error/empty states; auto-selects only when exactly one verified workspace, otherwise explicit selection panel; header `WorkspaceSwitcher`; route gate for `/documents` and `/chat`; no-workspace panel keeps logout accessible; selection validated against user list; circuit/tab-scoped memory only (no URL/localStorage). |
 | Live workspace switching (multiple workspaces) | **Blocked** | Test account has only one valid workspace (`amin (Personal)`); no test organization/user was created (Section 4 only needed when no workspace). Switching path and header replacement verified by code inspection; single-workspace selection verified live. |
 | Live SSE streaming | **Static only / endpoint header acceptance live** | Handler chain is shared (tenant header attached before send; replay copies headers); `ChatStream` empty-history request with tenant header returned validation error (not tenant error) and without header returned tenant-required 400; no conversation/turn was created live. |
-| Documents visibility & upload/update contract | **Missing / contract mismatch (unchanged)** | No visibility UI; upload 200-envelope/Task mismatch still open (Task 1.5); update still sends default `0` visibility. |
+| Documents management (listing/details/upload/update/delete/visibility/filters) | **Implemented (Task 1.3)** | Visibility display/selection (Private=1/Organization=2), upload-only HTTP adapter over shared handlers, valid visibility on update, upload cancellation, client-side current-page filters, processing status display, delete backend message, EN/FA parity (487 keys) |
+| Upload success live verification | **Blocked** | Backend accepted the multipart upload request shape and returned HTTP 200 `isSuccess=false` (`The workspace document limits are unavailable; the upload was refused.`) because no plan/usage limits are seeded; no document was created. |
+| Chat document picker integration | **Implemented (Task 1.3)** | Visibility shown in picker items/chips; only eligible statuses 2/5; catalog notifier refreshes picker after document upload/update/delete; workspace isolation preserved |
 | Account security UI | **Missing** | `ChangePasswordAsync` and `LogoutAllAsync` unused; no account page |
 | `Forms/`, `DocumentForm/` | Present | Standalone HTML demos; decide whether to keep or remove |
-| Pre-existing `DocumentService.cs` edit | **Broken call (Task 1.0)** | Upload call passes `null` for `visibility` and `file` (and ignores the created `file`), causing `ArgumentNullException` before HTTP; also emitted `CS8625`. Still present (Task 1.5 scope). |
+| Pre-existing `DocumentService.cs` upload defect | **Resolved (Task 1.3)** | Null-placeholder `DocumentsPOSTAsync` call replaced with `IDocumentUploadApi` adapter; `CS8625` warning gone; build clean. |
 | Effective tenant permission endpoint | **Backend API missing** | UI cannot gate `documents.manage`/`members.*` by actual permission; roles are informational only |
 | Plan/quota/usage UI | **Missing** | `Limits2Async`/`UsageAsync` unused; live endpoints returned `isServiceable=false`, empty limits/dimensions (plan not seeded); no Jalali date formatting |
 | Organization management UI | **Missing** | Member/role APIs exist with no UI; invitations/settings/user lookup endpoints absent; live members endpoint on Personal workspace returns 400 (Organization-only) |
@@ -768,16 +924,22 @@ owner true. No test organization or additional user was created (Section 4 was n
 3. **No `/me` endpoint** → identity/permissions come only from JWT claims (display only).
 4. **Sessions are per-tab** (`ProtectedSessionStorage`); a new tab requires a new sign-in.
 5. **Multipart uploads** cannot be replayed after a 401 (streaming body); surfaces as session expired.
-6. **No document download/preview, sorting, or indexing-status endpoints** in the API contract.
-   *Task 1.0 clarification:* documents expose a `Status` field and the UI renders status
-   labels, but there is still no download/preview, sorting, status/visibility/type filter, or
-   reindex/retry endpoint; failed/pending indexing is retried by the Backend worker only.
+6. **No document download/preview, sorting, or server-side filter/reindex endpoints** in the API
+   contract. *Task 1.3 clarification:* the UI renders the Backend `Status` (Uploaded/Processing/
+   Indexed/Processed/Failed/Deleting), displays visibility, and applies client-side status/type/
+   visibility filters only to the documents loaded on the current server page (server supports
+   `search`, `page`, `pageSize` only; filters reset paging); reindex/retry and download/preview
+   remain unsupported; failed/pending indexing is retried by the Backend worker only.
 7. **Tenant context (Task 1.0 issue; resolved in Task 1.2).** All tenant-scoped requests now
    require a selected workspace and carry `X-Tenant-Id`; missing selection fails fast before HTTP.
    Live checks confirmed missing tenant returns 400 and foreign workspace 404 from the Backend.
-8. **Document upload/update contract mismatch (Task 1.0).** See "Backend integration assessment"
-   §4.1–4.2; current upload is broken and metadata update sends invalid default visibility
-   (unchanged in Task 1.2, Task 1.5 scope).
+8. **Document upload/update contract mismatch (Task 1.0; resolved in Task 1.3).** NSwag
+   regeneration was not safe to fix the upload response/required fields or nullable update
+   visibility (Swagger still has no 200 response schema and non-nullable visibility ref), so a
+   small upload-only adapter (`DocumentUploadApi`) reuses the shared auth/tenant HTTP pipeline and
+   parses the confirmed anonymous 200 envelope; update uses the generated PUT with an explicit
+   valid visibility (1 or 2) preserving the existing value when unchanged. Generated files were not
+   edited. See the Task 1.3 section and §5.6/§5.7 in `FRONTEND_ARCHITECTURE.md`.
 9. **No effective tenant permission endpoint (Task 1.0).** Tenant-only permissions
    (`documents.manage`, `members.view`, `members.manage`) are not in JWT claims or workspace
    models, so role-based tenant UI gating cannot be exact yet.
@@ -818,6 +980,27 @@ owner true. No test organization or additional user was created (Section 4 was n
     `ChatStream` tenant-header acceptance was live-checked with an empty-history validation
     request (no data created); the shared handler covers streaming. Existing backend operator
     prerequisites (visibility/chat-tenant migrations, plan/usage scripts/seeding) remain.
+17. **Document upload success blocked by Backend limits (Task 1.3):** the live multipart upload
+    accepted the request shape/fields and returned HTTP 200 `isSuccess=false` with
+    `The workspace document limits are unavailable; the upload was refused.` (workspace plan/limits
+    not seeded). No document was created. Listing/search returned empty success, and details/update/
+    delete returned safe 404 responses for a missing id. Upload success, real metadata update and
+    delete require seeded workspace limits/documents (operator prerequisite; no SQL executed).
+18. **Client-side document filters (Task 1.3):** status/type/visibility filters apply only to the
+    loaded server page; server filtering supports `search` (file name), `page`, `pageSize` only.
+    Filtering resets pagination to page 1 and reloads server search page 1; filtered count is shown
+    as "on this page" alongside the server total. No fake server-side filter is implied.
+19. **Document visibility (Task 1.3):** numeric mapping verified against Backend enum
+    (`Private=1`, `Organization=2`); UI defaults to Private, shows visibility in list/details/chat
+    picker, and preserves effective visibility on edit. Organization visibility is disabled in
+    Personal workspaces (Backend normalizes to Private); live Organization-workspace behavior was
+    not tested because only a Personal workspace was available (no extra org created).
+20. **Upload UI/UX limits (Task 1.3):** upload shows an indeterminate busy state (the HTTP pipeline
+    provides no reliable byte-progress events), supports cancellation via `CancellationToken`, and
+    validates client-side extensions/browser guard (100 MB system maximum; effective Backend plan
+    limits can be lower, e.g. default 10 MB). Upload success notice shows the Backend message and
+    ID and explicitly states processing status appears in the list (never claims indexing).
+    Reindex/retry is unsupported (no endpoint).
 
 ---
 
@@ -825,7 +1008,11 @@ owner true. No test organization or additional user was created (Section 4 was n
 
 - Point `Api:BaseUrl` (`appsettings.json`) at a reachable Backend and ensure the Backend JWT secret
   is configured before attempting live login. The Backend/Swagger was reachable during Task 1.2
-  (`https://localhost:7189`); keep it running for live checks.
+  and Task 1.3 (`https://localhost:7189`); keep it running for live checks.
+- To live-verify successful upload/update/delete, the operator must configure/seed a plan with
+  workspace document limits (currently the active Personal workspace returns `isServiceable=false`
+  and uploads are refused with "workspace document limits are unavailable"). Do not execute SQL
+  from frontend tasks; no data was created during Task 1.3.
 - Remaining browser/manual checks when a browser is available: ProtectedSessionStorage restore,
   in-app Proactive refresh/401 replay with tenant header, workspace switcher interaction and
   reload re-discovery, multiple-workspace switching and cache isolation (requires a second
@@ -850,18 +1037,18 @@ owner true. No test organization or additional user was created (Section 4 was n
 
 ## Recommended next task
 
-**Task 1.4 — Documents list/details/delete integration and visibility display** (tenant context is
-now implemented; verify live Documents read/delete flows using `DocumentsGETAsync`, `GetByIdAsync`,
-`DocumentsDELETEAsync`, display `DocumentDto.Visibility` (1 Private / 2 Organization), handle
-400/403/404/409 and clear/reload on workspace switch). See "Backend integration assessment (Task 1.0)"
-§5 Task 1.4 for files/acceptance; Task 1.3 workspace UI was delivered inside Task 1.2.
+**Next development stage: Chat integration verification** — verify streaming chat, conversation
+history, citations, multi-document selection and operation availability with the tenant context
+and the new document picker visibility/eligibility integration (custom SSE implementation must be
+preserved). Then Account/security (change password/logout-all page), Organization management
+(supported APIs only) and Plan/quota/usage pages with Jalali date formatting. See "Backend
+integration assessment (Task 1.0)" §5 for the original roadmap; Task 1.3 delivered its Document
+tasks (list/details/delete/visibility + upload/update contract resolution), and Task 1.2 delivered
+the workspace UI.
 
-**Dependency/next after that:** **Task 1.5 — Document upload/update and visibility**, including the
-required Backend contract decision for the `POST api/documents` 200 success/failure envelope and
-`UpdateDocumentRequest.Visibility` nullability before NSwag regeneration (never edit generated files).
-
-> Then: Chat verification (1.6), Account/security (1.7), Organization management (1.8) and
-> Plan/usage (1.9).
+> Live upload/update/delete success verification remains blocked until the Backend operator seeds
+> workspace plan/limits for the test workspace; safe 404 contract checks and upload request/envelope
+> validation already passed live.
 
 > Deferred/optional: **Task 0.6 — Production SEO Configuration & System UI Cleanup** (`Seo:PublicBaseUrl`,
 > `robots.txt` `Sitemap:` line, `og:image`, `ReconnectModal` localization, legacy constant cleanup)
@@ -1318,3 +1505,48 @@ required Backend contract decision for the `POST api/documents` 200 success/fail
 - **Tests:** No tests were written, modified, deleted or executed; no Test Project was created or
   recreated; no testing frameworks/packages were added. Live HTTP checks were controlled manual
   integration checks only.
+
+### Task 1.3 — Complete Document Management & Backend Integration
+- **Date:** 2026-12-18
+- **Type:** Feature implementation + controlled live integration (no Backend/database/SQL/
+  generated-client changes; no automated tests).
+- **Implemented:** visibility display/selection (`Private=1`, `Organization=2`; Organization
+  disabled in Personal workspaces), upload-only adapter over shared auth/tenant HTTP pipeline
+  (`DocumentUploadApi`), upload cancellation, real Backend message/ID notice, generated PUT with
+  explicit valid visibility preserving current value, delete success message, client-side
+  status/type/visibility filters over the loaded page (with explicit scope hint/count/empty state),
+  details visibility, processing-status display, catalog notifier for Chat picker refresh,
+  picker visibility labels + Load More in empty filtered page, 23 EN/FA resource keys (487 each).
+- **Contracts decided/reported:** all four Task 1.0 mismatches remain in Swagger/generated client;
+  NSwag regeneration not safe/effective (no upload 200 schema, non-nullable update visibility);
+  adapter used for POST only; generated files untouched. Proposed Backend change documented but not
+  applied (typed upload response/envelope and nullable update visibility schema).
+- **Live results:** Swagger/Backend reachable; login 200; document list with tenant 200
+  (`totalCount=0`), without tenant 400; search 200 empty; missing-id GET/PUT/DELETE each 404
+  `Document was not found.`; upload multipart with exact fields reached Backend and returned HTTP
+  200 `isSuccess=false` due to `The workspace document limits are unavailable; the upload was
+  refused.` (blocked by unseeded plan/limits; no document created); temp local file removed;
+  logout 200. No test data (documents/users/orgs) created. Update/delete on real documents and
+  Organization visibility live checks blocked (no documents/org; no extra org created).
+- **Files created:**
+  - `RagAssistant.Web/Documents/DocumentUploadApi.cs`
+  - `RagAssistant.Web/Documents/DocumentUploadReceipt.cs`
+  - `RagAssistant.Web/Documents/DocumentVisibilityInfo.cs`
+  - `RagAssistant.Web/Documents/DocumentCatalogNotifier.cs`
+- **Files modified:**
+  - `RagAssistant.Web/Documents/DocumentUpload.cs`
+  - `RagAssistant.Web/Documents/DocumentResult.cs`
+  - `RagAssistant.Web/Documents/DocumentService.cs`
+  - `RagAssistant.Web/Documents/IDocumentService.cs`
+  - `RagAssistant.Web/Program.cs`
+  - `RagAssistant.Web/Components/Pages/Documents.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Chat/ChatDocuments.cs`
+  - `RagAssistant.Web/Components/Pages/Chat/ChatDocumentPicker.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Resources/SharedResources.resx`, `SharedResources.fa.resx`
+  - Documentation: `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+    `Docs/Changelog/FRONTEND_CHANGELOG.md`, `Docs/Guides/FRONTEND_USER_GUIDE.md`
+- **Build:** `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  0 warnings** (the previous `DocumentService` CS8625 warning is resolved).
+- **Tests:** No automated tests were written, modified, deleted or executed; no Test Project was
+  created or recreated; no testing frameworks/packages were added. Live HTTP checks were controlled
+  manual integration checks only.

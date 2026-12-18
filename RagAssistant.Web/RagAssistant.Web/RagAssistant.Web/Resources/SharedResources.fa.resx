@@ -373,7 +373,7 @@
     <value>جست‌وجوی اسناد</value>
   </data>
   <data name="Doc.UI.SearchPlaceholder" xml:space="preserve">
-    <value>جست‌وجو بر اساس نام فایل یا مجموعه</value>
+    <value>جست‌وجو بر اساس نام فایل</value>
   </data>
   <data name="Doc.UI.ClearSearch" xml:space="preserve">
     <value>پاک کردن</value>
@@ -421,7 +421,7 @@
     <value>سندی با این جست‌وجو پیدا نشد</value>
   </data>
   <data name="Doc.UI.EmptySearchText" xml:space="preserve">
-    <value>نام فایل یا مجموعه دیگری را امتحان کنید.</value>
+    <value>نام فایل دیگری را امتحان کنید.</value>
   </data>
   <data name="Doc.UI.EmptyTitle" xml:space="preserve">
     <value>هنوز سندی ندارید</value>
@@ -1403,5 +1403,74 @@
   </data>
   <data name="Workspace.Msg.NotAvailable" xml:space="preserve">
     <value>فضای کاری انتخاب‌شده برای این حساب در دسترس نیست.</value>
+  </data>
+  <data name="Doc.UI.VisibilityLabel" xml:space="preserve">
+    <value>دسترسی</value>
+  </data>
+  <data name="Doc.UI.VisibilityPrivate" xml:space="preserve">
+    <value>خصوصی</value>
+  </data>
+  <data name="Doc.UI.VisibilityOrganization" xml:space="preserve">
+    <value>سازمانی</value>
+  </data>
+  <data name="Doc.UI.VisibilityPrivateDescription" xml:space="preserve">
+    <value>فقط شما (و مدیران فضای کاری) به این سند دسترسی دارید.</value>
+  </data>
+  <data name="Doc.UI.VisibilityOrganizationDescription" xml:space="preserve">
+    <value>برای اعضای فضای کاری سازمانی فعلی قابل مشاهده است.</value>
+  </data>
+  <data name="Doc.UI.VisibilityPersonalHint" xml:space="preserve">
+    <value>دسترسی سازمانی فقط در فضاهای کاری سازمانی در دسترس است؛ اسناد در فضای کاری شخصی خصوصی می‌مانند.</value>
+  </data>
+  <data name="Doc.UI.FiltersAria" xml:space="preserve">
+    <value>فیلترهای اسناد</value>
+  </data>
+  <data name="Doc.UI.FilterStatus" xml:space="preserve">
+    <value>وضعیت</value>
+  </data>
+  <data name="Doc.UI.FilterType" xml:space="preserve">
+    <value>نوع</value>
+  </data>
+  <data name="Doc.UI.FilterVisibility" xml:space="preserve">
+    <value>دسترسی</value>
+  </data>
+  <data name="Doc.UI.AllStatuses" xml:space="preserve">
+    <value>همه وضعیت‌ها</value>
+  </data>
+  <data name="Doc.UI.AllTypes" xml:space="preserve">
+    <value>همه انواع</value>
+  </data>
+  <data name="Doc.UI.AllVisibilities" xml:space="preserve">
+    <value>همه دسترسی‌ها</value>
+  </data>
+  <data name="Doc.UI.ClearFilters" xml:space="preserve">
+    <value>پاک کردن فیلترها</value>
+  </data>
+  <data name="Doc.UI.FilterScopeHint" xml:space="preserve">
+    <value>فیلترها فقط روی اسناد همین صفحه اعمال می‌شوند.</value>
+  </data>
+  <data name="Doc.UI.FilteredCount" xml:space="preserve">
+    <value>نمایش {0} از {1} در این صفحه</value>
+  </data>
+  <data name="Doc.UI.EmptyFilterTitle" xml:space="preserve">
+    <value>سندی با این فیلترها پیدا نشد</value>
+  </data>
+  <data name="Doc.UI.EmptyFilterText" xml:space="preserve">
+    <value>فیلترها را پاک یا تغییر دهید. فیلترها فقط روی صفحه فعلی اعمال می‌شوند.</value>
+  </data>
+  <data name="Doc.UI.ColVisibility" xml:space="preserve">
+    <value>دسترسی</value>
+  </data>
+  <data name="Doc.UI.FieldVisibility" xml:space="preserve">
+    <value>دسترسی</value>
+  </data>
+  <data name="Doc.UI.UploadNoticeResult" xml:space="preserve">
+    <value>سند بارگذاری شد (شناسه #{1}): «{0}». {2} وضعیت پردازش در فهرست نمایش داده می‌شود.</value>
+  </data>
+  <data name="Doc.UI.CancelUpload" xml:space="preserve">
+    <value>لغو بارگذاری</value>
+  </data>
+  <data name="Doc.Validation.VisibilityInvalid" xml:space="preserve">
+    <value>یک مقدار دسترسی معتبر (خصوصی یا سازمانی) انتخاب کنید.</value>
   </data>
 </root>

@@ -43,6 +43,27 @@
     white-space: nowrap;
 }
 
+.doc-chip-visibility,
+.doc-item-visibility {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.38rem;
+    border-radius: 999px;
+    border: 1px solid var(--chat-line, var(--ra-border));
+    background: var(--ra-surface-2);
+    color: var(--chat-muted, var(--ra-text-muted));
+    font-size: 0.64rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.doc-chip-visibility.is-organization,
+.doc-item-visibility.is-organization {
+    border-color: var(--chat-blue, var(--ra-blue));
+    background: var(--chat-tint, var(--ra-surface-3));
+    color: var(--chat-blue-dark, var(--ra-blue-dark));
+}
+
 .doc-chip-remove {
     flex: 0 0 auto;
     display: inline-flex;

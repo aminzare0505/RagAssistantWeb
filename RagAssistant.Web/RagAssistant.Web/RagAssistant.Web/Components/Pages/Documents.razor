@@ -73,11 +73,73 @@
                 </select>
             </div>
 
-            @if (_pageData is not null)
+                @if (_pageData is not null)
+                {
+                    <span class="documents-count">
+                        @Loc["Doc.UI.Count", _pageData.TotalCount]
+                    </span>
+                }
+                @if (HasActiveFilters && _documents.Count > 0)
+                {
+                    <span class="documents-count">
+                        @Loc["Doc.UI.FilteredCount", FilteredDocuments.Count, _documents.Count]
+                    </span>
+                }
+        </div>
+
+        <div class="documents-filters" role="group" aria-label="@Loc["Doc.UI.FiltersAria"]">
+            <label class="documents-filter">
+                <span class="visually-hidden">@Loc["Doc.UI.FilterStatus"]</span>
+                <select aria-label="@Loc["Doc.UI.FilterStatus"]"
+                        @bind="_statusFilter"
+                        @bind:after="OnFiltersChangedAsync"
+                        disabled="@_isLoading">
+                    <option value="0">@Loc["Doc.UI.AllStatuses"]</option>
+                    <option value="@DocumentUiText.UploadedStatus">@Loc["Doc.Status.Uploaded"]</option>
+                    <option value="@DocumentUiText.IndexedStatus">@Loc["Doc.Status.Indexed"]</option>
+                    <option value="@DocumentUiText.FailedStatus">@Loc["Doc.Status.Failed"]</option>
+                    <option value="@DocumentUiText.ProcessingStatus">@Loc["Doc.Status.Processing"]</option>
+                    <option value="@DocumentUiText.ProcessedStatus">@Loc["Doc.Status.Processed"]</option>
+                    <option value="@DocumentUiText.DeletingStatus">@Loc["Doc.Status.Deleting"]</option>
+                </select>
+            </label>
+
+            <label class="documents-filter">
+                <span class="visually-hidden">@Loc["Doc.UI.FilterType"]</span>
+                <select aria-label="@Loc["Doc.UI.FilterType"]"
+                        @bind="_typeFilter"
+                        @bind:after="OnFiltersChangedAsync"
+                        disabled="@_isLoading">
+                    <option value="0">@Loc["Doc.UI.AllTypes"]</option>
+                    <option value="1">PDF</option>
+                    <option value="2">Word</option>
+                    <option value="3">Excel</option>
+                    <option value="4">@Loc["Doc.Type.Text"]</option>
+                    <option value="5">CSV</option>
+                </select>
+            </label>
+
+            <label class="documents-filter">
+                <span class="visually-hidden">@Loc["Doc.UI.FilterVisibility"]</span>
+                <select aria-label="@Loc["Doc.UI.FilterVisibility"]"
+                        @bind="_visibilityFilter"
+                        @bind:after="OnFiltersChangedAsync"
+                        disabled="@_isLoading">
+                    <option value="0">@Loc["Doc.UI.AllVisibilities"]</option>
+                    <option value="@DocumentVisibilityInfo.PrivateValue">@Loc["Doc.UI.VisibilityPrivate"]</option>
+                    <option value="@DocumentVisibilityInfo.OrganizationValue">@Loc["Doc.UI.VisibilityOrganization"]</option>
+                </select>
+            </label>
+
+            @if (HasActiveFilters)
             {
-                <span class="documents-count">
-                    @Loc["Doc.UI.Count", _pageData.TotalCount]
-                </span>
+                <button type="button"
+                        class="documents-button is-ghost is-small"
+                        @onclick="ClearFiltersAsync"
+                        disabled="@_isLoading">
+                    @Loc["Doc.UI.ClearFilters"]
+                </button>
+                <span class="documents-filter-scope">@Loc["Doc.UI.FilterScopeHint"]</span>
             }
         </div>
     </section>
@@ -127,6 +189,7 @@
                         <th scope="col" class="documents-col-type">@Loc["Doc.UI.ColType"]</th>
                         <th scope="col" class="documents-col-size">@Loc["Doc.UI.ColSize"]</th>
                         <th scope="col" class="documents-col-status">@Loc["Doc.UI.ColStatus"]</th>
+                        <th scope="col" class="documents-col-visibility">@Loc["Doc.UI.ColVisibility"]</th>
                         <th scope="col" class="documents-col-date">@Loc["Doc.UI.ColDate"]</th>
                         <th scope="col" class="documents-col-actions">@Loc["Doc.UI.ColActions"]</th>
                     </tr>
@@ -141,6 +204,7 @@
                                 <td class="documents-col-type"><span class="documents-skeleton w-50"></span></td>
                                 <td class="documents-col-size"><span class="documents-skeleton w-50"></span></td>
                                 <td class="documents-col-status"><span class="documents-skeleton w-75"></span></td>
+                                <td class="documents-col-visibility"><span class="documents-skeleton w-75"></span></td>
                                 <td class="documents-col-date"><span class="documents-skeleton w-75"></span></td>
                                 <td class="documents-col-actions"><span class="documents-skeleton w-50"></span></td>
                             </tr>
@@ -149,7 +213,7 @@
                     else if (_documents.Count == 0)
                     {
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="documents-empty">
                                     <span class="documents-empty-icon" aria-hidden="true">&#128196;</span>
                                     @if (!string.IsNullOrWhiteSpace(_search))
@@ -179,13 +243,29 @@
                             </td>
                         </tr>
                     }
+                    else if (FilteredDocuments.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="documents-empty">
+                                    <span class="documents-empty-icon" aria-hidden="true">&#128269;</span>
+                                    <h2 class="documents-empty-title">@Loc["Doc.UI.EmptyFilterTitle"]</h2>
+                                    <p class="documents-empty-text">@Loc["Doc.UI.EmptyFilterText"]</p>
+                                    <button type="button" class="documents-button is-ghost is-small" @onclick="ClearFiltersAsync">
+                                        @Loc["Doc.UI.ClearFilters"]
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
                     else
                     {
-                        @foreach (var document in _documents)
+                        @foreach (var document in FilteredDocuments)
                         {
                             var type = DocumentTypeInfo.From(document.Type);
                             var status = DocumentStatusInfo.From(document.Status);
                             var statusClass = DocumentUiText.StatusCssClass(document.Status);
+                            var visibility = DocumentVisibilityInfo.Effective(document.Visibility);
 
                             <tr>
                                 <td>
@@ -206,6 +286,8 @@
                                                 }
                                                 <span class="documents-meta-separator" aria-hidden="true">·</span>
                                                 <span class="documents-row-date">@DocumentFormat.Created(document.CreationDate)</span>
+                                                <span class="documents-meta-separator documents-row-visibility-sep" aria-hidden="true">·</span>
+                                                <span class="documents-row-visibility">@DocumentVisibilityInfo.Label(visibility, Loc)</span>
                                             </span>
                                         </div>
                                     </div>
@@ -223,6 +305,12 @@
                                             <span class="documents-status-dot" aria-hidden="true"></span>
                                         }
                                         @StatusLabel(document.Status)
+                                    </span>
+                                </td>
+                                <td class="documents-col-visibility">
+                                    <span class="documents-visibility @DocumentVisibilityInfo.CssClass(visibility)"
+                                          title="@DocumentVisibilityInfo.Description(visibility, Loc)">
+                                        @DocumentVisibilityInfo.Label(visibility, Loc)
                                     </span>
                                 </td>
                                 <td class="documents-col-date">
@@ -375,6 +463,27 @@
                     <span class="documents-field-hint">@Loc["Doc.UI.CollectionHint"]</span>
                 </div>
 
+                <div class="documents-field">
+                    <label for="upload-visibility">@Loc["Doc.UI.VisibilityLabel"]</label>
+                    <div class="documents-select documents-select--field">
+                        <select id="upload-visibility"
+                                @bind="_uploadVisibilityValue"
+                                disabled="@_isUploading">
+                            <option value="@DocumentVisibilityInfo.PrivateValue">@Loc["Doc.UI.VisibilityPrivate"]</option>
+                            <option value="@DocumentVisibilityInfo.OrganizationValue" disabled="@(!IsOrganizationWorkspace)">
+                                @Loc["Doc.UI.VisibilityOrganization"]
+                            </option>
+                        </select>
+                    </div>
+                    <span class="documents-field-hint">
+                        @DocumentVisibilityInfo.Description((DocumentVisibility)_uploadVisibilityValue, Loc)
+                    </span>
+                    @if (!IsOrganizationWorkspace)
+                    {
+                        <span class="documents-field-hint">@Loc["Doc.UI.VisibilityPersonalHint"]</span>
+                    }
+                </div>
+
                 @if (_uploadErrors.Count > 0)
                 {
                     <div class="documents-form-error" role="alert" aria-live="assertive">
@@ -389,9 +498,18 @@
             </div>
 
             <footer class="documents-dialog-footer">
-                <button type="button" class="documents-button is-ghost" @onclick="CloseUpload" disabled="@_isUploading">
-                    @Loc["Doc.UI.Cancel"]
-                </button>
+                @if (_isUploading)
+                {
+                    <button type="button" class="documents-button is-ghost" @onclick="CancelUpload">
+                        @Loc["Doc.UI.CancelUpload"]
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="documents-button is-ghost" @onclick="CloseUpload">
+                        @Loc["Doc.UI.Cancel"]
+                    </button>
+                }
                 <button type="button"
                         class="documents-button is-primary"
                         @onclick="UploadAsync"
@@ -477,6 +595,16 @@
 
                     <dt>@Loc["Doc.UI.FieldStatus"]</dt>
                     <dd>@StatusLabel(_detailsDocument.Status)</dd>
+
+                    <dt>@Loc["Doc.UI.FieldVisibility"]</dt>
+                    <dd>
+                        <span class="documents-visibility @DocumentVisibilityInfo.CssClass(DocumentVisibilityInfo.Effective(_detailsDocument.Visibility))">
+                            @DocumentVisibilityInfo.Label(_detailsDocument.Visibility, Loc)
+                        </span>
+                        <span class="documents-muted">
+                            @DocumentVisibilityInfo.Description(_detailsDocument.Visibility, Loc)
+                        </span>
+                    </dd>
                 </dl>
             </div>
 
@@ -541,6 +669,26 @@
                                    disabled="@_isSaving" />
                         <ValidationMessage For="() => editModel.CollectionName" class="documents-field-error" />
                         <span class="documents-field-hint">@Loc["Doc.UI.CollectionHint"]</span>
+                    </div>
+
+                    <div class="documents-field">
+                        <label for="edit-visibility">@Loc["Doc.UI.FieldVisibility"]</label>
+                        <div class="documents-select documents-select--field">
+                            <InputSelect id="edit-visibility"
+                                         @bind-Value="editModel.VisibilityValue"
+                                         disabled="@(_isSaving || !IsOrganizationWorkspace)">
+                                <option value="@DocumentVisibilityInfo.PrivateValue">@Loc["Doc.UI.VisibilityPrivate"]</option>
+                                <option value="@DocumentVisibilityInfo.OrganizationValue">@Loc["Doc.UI.VisibilityOrganization"]</option>
+                            </InputSelect>
+                        </div>
+                        <ValidationMessage For="() => editModel.VisibilityValue" class="documents-field-error" />
+                        <span class="documents-field-hint">
+                            @DocumentVisibilityInfo.Description((DocumentVisibility)editModel.VisibilityValue, Loc)
+                        </span>
+                        @if (!IsOrganizationWorkspace)
+                        {
+                            <span class="documents-field-hint">@Loc["Doc.UI.VisibilityPersonalHint"]</span>
+                        }
                     </div>
 
                     <dl class="documents-detail-list is-compact">
@@ -655,6 +803,9 @@
     private string _search = string.Empty;
     private int _page = 1;
     private int _pageSize = 20;
+    private int _statusFilter;
+    private int _typeFilter;
+    private int _visibilityFilter;
     private bool _isLoading;
     private string? _loadError;
     private string? _notice;
@@ -674,7 +825,9 @@
     private IBrowserFile? _uploadFile;
     private int _uploadTypeValue;
     private string? _uploadCollection;
+    private int _uploadVisibilityValue = DocumentVisibilityInfo.PrivateValue;
     private bool _isUploading;
+    private CancellationTokenSource? _uploadCts;
 
     private bool _showDetails;
     private DocumentDto? _detailsDocument;
@@ -694,6 +847,26 @@
     private bool CanGoPrevious => _page > 1;
 
     private bool CanGoNext => _pageData is not null && _page < _pageData.TotalPages;
+
+    private bool IsOrganizationWorkspace => TenantContext.ActiveWorkspace is { } workspace
+        && !workspace.IsPersonal
+        && (int)workspace.TenantType == 2;
+
+    private bool HasActiveFilters
+        => _statusFilter != 0 || _typeFilter != 0 || _visibilityFilter != 0;
+
+    private IReadOnlyList<DocumentDto> FilteredDocuments
+    {
+        get
+        {
+            if (!HasActiveFilters)
+            {
+                return _documents;
+            }
+
+            return _documents.Where(MatchesFilters).ToList();
+        }
+    }
 
     private int RangeStart => ((_page - 1) * _pageSize) + 1;
 
@@ -806,6 +979,8 @@
 
         _listCts?.Cancel();
         _searchCts?.Cancel();
+        _uploadCts?.Cancel();
+        _uploadCts = null;
         _loadVersion++;
         _isLoading = false;
         _isUploading = false;
@@ -819,6 +994,9 @@
         _loadErrors.Clear();
         _notice = null;
         _search = string.Empty;
+        _statusFilter = 0;
+        _typeFilter = 0;
+        _visibilityFilter = 0;
         _page = 1;
 
         CloseDetails();
@@ -892,6 +1070,42 @@
         await LoadAsync(keepNotice: true);
     }
 
+    private async Task OnFiltersChangedAsync()
+    {
+        _page = 1;
+        await LoadAsync(keepNotice: true);
+    }
+
+    private async Task ClearFiltersAsync()
+    {
+        _statusFilter = 0;
+        _typeFilter = 0;
+        _visibilityFilter = 0;
+        _page = 1;
+        await LoadAsync(keepNotice: true);
+    }
+
+    private bool MatchesFilters(DocumentDto document)
+    {
+        if (_statusFilter != 0 && (int)document.Status != _statusFilter)
+        {
+            return false;
+        }
+
+        if (_typeFilter != 0 && (int)document.Type != _typeFilter)
+        {
+            return false;
+        }
+
+        if (_visibilityFilter != 0
+            && (int)DocumentVisibilityInfo.Effective(document.Visibility) != _visibilityFilter)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     private async Task GoToPageAsync(int page)
     {
         var target = Math.Max(1, page);
@@ -914,10 +1128,13 @@
 
     private void OpenUploadDialog()
     {
+        _uploadCts?.Cancel();
+        _uploadCts = null;
         _showUpload = true;
         _uploadFile = null;
         _uploadTypeValue = 0;
         _uploadCollection = null;
+        _uploadVisibilityValue = DocumentVisibilityInfo.PrivateValue;
         _uploadErrors.Clear();
         _ = FocusDialogAsync();
     }
@@ -960,6 +1177,19 @@
             return;
         }
 
+        if (_uploadFile.Size > DocumentUploadLimits.MaxBytes)
+        {
+            _uploadErrors.Add(Loc["Doc.Msg.FileTooLarge"]);
+            return;
+        }
+
+        if (!DocumentVisibilityInfo.TryFromValue(_uploadVisibilityValue, out var visibility)
+            || (!IsOrganizationWorkspace && (int)visibility == DocumentVisibilityInfo.OrganizationValue))
+        {
+            _uploadErrors.Add(Loc["Doc.Validation.VisibilityInvalid"]);
+            return;
+        }
+
         var collectionErrors = DocumentMetadataValidator.ValidateCollectionName(_uploadCollection, Loc);
 
         if (collectionErrors.Count > 0)
@@ -969,10 +1199,14 @@
         }
 
         _isUploading = true;
+        _uploadCts?.Cancel();
+        _uploadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _uploadCts = cts;
 
         try
         {
-            await using var stream = _uploadFile.OpenReadStream(DocumentUploadLimits.MaxBytes);
+            await using var stream = _uploadFile.OpenReadStream(DocumentUploadLimits.MaxBytes, cts.Token);
 
             var result = await DocumentService.UploadAsync(
                 new DocumentUpload(
@@ -980,14 +1214,23 @@
                     _uploadFile.Name,
                     string.IsNullOrWhiteSpace(_uploadCollection) ? null : _uploadCollection.Trim(),
                     _uploadFile.Size,
-                    stream));
+                    visibility,
+                    stream,
+                    _uploadFile.ContentType),
+                cts.Token);
 
             if (workspaceVersion != TenantContext.SelectionVersion)
             {
                 return;
             }
 
-            if (!result.IsSuccess)
+            if (cts.IsCancellationRequested)
+            {
+                _uploadErrors.Add(Loc["Doc.Msg.Cancelled"]);
+                return;
+            }
+
+            if (!result.IsSuccess || result.Value is null)
             {
                 _uploadErrors.Add(result.Message ?? Loc["Doc.Msg.UploadFailed"]);
                 _uploadErrors.AddRange(result.Errors);
@@ -995,11 +1238,21 @@
             }
 
             var uploadedName = _uploadFile.Name;
+            var receipt = result.Value;
 
             ResetUploadState();
-            _notice = Loc["Doc.UI.UploadNotice", uploadedName];
+            _notice = string.IsNullOrWhiteSpace(receipt.ServerMessage)
+                ? Loc["Doc.UI.UploadNotice", uploadedName]
+                : Loc["Doc.UI.UploadNoticeResult", uploadedName, receipt.DocumentId, receipt.ServerMessage];
             _page = 1;
             await LoadAsync(keepNotice: true);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _uploadErrors.Add(Loc["Doc.Msg.Cancelled"]);
+            }
         }
         catch (IOException)
         {
@@ -1011,11 +1264,23 @@
         }
         finally
         {
+            if (ReferenceEquals(_uploadCts, cts))
+            {
+                _uploadCts = null;
+            }
+
+            cts.Dispose();
+
             if (workspaceVersion == TenantContext.SelectionVersion)
             {
                 _isUploading = false;
             }
         }
+    }
+
+    private void CancelUpload()
+    {
+        _uploadCts?.Cancel();
     }
 
     private void CloseUpload()
@@ -1030,10 +1295,13 @@
 
     private void ResetUploadState()
     {
+        _uploadCts?.Cancel();
+        _uploadCts = null;
         _showUpload = false;
         _uploadFile = null;
         _uploadTypeValue = 0;
         _uploadCollection = null;
+        _uploadVisibilityValue = DocumentVisibilityInfo.PrivateValue;
         _uploadErrors.Clear();
     }
 
@@ -1105,6 +1373,9 @@
             SizeInBytes = document.SizeInBytes,
             FileName = document.FileName ?? string.Empty,
             CollectionName = document.CollectionName,
+            VisibilityValue = IsOrganizationWorkspace
+                ? (int)DocumentVisibilityInfo.Effective(document.Visibility)
+                : DocumentVisibilityInfo.PrivateValue,
             Localizer = Loc,
         };
 
@@ -1128,12 +1399,20 @@
 
         try
         {
+            if (!DocumentVisibilityInfo.TryFromValue(_editModel.VisibilityValue, out var visibility)
+                || (!IsOrganizationWorkspace && (int)visibility == DocumentVisibilityInfo.OrganizationValue))
+            {
+                _editError = Loc["Doc.Validation.VisibilityInvalid"];
+                return;
+            }
+
             var result = await DocumentService.UpdateMetadataAsync(
                 _editModel.Id,
                 _editModel.Type,
                 _editModel.FileName.Trim(),
                 string.IsNullOrWhiteSpace(_editModel.CollectionName) ? null : _editModel.CollectionName.Trim(),
-                _editModel.SizeInBytes);
+                _editModel.SizeInBytes,
+                visibility);
 
             if (workspaceVersion != TenantContext.SelectionVersion)
             {
@@ -1236,7 +1515,7 @@
 
             _showDelete = false;
             _deleteTarget = null;
-            _notice = Loc["Doc.Msg.DeleteSucceeded"];
+            _notice = result.Message ?? Loc["Doc.Msg.DeleteSucceeded"];
 
             if (wasLastOnPage && _page > 1)
             {
@@ -1359,6 +1638,8 @@
         _searchCts?.Dispose();
         _listCts?.Cancel();
         _listCts?.Dispose();
+        _uploadCts?.Cancel();
+        _uploadCts?.Dispose();
     }
 
     /// <summary>
@@ -1376,6 +1657,8 @@
         public string FileName { get; set; } = string.Empty;
 
         public string? CollectionName { get; set; }
+
+        public int VisibilityValue { get; set; } = DocumentVisibilityInfo.PrivateValue;
 
         public LocalizationService? Localizer { get; set; }
 
@@ -1396,6 +1679,13 @@
             foreach (var error in DocumentMetadataValidator.ValidateCollectionName(CollectionName, loc))
             {
                 yield return new ValidationResult(error, [nameof(CollectionName)]);
+            }
+
+            if (!DocumentVisibilityInfo.IsValid(VisibilityValue))
+            {
+                yield return new ValidationResult(
+                    loc["Doc.Validation.VisibilityInvalid"],
+                    [nameof(VisibilityValue)]);
             }
         }
     }

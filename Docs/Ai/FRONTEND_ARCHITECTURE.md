@@ -5,7 +5,9 @@
 > server prerendering; Task 0.5: complete core-page localization and landing LTR mirroring;
 > Task 1.0: backend API contract/integration assessment and roadmap — documentation only, no code
 > changes; Task 1.1: authentication/session verification and targeted reliability fixes — see §6;
-> Task 1.2: tenant context, workspace selection, header propagation and live integration — see §5.5).
+> Task 1.2: tenant context, workspace selection, header propagation and live integration — see §5.5;
+> Task 1.3: complete document management, upload adapter, visibility/filters and picker integration
+> — see §5.7).
 > **Scope:** Frontend solution only (`RagAssistant.Web`, `RagAssistant.Client`).
 > **Rule:** This document describes the **actual** implementation. Update it whenever the
 > architecture changes. For rules and standards see `FRONTEND_RULES.md`; for progress and next
@@ -25,7 +27,7 @@ RagAssistant.Web.slnx                       (solution — currently references 3
    │  ├─ Properties/launchSettings.json     http :5004, https :7265 / :5004
    │  ├─ Authentication/                    token custody, auth service, state provider, handler
    │  ├─ Chat/                              chat services, models, markdown renderer, strings
-   │  ├─ Documents/                         document service, validation, formatting, strings
+   │  ├─ Documents/                         document service, upload adapter, visibility/format/status helpers, catalog notifier, validation, strings
    │  ├─ Localization/                      LocalizationService, DI extension, SharedResources marker
    │  ├─ Preferences/                       ThemeService, DI extension
    │  ├─ Seo/                               SeoOptions, SeoService, SeoCatalog, SeoPageMetadata, DI extension
@@ -131,7 +133,7 @@ Middleware pipeline (`Program.cs`):
 2. `AddRagAssistantApiClient(builder.Configuration)` — binds/validates `Api:*`, registers refresh channel
 3. `AddRagAssistantAuthentication()` — token custody, auth service, handler, state provider
 4. `AddRagAssistantTenancy()` — scoped `TenantSelectionState`/`ITenantSelection` and `ITenantContext`/`TenantContextService`
-5. `AddScoped<IDocumentService, DocumentService>()`
+5. `AddScoped<IDocumentUploadApi, DocumentUploadApi>()`, `AddScoped<IDocumentCatalogNotifier, DocumentCatalogNotifier>()`, `AddScoped<IDocumentService, DocumentService>()`
 6. `AddScoped<IChatService, ChatService>()`
 7. `AddRagAssistantTheme()` — circuit-scoped `ThemeService`
 8. `AddRagAssistantLocalization()` — `AddLocalization(ResourcesPath = "Resources")` + scoped `LocalizationService`
@@ -215,15 +217,16 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 - Generation: `nswag.json` → `dotnet msbuild RagAssistant.Client.csproj -t:GenerateApiClient`.
   **Never edit the generated file.**
 - Operations used by the app include auth (login/refresh/register/logout), workspace discovery
-  (`WorkspacesAsync`, Task 1.2), documents (list/details/upload/update/delete), and chat
-  (list/details/stream). Chat streaming uses a custom SSE client because the generated
-  `ChatStreamAsync` discards the response body.
-- **Generated operations not used by the app:** `CurrentAsync` (selection is validated against the
-  workspace list), limits/usage (`Limits2Async`, `UsageAsync`), organization (`TenantsAsync`,
-  `MembersGETAsync`, `MembersPOSTAsync`, `RolesPUT2Async`, `MembersDELETEAsync`), account security
-  (`LogoutAllAsync`, `ChangePasswordAsync`), platform plans/limits/subscriptions/overrides,
-  roles/permissions/users administration, and the backend debug `api/test/*` methods. The generated
-  client is the API contract reference; never manually edit it. See §5.4–§5.6.
+  (`WorkspacesAsync`, Task 1.2), documents (list/details/update/delete via generated client; upload
+  via `IDocumentUploadApi`, Task 1.3), and chat (list/details/stream). Chat streaming uses a custom
+  SSE client because the generated `ChatStreamAsync` discards the response body.
+- **Generated operations not used by the app:** `DocumentsPOSTAsync` (replaced by the upload
+  adapter, §5.7), `CurrentAsync` (selection is validated against the workspace list), limits/usage
+  (`Limits2Async`, `UsageAsync`), organization (`TenantsAsync`, `MembersGETAsync`,
+  `MembersPOSTAsync`, `RolesPUT2Async`, `MembersDELETEAsync`), account security (`LogoutAllAsync`,
+  `ChangePasswordAsync`), platform plans/limits/subscriptions/overrides, roles/permissions/users
+  administration, and the backend debug `api/test/*` methods. The generated client is the API
+  contract reference; never manually edit it. See §5.4–§5.7.
 
 ### 5.2 Circuit-scoped HTTP
 
@@ -238,7 +241,9 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 
 | Service | Lifetime | Responsibility |
 |---|---|---|
-| `IDocumentService` → `DocumentService` | scoped | Wraps `IClient` document operations; maps envelopes/exceptions to `DocumentResult` |
+| `IDocumentService` → `DocumentService` | scoped | Document use cases: generated list/details/update/delete + upload adapter; envelope/error mapping to `DocumentResult`; visibility validation; catalog notifications |
+| `IDocumentUploadApi` → `DocumentUploadApi` | scoped | Upload-only multipart adapter (`POST api/documents`) over the shared `CircuitHttpClient` pipeline; parses the confirmed anonymous 200 envelope; no generated-file edits |
+| `IDocumentCatalogNotifier` → `DocumentCatalogNotifier` | scoped | Circuit-local `DocumentsChanged` signal fired after successful document upload/update/delete; Chat picker refreshes safely |
 | `IChatService` → `ChatService` | scoped | Paged reads via `IClient`; answers via `IChatStreamingClient` |
 | `IAuthenticationService` → `AuthenticationService` | scoped | Login/logout/refresh/current user; error mapping |
 | `IRegistrationService` → `RegistrationService` | scoped | Registration use case |
@@ -348,24 +353,24 @@ No component performs HTTP directly; components call services.
   switching, browser session restore and actual SSE streaming were not live-executed (documented in
   `FRONTEND_PROGRESS.md` Task 1.2 verification table).
 
-### 5.6 Known contract mismatches (Task 1.0)
+### 5.6 Known contract mismatches (Task 1.0; document status updated in Task 1.3)
 
-- **`DocumentsPOSTAsync` (High):** generated method has nullable-default parameters but throws
-  `ArgumentNullException` for null `visibility`/`file`; it returns `Task` (no response body) while
-  the Backend returns an anonymous `200 { IsSuccess, Message, Id }` (also `200` on failure, Backend
-  R7) and its generated 400/401 types expect `DocumentDtoApiResponse`. Current
-  `DocumentService.UploadAsync` passes null `visibility` and null `file` (ignoring the created
-  `FileParameter`) and uses the wrong cancellation token, so it fails before HTTP; even corrected,
-  it cannot detect application failure from a 200. Backend contract decision + NSwag regeneration is
-  required; never edit the generated file or invent a signature.
-- **`UpdateDocumentRequest.Visibility` (High):** Backend model is `DocumentVisibility?` (null keeps
-  persisted value; `0` invalid); generated DTO is non-nullable `DocumentVisibility` defaulting to
-  `0`. `DocumentService.UpdateMetadataAsync` does not accept/set visibility, so update sends `0`
-  and is rejected (400). Frontend has no visibility UI; `DocumentDto.Visibility` (`1=Private`,
-  `2=Organization`) is not displayed.
-- **Generated upload form fields:** `collectionName` is generated as required although the Backend
-  treats it optional (current code sends empty string, accepted); visibility/file should be
-  optional to match `CreateDocumentRequest`.
+- **`DocumentsPOSTAsync` (resolved via adapter, Task 1.3):** live Swagger/Backend still has nullable
+  optional multipart fields, no 200 response schema, and the anonymous `200 { isSuccess, message,
+  id, errors }` envelope (200 on application failure), while the generated method still throws on
+  null form args and returns `Task`. NSwag regeneration cannot safely fix it (no response schema;
+  would regenerate identical upload method with churn). `DocumentService.UploadAsync` now uses the
+  upload-only adapter (`IDocumentUploadApi`, §5.7); the generated upload method is unused and
+  unmodified. The previous null-argument call and `CS8625` warning are gone.
+- **`UpdateDocumentRequest.Visibility` (resolved in usage, Task 1.3):** Backend still accepts
+  nullable visibility (null preserves; 0 invalid) and generated DTO remains non-nullable
+  `DocumentVisibility` default `0`. `DocumentService.UpdateMetadataAsync` now requires a valid
+  1/2 visibility and always sets it explicitly (preserving the existing effective value when
+  unchanged), so update never sends `0`; list/details/edit render/edit actual visibility.
+- **Generated upload form fields (existing residual):** generated `collectionName` is still
+  required even though Backend treats it optional; upload adapter omits it when empty. Swagger
+  still lacks nullable update visibility; proposed Backend API schema/response improvements are
+  documented in `FRONTEND_PROGRESS.md` Task 1.3 but not applied (no Backend changes).
 - **Chat streaming:** generated `ChatStreamAsync` discards the SSE body (existing reason for
   `ChatStreamingClient`, which must be preserved). It already supports `selectedDocumentIds` and
   numeric `operation`. Q&A `1` and Summarization `2` are implemented; DocumentAnalysis `3` and
@@ -378,6 +383,70 @@ No component performs HTTP directly; components call services.
   member names.
 - **Backend debug `api/test/*`:** present in the generated client and unauthenticated on the
   Backend (Backend R6); do not call or expose from the frontend.
+
+### 5.7 Document management architecture (Task 1.3)
+
+- **Service layer:** `IDocumentService` (`DocumentService`) keeps the UI free of HTTP details:
+  - `GetDocumentsAsync(search, page, pageSize)` and `GetDocumentAsync(id)` call generated
+    `DocumentsGETAsync`/`GetByIdAsync` (tenant-scoped via `AuthenticationHeaderHandler`).
+  - `UpdateMetadataAsync(id, type, fileName, collectionName, sizeInBytes, visibility)` validates
+    visibility (1/2), maps fields into generated `UpdateDocumentRequest` with explicit valid
+    visibility (existing value when unchanged), calls `DocumentsPUTAsync`, notifies the catalog.
+  - `DeleteAsync(id)` calls `DocumentsDELETEAsync`, preserves backend success message, notifies.
+  - `UploadAsync(DocumentUpload)` validates visibility, calls `IDocumentUploadApi`, maps the
+    application/HTTP result to `DocumentResult<DocumentUploadReceipt>` (ID + backend message),
+    notifies catalog on success.
+  - All results map through shared `MapHttpFailure` (400 validation, 401 session expired, 403
+    forbidden, 404 not found, 409 conflict with backend message, 5xx server, default message/errors)
+    and transport/timeout/cancellation/tenant-required mappings. No file names/content are logged.
+- **Upload flow/adapter:** `DocumentUploadApi` injects the same scoped `CircuitHttpClient` used by
+  the generated API client, so authentication, proactive refresh, 401 replay (buffered body limits
+  apply) and selective `X-Tenant-Id` are identical and no parallel HTTP/auth architecture exists.
+  It builds `MultipartFormDataContent` with exact Swagger field names/order-independent values:
+  `Type` (numeric 1..5), `FileName`, optional `CollectionName` (omitted when empty), `SizeInBytes`,
+  `Visibility` (1/2), `File` (real stream wrapped in a non-disposing stream so caller ownership is
+  preserved; filename; content-type fallback `application/octet-stream`). It accepts caller
+  cancellation; `using` disposes only its own content wrapper/request/response. Response parsing:
+  - 2xx JSON envelope → `isSuccess=true` with `id > 0` returns success(ID, message); malformed or
+    missing id returns `InvalidResponse`; `isSuccess=false` returns application failure with
+    message/errors (HTTP 200).
+  - Non-2xx parses `message/detail/title` and `errors` (array/object ProblemDetails) for mapping.
+  - Transport/cancellation exceptions propagate to `DocumentService.SendAsync` exception mapping.
+  - UI shows indeterminate busy state (no reliable byte progress), prevents duplicate submits,
+    supports cancel via CTS (also canceled on workspace switch/dispose), validates type/size
+    (100 MB browser/system-max guard; backend plan limit authoritative) and shows backend message
+    + ID with an explicit queued-processing note (never claims indexed).
+- **Visibility mapping:** `DocumentVisibilityInfo` centralizes numeric contract mapping
+  (`Private=1`, `Organization=2`), validation (`TryFromValue`, never 0), effective fallback for
+  display (`Effective` defaults unknown to Private; backend returns valid values), localized labels/
+  descriptions and CSS classes. Upload defaults Private; Organization option disabled with hint in
+  Personal workspaces; edit preserves effective visibility and only offers Organization in
+  Organization workspaces; list/details/picker display returned visibility. Backend remains the
+  authorization authority.
+- **Listing/search/filtering/pagination:** server supports only `search` (file name), `page`,
+  `pageSize`; UI keeps server search + pagination, adds client-side status/type/visibility filters
+  over the currently loaded page only (resets page to 1 and reloads server search page 1 on filter
+  change; shows filtered count on page + server total + explicit scope hint + filtered-empty state).
+  No fake server filters. `DocumentService` calls are tenant-scoped; selection/load versions and
+  cancellation discard outdated workspace/search responses; workspace switch resets filters,
+  search, page, dialogs and upload CTS.
+- **Details/edit/delete:** details dialog refreshes via `GetDocumentAsync` and displays visibility;
+  edit dialog edits fileName/collectionName/visibility only (type/size read-only preserved),
+  validates metadata + visibility, reports backend errors, refreshes list; delete confirms, maps
+  403/404/409/5xx, uses backend success message, refreshes list and adjusts page. Processing status
+  is displayed from real `FileStatus`; no reindex endpoint exists (not fabricated).
+- **Chat picker integration:** `ChatDocuments` keeps eligibility to status 2 Indexed / 5 Processed
+  and adds visibility labels/CSS; picker displays name, type, status, visibility in items and
+  visibility in selected chips, preserves multi-select and streaming untouched, resets on workspace
+  change with version/catalog guards, refreshes open/closed cache on `IDocumentCatalogNotifier`
+  events (upload/update/delete), and offers Load More when the current page has no eligible docs
+  but server pages remain.
+- **Live verification (Task 1.3):** Swagger/Backend reachable; login, tenant document list 200
+  (empty), missing-tenant 400, search 200, missing-id GET/PUT/DELETE 404, and upload multipart
+  request acceptance reaching the Backend limits gate with the confirmed 200 failure envelope were
+  verified live. Upload success/update/delete on real documents and Organization visibility live
+  checks were blocked (workspace document limits unavailable / no documents / Personal workspace
+  only); no test document/user/org was created. See `FRONTEND_PROGRESS.md` Task 1.3 table.
 
 ---
 

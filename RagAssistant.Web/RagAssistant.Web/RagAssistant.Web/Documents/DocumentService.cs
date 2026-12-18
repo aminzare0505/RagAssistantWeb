@@ -17,12 +17,21 @@ namespace RagAssistant.Web.Documents;
 public sealed class DocumentService : IDocumentService
 {
     private readonly IClient _client;
+    private readonly IDocumentUploadApi _uploadApi;
+    private readonly IDocumentCatalogNotifier _catalogNotifier;
     private readonly ILogger<DocumentService> _logger;
     private readonly LocalizationService _loc;
 
-    public DocumentService(IClient client, ILogger<DocumentService> logger, LocalizationService loc)
+    public DocumentService(
+        IClient client,
+        IDocumentUploadApi uploadApi,
+        IDocumentCatalogNotifier catalogNotifier,
+        ILogger<DocumentService> logger,
+        LocalizationService loc)
     {
         _client = client;
+        _uploadApi = uploadApi;
+        _catalogNotifier = catalogNotifier;
         _logger = logger;
         _loc = loc;
     }
@@ -77,26 +86,49 @@ public sealed class DocumentService : IDocumentService
             cancellationToken);
     }
 
-    public Task<DocumentResult<bool>> UploadAsync(
+    public Task<DocumentResult<DocumentUploadReceipt>> UploadAsync(
         DocumentUpload upload,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(upload);
 
+        if (!DocumentVisibilityInfo.IsValid((int)upload.Visibility))
+        {
+            return Task.FromResult(DocumentResult<DocumentUploadReceipt>.Failure(
+                _loc["Doc.Validation.VisibilityInvalid"]));
+        }
+
         return SendAsync(
             async token =>
             {
-                var file = new FileParameter(upload.Content, upload.FileName);
+                var apiResult = await _uploadApi.UploadAsync(upload, token);
 
-              await _client.DocumentsPOSTAsync(
-                    upload.Type,
-                    upload.FileName,
-                    upload.CollectionName ?? string.Empty,
-                    upload.SizeInBytes,null,null, cancellationToken
-                   );
-                 
+                switch (apiResult.Outcome)
+                {
+                    case DocumentUploadOutcome.Success when apiResult.DocumentId is > 0:
+                        _catalogNotifier.NotifyChanged();
+                        return DocumentResult<DocumentUploadReceipt>.Success(
+                            new DocumentUploadReceipt(apiResult.DocumentId.Value, apiResult.Message));
 
-                return DocumentResult<bool>.Success(true);
+                    case DocumentUploadOutcome.ApplicationFailure:
+                        return DocumentResult<DocumentUploadReceipt>.Failure(
+                            FirstMessage(apiResult.Message, _loc["Doc.Msg.UploadFailed"]),
+                            apiResult.Errors,
+                            apiResult.StatusCode);
+
+                    case DocumentUploadOutcome.HttpFailure:
+                        return MapHttpFailure<DocumentUploadReceipt>(
+                            apiResult.StatusCode ?? 0,
+                            apiResult.Message,
+                            apiResult.Errors,
+                            _loc["Doc.Msg.UploadFailed"]);
+
+                    default:
+                        return DocumentResult<DocumentUploadReceipt>.Failure(
+                            FirstMessage(apiResult.Message, _loc["Doc.Msg.Unexpected"]),
+                            apiResult.Errors,
+                            apiResult.StatusCode);
+                }
             },
             _loc["Doc.Msg.UploadFailed"],
             cancellationToken);
@@ -108,8 +140,15 @@ public sealed class DocumentService : IDocumentService
         string fileName,
         string? collectionName,
         long? sizeInBytes,
+        DocumentVisibility visibility,
         CancellationToken cancellationToken = default)
     {
+        if (!DocumentVisibilityInfo.IsValid((int)visibility))
+        {
+            return Task.FromResult(DocumentResult<DocumentDto>.Failure(
+                _loc["Doc.Validation.VisibilityInvalid"]));
+        }
+
         return SendAsync(
             async token =>
             {
@@ -117,8 +156,9 @@ public sealed class DocumentService : IDocumentService
                 {
                     Type = type,
                     FileName = fileName,
-                    CollectionName = string.IsNullOrWhiteSpace(collectionName) ? null : collectionName,
+                    CollectionName = string.IsNullOrWhiteSpace(collectionName) ? null : collectionName.Trim(),
                     SizeInBytes = sizeInBytes,
+                    Visibility = DocumentVisibilityInfo.Effective(visibility),
                 };
 
                 var response = await _client.DocumentsPUTAsync(id, request, token);
@@ -132,6 +172,7 @@ public sealed class DocumentService : IDocumentService
                         _loc["Doc.Msg.UpdateFailed"]);
                 }
 
+                _catalogNotifier.NotifyChanged();
                 return DocumentResult<DocumentDto>.Success(response.Value);
             },
             _loc["Doc.Msg.UpdateFailed"],
@@ -156,7 +197,8 @@ public sealed class DocumentService : IDocumentService
                         _loc["Doc.Msg.DeleteFailed"]);
                 }
 
-                return DocumentResult<bool>.Success(response.Value);
+                _catalogNotifier.NotifyChanged();
+                return DocumentResult<bool>.Success(response.Value, response.Message);
             },
             _loc["Doc.Msg.DeleteFailed"],
             cancellationToken);
@@ -211,36 +253,47 @@ public sealed class DocumentService : IDocumentService
     {
         var (message, errors) = ExtractEnvelope(exception);
 
-        return exception.StatusCode switch
+        return MapHttpFailure<T>(exception.StatusCode, message, errors, fallbackMessage);
+    }
+
+    private DocumentResult<T> MapHttpFailure<T>(
+        int statusCode,
+        string? message,
+        IReadOnlyList<string>? errors,
+        string fallbackMessage)
+    {
+        var errorList = errors ?? [];
+
+        return statusCode switch
         {
             (int)HttpStatusCode.BadRequest => DocumentResult<T>.Failure(
                 FirstMessage(message, _loc["Doc.Msg.ValidationFailed"]),
-                errors,
-                exception.StatusCode),
+                errorList,
+                statusCode),
             (int)HttpStatusCode.Unauthorized => DocumentResult<T>.Failure(
                 _loc["Doc.Msg.SessionExpired"],
                 null,
-                exception.StatusCode),
+                statusCode),
             (int)HttpStatusCode.Forbidden => DocumentResult<T>.Failure(
                 _loc["Doc.Msg.Forbidden"],
                 null,
-                exception.StatusCode),
+                statusCode),
             (int)HttpStatusCode.NotFound => DocumentResult<T>.Failure(
                 FirstMessage(message, _loc["Doc.Msg.NotFound"]),
                 null,
-                exception.StatusCode),
+                statusCode),
             (int)HttpStatusCode.Conflict => DocumentResult<T>.Failure(
                 FirstMessage(message, _loc["Doc.Msg.Conflict"]),
-                null,
-                exception.StatusCode),
+                errorList,
+                statusCode),
             >= 500 => DocumentResult<T>.Failure(
                 _loc["Doc.Msg.ServerError"],
                 null,
-                exception.StatusCode),
+                statusCode),
             _ => DocumentResult<T>.Failure(
                 FirstMessage(message, fallbackMessage),
-                errors,
-                exception.StatusCode),
+                errorList,
+                statusCode),
         };
     }
 
@@ -266,21 +319,7 @@ public sealed class DocumentService : IDocumentService
         ICollection<string>? errors,
         int? statusCode,
         string fallbackMessage)
-    {
-        var mappedStatusCode = statusCode ?? 0;
-
-        var mappedMessage = mappedStatusCode switch
-        {
-            (int)HttpStatusCode.Unauthorized => _loc["Doc.Msg.SessionExpired"],
-            (int)HttpStatusCode.Forbidden => _loc["Doc.Msg.Forbidden"],
-            (int)HttpStatusCode.NotFound => FirstMessage(message, _loc["Doc.Msg.NotFound"]),
-            (int)HttpStatusCode.Conflict => FirstMessage(message, _loc["Doc.Msg.Conflict"]),
-            >= 500 => _loc["Doc.Msg.ServerError"],
-            _ => FirstMessage(message, fallbackMessage),
-        };
-
-        return DocumentResult<T>.Failure(mappedMessage, ToErrors(errors), statusCode);
-    }
+        => MapHttpFailure<T>(statusCode ?? 0, message, ToErrors(errors), fallbackMessage);
 
     private static string FirstMessage(string? message, string fallback)
         => string.IsNullOrWhiteSpace(message) ? fallback : message.Trim();
