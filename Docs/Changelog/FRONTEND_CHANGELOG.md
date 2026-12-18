@@ -6,6 +6,200 @@
 
 ---
 
+## [Task 1.1] Authentication & Session Integration Verification
+- **Date:** 2026-12-18
+
+### Summary
+Verified the existing Blazor authentication/session implementation against the generated client and
+the Backend `AuthController`/auth DTOs/JWT claim definitions, and fixed four concrete reliability
+defects without changing the authentication architecture. Backend/Swagger at
+`https://localhost:7189` remained unreachable (`curl (7) Failed to connect`), so verification is
+static only: no live login/refresh/logout/registration smoke test and no browser verification were
+performed. No Backend, database/SQL, generated-client or test files were changed.
+
+### Verified flows
+- **Login:** generated `LoginAsync` (`POST api/auth/login`) with `LoginRequest { username, password }`;
+  success validates envelope/access token, stores tokens, projects JWT user, updates auth state and
+  navigates to sanitized local `returnUrl` (default `/home`). Invalid credentials map 401 (and
+  legacy 204) to invalid-credentials; 400/403/429/5xx/network/timeout/cancel mapped; password
+  cleared; double-submit guarded.
+- **Registration:** generated `RegisterAsync` (`POST api/auth/register`) with
+  `RegisterUserRequest { userName, email, password }`; 201 envelope/value checked; 400/409/429/5xx
+  mapped. Registration issues no tokens; success navigates to `login?registered=1` (preserving
+  escaped `returnUrl`) and requires sign-in.
+- **Token storage:** server memory + encrypted `ProtectedSessionStorage`; no tokens in
+  `localStorage`, cookies, URLs or logs; `TokenSet.ToString` masks tokens; access expiry uses 60 s
+  skew; expired refresh tokens cleared on restore; state provider treats expired refresh as
+  anonymous.
+- **Refresh:** single-flight semaphore + double-check on a dedicated handler-free named HttpClient;
+  rotation persisted; 401 triggers one forced refresh + one buffered-body replay; failed refresh
+  clears memory + persisted storage and yields anonymous state.
+- **Logout:** best-effort refresh-token revoke on the auth-exempt path, then always clears local
+  tokens/persistence and raises state change; `MainLayout` navigates to `/login` (replace).
+- **Claims:** Backend emits `UserId`, `preferred_username`, `useremail`, `security_stamp`, `role`,
+  `permission`; `AccessTokenReader` maps identity/role/permission claims from string or array
+  shapes (display only; API authoritative).
+
+### Defects fixed
+1. `AuthenticationHeaderHandler`: added `api/auth/register` to `AuthenticationPaths` so public
+   registration never attaches a bearer token or triggers a proactive refresh.
+2. `AuthenticationHeaderHandler` + `ITokenStore`/`SessionTokenStore`: 401 replay passes the
+   rejected access token; if another request already rotated the pair, the newer non-expired token
+   is reused instead of forcing unnecessary additional refreshes (improves concurrent 401 handling).
+3. `RefreshTokenApi`: handles refresh HTTP timeout (`TaskCanceledException` when caller did not
+   cancel) as `null` per `IRefreshTokenApi`, allowing the token store to clear session state safely
+   instead of leaking an unhandled timeout through the pipeline.
+4. `AuthenticationHeaderHandler.TryClone`: clears default content headers before copying original
+   content headers, avoiding duplicate/conflicting `Content-Type` on replayed String/Json content.
+
+### HTTP client and handler readiness for Task 1.2
+- Normal and streaming `HttpClient`s share the same scoped `AuthenticationHeaderHandler` chain;
+  bearer attachment, proactive refresh and 401 replay are identical for both; refresh channel has
+  no auth handler.
+- Replay cloning copies request headers, so a future selectively attached `X-Tenant-Id` survives
+  retries. No tenant header was added globally in this task.
+- `TokensChanged` is the hook for clearing tenant state on logout/session invalidation; it can be
+  raised while the refresh gate is held, so future subscribers must not synchronously call
+  refresh/clear.
+
+### Files created
+- None.
+
+### Files modified
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Authentication/AuthenticationHeaderHandler.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Authentication/ITokenStore.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Authentication/SessionTokenStore.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Authentication/RefreshTokenApi.cs`
+- `Docs/Ai/FRONTEND_PROGRESS.md`
+- `Docs/Ai/FRONTEND_ARCHITECTURE.md`
+- `Docs/Changelog/FRONTEND_CHANGELOG.md`
+
+### API integrations
+- No API contract changes; existing generated auth methods retained unchanged. No new features or
+  endpoints added. No tenant context implemented.
+
+### Breaking changes
+- None to user-visible behavior or architecture. Internal `ITokenStore.RefreshAsync` gained an
+  optional `rejectedAccessToken` parameter (source-compatible with existing callers);
+  `RefreshTokenApi` now treats request timeout as a refresh failure (`null` → session cleared,
+  matching existing network/API failure policy).
+
+### Known issues / limitations
+- Live Backend/Swagger unavailable; authentication runtime behavior remains statically verified
+  only. Existing `RagAssistant.Web/docs/authentication-architecture-assessment.md` §3.5 notes
+  (204 invalid login / 200 logout failure) are stale versus the current controller's 401 envelopes;
+  the frontend maps both 204 and 401 correctly.
+- Refresh failures (401/429/5xx/network/timeout) sign the user out by design; multipart/streamed
+  requests cannot be replayed after 401; sessions are per-tab; no `/me` endpoint; account security
+  UI (change-password/logout-all) is still pending.
+- Build warning `CS8625` at `Documents/DocumentService.cs:94` is pre-existing (Task 1.5 scope).
+
+### Verification
+- `dotnet build RagAssistant.Web.csproj --no-incremental` from
+  `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web`: **Build succeeded, 0 errors, 1 warning**
+  (`DocumentService.cs(94,45): warning CS8625`, pre-existing upload defect).
+- Swagger probe: `curl.exe -k https://localhost:7189/swagger/v1/swagger.json` → connection failed
+  (`HTTP 000`); no live API smoke checks performed.
+- No browser verification was performed.
+
+### Testing
+- No tests were written.
+- No test project was created or recreated.
+- No test files were added, modified, deleted or executed.
+- No tests were executed.
+
+---
+
+## [Task 1.0] Backend Integration Assessment & Frontend Implementation Roadmap
+- **Date:** 2026-12-18
+
+### Summary
+Assessment-only task: mapped the current Frontend (Blazor UI, services, generated NSwag client)
+against the latest Backend API contract (generated client + targeted Backend controllers,
+middleware, DTOs and documentation) and produced an implementation roadmap. **No application code,
+Backend code, database/SQL, generated client or test files were changed.** Live Swagger at
+`https://localhost:7189/swagger/v1/swagger.json` was unreachable, so no runtime/live-Swagger
+verification was performed.
+
+### Key findings
+- **Tenant context missing (blocker):** Backend requires `X-Tenant-Id` (workspace `PublicId`) on
+  documents, chat, current-workspace, limits/usage and organization-member routes; the Frontend
+  attaches only the bearer token, so existing Documents/Chat calls now return 400. JWT is
+  tenant-free; workspace discovery/current APIs exist but are unused; no selection/switcher or
+  no-workspace state exists; never assume a Personal workspace; no switch endpoint exists.
+- **Documents:** list/details/delete wired but blocked by missing tenant header; no visibility UI.
+  Upload is broken: generated `DocumentsPOSTAsync` throws on null `visibility`/`file`, returns
+  `Task` (cannot read Backend's anonymous 200 success/failure envelope), and
+  `DocumentService.UploadAsync` passes nulls/ignores `file`. Metadata update sends visibility `0`
+  because generated `UpdateDocumentRequest.Visibility` is non-nullable while the Backend expects
+  nullable/1–2. No reindex/download/filter endpoints (failed indexing retried by Backend worker).
+- **Chat:** custom SSE streaming preserved and already sends `selectedDocumentIds` and numeric
+  `operation`; blocked only by missing tenant header (and picker visibility dependency).
+  Q&A = 1 and Summarization = 2 implemented; Analysis = 3 and KeyPoints = 4 return 501.
+- **Plans/quota/usage:** `Limits2Async`/`UsageAsync` exist but no UI; dimensions 1–6/periods 1–6;
+  no Persian/Jalali date utility; no usage history/billing; subscription status missing from
+  tenant limits; org overrides/plan assignment are platform-admin-only.
+- **Organization:** create-organization and member list/add/roles/remove APIs exist, no UI; add
+  member needs internal `userId` (no lookup/invitation); role ids require global `roles.read`;
+  no org settings/rename/archive/delete/paging/suspend; effective tenant permissions
+  (`documents.manage`, `members.view`, `members.manage`) are not exposed by any endpoint and are
+  never in JWT claims (role names are informational only).
+- **Security review:** token custody/ProtectedSessionStorage/no localStorage tokens/no token logs
+  verified; stale-header-on-tenant-independent risk, cache clearing on workspace switch, service
+  gating, 403/404 mapping and Backend debug `api/test/*` avoidance documented.
+- **Swagger/generated-client mismatches:** upload envelope/return type/required fields, update
+  visibility nullability/default `0`, generated `ChatStreamAsync` discarding body (custom streaming
+  retained), nullable chat id, unnamed numeric enums, unused new APIs.
+
+### Roadmap
+Tasks 1.1 authentication/session verification → 1.2 tenant context + `X-Tenant-Id` → 1.3 workspace
+discovery/selection/switcher/no-workspace → 1.4 documents list/details/delete/visibility →
+1.5 document upload/update + contract resolution → 1.6 chat integration verification (streaming
+preserved) → 1.7 account/security → 1.8 organization management (supported scope only) → 1.9
+plan/quota/usage + Jalali dates → 1.10 remaining workflows/refinements. Detailed objectives, reuse,
+APIs, dependencies, files, risks and manual acceptance criteria are in `FRONTEND_PROGRESS.md`.
+
+### Files created
+- None.
+
+### Files modified
+- `Docs/Ai/FRONTEND_PROGRESS.md` — Task 1.0 assessment, capability mapping, tenant/security review,
+  Swagger/client mismatches, roadmap, risks, updated pending/recommended-next-task, Task 1.0 history.
+- `Docs/Ai/FRONTEND_ARCHITECTURE.md` — contract status §5.4–5.6, tenant integration design status,
+  contract mismatches, planned-route/workspace-switcher notes, generated-operation usage update.
+- `Docs/Changelog/FRONTEND_CHANGELOG.md` — this entry.
+
+### API integrations
+- None implemented or changed (assessment only).
+
+### Breaking changes
+- None to code/behavior (no code changed). Recorded existing runtime break: missing tenant context
+  blocks documents/chat/workspace/limits/usage/members API calls; upload/update have contract
+  mismatches.
+
+### Known issues / limitations
+- Live Backend/Swagger unreachable during assessment; all findings are static. Backend runtime
+  prerequisites (unapplied migrations/scripts, plan seeding, missing visibility/chat-tenant
+  migrations) remain operator-owned.
+- Contract gaps to resolve with Backend: upload success/failure envelope, update visibility
+  nullability, effective tenant-permission endpoint, subscription status/start in limits,
+  membership user lookup/invitation/role catalog, organization settings, usage history, reindex.
+- Existing limitations remain: no `/me` profile endpoint, multipart 401 replay unsupported,
+  Chat Analysis/KeyPoints 501, legacy template pages and stale test-project reference.
+
+### Verification
+- Read-only code/contract/document inspection only; no source code was changed and no build was
+  required/run. Swagger fetch at `https://localhost:7189/swagger/v1/swagger.json` failed
+  (connection refused/unreachable). No live API calls or SQL/database operations were performed.
+
+### Testing
+- No tests were written.
+- No test project was created or recreated.
+- No test files were added or modified.
+- No tests were executed.
+
+---
+
 ## [Task 0.5] Complete Core Pages Localization & Landing LTR Mirroring
 - **Date:** 2026-12-18
 

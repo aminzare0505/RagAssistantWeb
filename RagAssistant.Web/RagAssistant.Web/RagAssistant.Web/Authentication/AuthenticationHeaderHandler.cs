@@ -24,6 +24,7 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
     [
         "api/auth/login",
         "api/auth/refresh",
+        "api/auth/register",
         "api/auth/logout",
     ];
 
@@ -66,7 +67,10 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
         }
 
         // The token was accepted by us but rejected by the API (revoked, rotated elsewhere, ...).
-        var refreshed = await _tokenStore.RefreshAsync(cancellationToken, force: true);
+        var refreshed = await _tokenStore.RefreshAsync(
+            cancellationToken,
+            force: true,
+            rejectedAccessToken: accessToken);
 
         if (refreshed is null || string.IsNullOrWhiteSpace(refreshed.AccessToken))
         {
@@ -145,6 +149,8 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
                     default:
                         return null;
                 }
+
+                clone.Content.Headers.Clear();
 
                 foreach (var header in request.Content.Headers)
                 {

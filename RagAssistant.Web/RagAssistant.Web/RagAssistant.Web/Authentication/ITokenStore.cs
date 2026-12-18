@@ -39,5 +39,12 @@ public interface ITokenStore
     /// <param name="force">
     /// When <c>true</c> the access token is refreshed even if it has not expired yet (used after a 401).
     /// </param>
-    Task<TokenSet?> RefreshAsync(CancellationToken cancellationToken = default, bool force = false);
+    /// <param name="rejectedAccessToken">
+    /// Access token that received HTTP 401. When another caller has already rotated the pair, the newer
+    /// token is returned instead of forcing another refresh.
+    /// </param>
+    Task<TokenSet?> RefreshAsync(
+        CancellationToken cancellationToken = default,
+        bool force = false,
+        string? rejectedAccessToken = null);
 }

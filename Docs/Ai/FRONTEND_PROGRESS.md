@@ -19,18 +19,50 @@
    added landing-page-only server prerendering so the Landing `h1`, description, CTA links and
    feature content are present in the initial HTML without prerendering routed/auth pages. Task 0.5
    localized all core pages into Persian/English via the shared `.resx` resources and completed the
-   Landing LTR mirror stylesheet.
-2. **What has been completed?** See "Completed baseline" and "Task 0.2"–"Task 0.5" below.
-3. **What is still incomplete?** The `ReconnectModal` system dialog and old unused helper text
-   classes remain untranslated; production SEO configuration (`Seo:PublicBaseUrl`, `robots.txt`
-   sitemap line, `og:image`) is pending; future public routes would need explicit prerender
-   decisions; legacy template pages/`Forms`/`DocumentForm` cleanup remains. See "Incomplete /
-   pending".
-4. **Where should development continue?** See "Recommended next task".
+   Landing LTR mirror stylesheet. **Task 1.0 (2026-12-18)** added a backend-integration assessment
+   only (no application code changed). The current Backend contract (verified from the generated
+   NSwag client plus targeted Backend controllers/middleware/docs; live Swagger at
+   `https://localhost:7189` was unreachable) requires an `X-Tenant-Id` workspace selection on all
+   document, chat, current-workspace, limits/usage and organization-member routes. The frontend has
+   no tenant context or workspace-selection UI yet, so those screens cannot complete API calls.
+   Document upload/update also hit generated-client/contract mismatches. Authentication
+   (login/refresh/logout/registration) is tenant-independent and connected in code.
+   **Task 1.1 (2026-12-18)** verified the authentication/session implementation statically against
+   the generated client and Backend `AuthController`/DTO/claim definitions and fixed four concrete
+   defects (register treated as an authenticated API call, redundant forced refresh during
+   concurrent 401 replay, unhandled refresh timeout, and content-header duplication in request
+   replay). Both HTTP clients remain on the shared authentication handler chain and are ready for
+   selective `X-Tenant-Id` propagation in Task 1.2. Live Backend/Swagger remained unreachable, so
+   no live login/refresh smoke test or browser verification was performed.
+2. **What has been completed?** See "Completed baseline", "Backend integration assessment (Task 1.0)",
+   and "Task 0.2"–"Task 1.1" below.
+3. **What is still incomplete?** The tenant/workspace integration is the largest blocker: no
+   workspace discovery/selection/switcher, no `X-Tenant-Id` propagation, no no-workspace state.
+   Document upload is broken (null visibility/file arguments and an inconsistent 200 success/failure
+   envelope) and metadata update sends invalid default visibility; visibility UI is missing.
+   Plans/quota/usage, account security (change password/logout-all) and organization-management UIs
+   are missing. Tenant-scoped permissions (`documents.manage`, `members.view`, `members.manage`) are
+   not exposed by any endpoint, so role-based UI gating cannot use actual tenant permissions yet.
+   Live authentication behavior (login/register/refresh/logout/error statuses) remains unverified
+   against a running Backend; all auth checks in Task 1.1 were static (generated client + Backend
+   controller/DTO/claim contracts). Pre-existing pending items remain (`ReconnectModal`
+   translation, production SEO configuration, legacy template pages/`Forms` cleanup, stale
+   test-project reference). See "Incomplete / pending", "Backend integration assessment (Task 1.0)"
+   and "Recommended next task".
+4. **Where should development continue?** **Next task: Task 1.2 — Tenant Context Infrastructure**
+   (workspace context store/API service, selective `X-Tenant-Id` propagation through the shared
+   handler chain, fail-fast tenant-scoped request gating, clearing on logout/session end). Then
+   Task 1.3 workspace UI, then documents, chat, account, organization and plan/usage tasks. Do not
+   wire document/chat/plan/organization APIs before tenant context exists. The optional Task 0.6
+   SEO/cleanup work remains pending.
 
 ---
 
 ## Completed baseline (as of 2026-12-14)
+
+> The baseline below describes the implementation at the end of Task 0.5. Task 1.0 was an
+> assessment-only task; it did not change these components but recorded Backend contract changes
+> that now block several data paths. See "Backend integration assessment (Task 1.0)".
 
 ### Authentication & accounts
 - Circuit-scoped token store with single-flight refresh and protected session persistence.
@@ -61,6 +93,534 @@
 
 ---
 
+## Backend integration assessment (Task 1.0 — 2026-12-18)
+
+> **Type:** Assessment and roadmap only. No Frontend code, Backend code, database schema/SQL,
+> generated API client or test files were created or modified.
+>
+> **Contract sources inspected:** the NSwag-generated client
+> (`RagAssistant.Client/Generated/RagAssistantApiClient.cs`), the frontend authentication/documents/
+> chat services and pages, the Backend tenancy middleware/attribute, `AccountController`,
+> `DocumentsController`, `ChatController`, `TenantsController`, `WorkspaceLimitsController`,
+> platform plan controllers, relevant Backend models/enums and Backend tenancy/progress
+> documentation. The Backend project was **not** rescanned end-to-end.
+>
+> **Live Swagger status:** `https://localhost:7189/swagger/v1/swagger.json` was **unreachable**
+> (connection failed) during this assessment. No live Swagger/generated-client diff was possible.
+> The generated client was compared with the Backend controller attributes/DTOs and documentation.
+>
+> **Runtime status:** no live API call, database query, migration or build was performed for this
+> assessment; all integration conclusions are static (code/contract inspection).
+
+### Classification legend
+
+| Label | Meaning |
+|---|---|
+| **Implemented and connected** | Frontend code calls the confirmed API contract; no missing prerequisite was found in code (live runtime not verified in Task 1.0). |
+| **Implemented but partially connected** | UI/service wiring exists against the confirmed contract, but a prerequisite or sub-flow is missing (for example tenant context or a visibility UI). |
+| **UI exists but API integration is missing** | Presentational UI exists without the required API call/wiring. |
+| **Backend API exists but UI is missing** | Confirmed generated-client operation exists; no frontend page/service uses it. |
+| **Backend capability/API is missing** | No endpoint/capability was found in the contract. |
+| **Contract mismatch or requires investigation** | Generated client, Backend contract and Frontend call disagree, or the available contract is insufficient for a reliable UI decision. |
+
+### 1. Backend capability-to-UI mapping
+
+#### 1.1 Authentication and session
+
+| Capability | Backend contract (confirmed) | Frontend status | Classification / notes |
+|---|---|---|---|
+| Login | `POST api/auth/login` (`LoginAsync`) | `AuthenticationService` + `/login` page | **Implemented and connected**; tenant-independent. |
+| Registration | `POST api/auth/register` (`RegisterAsync`) returns `UserModel`, no tokens | `RegistrationService` + `/register` page | **Implemented and connected**; tenant-independent. |
+| Token/session handling | Access + refresh token envelope; tenant-free JWT | `SessionTokenStore` (server memory + `ProtectedSessionStorage`), `RagAuthenticationStateProvider` | **Implemented and connected**; no localStorage tokens; single-flight refresh. |
+| Refresh | `POST api/auth/refresh` (`RefreshAsync` via separate handler-free client) | `SessionTokenStore` + `RefreshTokenApi` | **Implemented and connected**; rotation persisted. |
+| Logout | `POST api/auth/logout` (`LogoutAsync`) | `AuthenticationService.LogoutAsync`, `MainLayout` | **Implemented and connected**; best-effort revoke then local clear. |
+| Logout all sessions | `POST api/auth/logout-all` (`LogoutAllAsync`) | `LogoutAllAsync` is unused | **Backend API exists but UI is missing**. |
+| Change password | `POST api/auth/change-password` (`ChangePasswordAsync`, `ChangePasswordDto { currentPassword, newPassword }`) returns rotated tokens | `ChangePasswordAsync` is unused; no account/security page | **Backend API exists but UI is missing**. |
+| Current-user information | No `/me` endpoint found; identity/roles/permissions are JWT claims (`AccessTokenReader`) | `AuthenticationUser.FromPrincipal`, Home page display | **Implemented and connected for JWT display**; **Backend API missing** for an authoritative profile endpoint. |
+| Authentication error handling | 401/400/403/5xx envelopes; refresh on 401 | Localized mappings in auth/documents/chat services and streaming error mapping | **Implemented and connected** in code; live behavior unverified (Backend unreachable). |
+
+#### 1.2 Multi-tenancy and workspace
+
+| Capability | Backend contract (confirmed) | Frontend status | Classification / notes |
+|---|---|---|---|
+| Workspace discovery for the signed-in user | `GET api/account/workspaces` (`WorkspacesAsync`) — tenant-independent; returns active memberships/tenants only, excludes inactive roles and Demo workspaces; empty list when none | No caller; no workspace state | **Backend API exists but UI is missing**. |
+| Current workspace read | `GET api/account/workspaces/current` (`CurrentAsync`) — **requires `X-Tenant-Id`** | No caller | **Backend API exists but UI is missing**. |
+| Active tenant propagation | `X-Tenant-Id` header = tenant `PublicId` (GUID); validated per request | No tenant store, no header in `AuthenticationHeaderHandler`/`ChatStreamingClient` | **Backend capability exists; frontend missing** (critical blocker). |
+| Tenant selection | Client-side choice validated by the header; no switch endpoint (by design) | Missing | **Backend API exists but UI is missing**; do not invent an endpoint. |
+| Workspace types (`Personal`/`Organization`/`Demo`) | `UserWorkspaceModel` exposes `TenantPublicId`, `Name`, `TenantType`, `TenantStatus`, `MembershipStatus`, `IsOwner`, `IsPersonal`, `Roles` | Missing | **Backend API exists but UI is missing**. Personal is created on registration for normal users, but the UI must not assume a Personal workspace and must handle an empty list. |
+| Tenant roles / membership reporting | `Roles` array + `IsOwner` in workspace models | Missing; Home only shows JWT global roles | **Backend API exists but UI is missing**. Role names are information, not authorization. |
+| Effective tenant permissions | Backend `ITenantPermissionService` exists; **no endpoint exposes effective tenant permissions** | JWT claims carry only global `permission` values; tenant keys (`documents.manage`, `members.view`, `members.manage`) are deliberately never emitted as claims | **Backend capability/API missing** for a UI permission endpoint; **requires investigation** for role-based tenant UI gating. |
+| Create Organization workspace | `POST api/tenants` (`TenantsAsync`, body `{ name }`) — tenant-independent; returns `UserWorkspaceModel` | No caller | **Backend API exists but UI is missing**. |
+| Shared vs. dedicated tenant database behavior | Server-side routing; workspace models deliberately omit `DatabaseMode`/`DatabaseKey` | Not exposed | **No frontend integration required**; must not be surfaced. |
+| User with no available workspace | Discovery returns an empty list; tenant-required routes return 400 without a selection | Missing | **Frontend handling missing**; must block tenant-scoped calls and offer logout/create organization. |
+| Tenant switching and session implications | Selection changes the header only; JWT stays tenant-free; cached tenant data belongs to the previous workspace | Missing | **Frontend handling missing**; clear cached document/chat/source/query state on switch. |
+
+#### 1.3 Documents
+
+| Capability | Backend contract (confirmed) | Frontend status | Classification / notes |
+|---|---|---|---|
+| Document listing | `GET api/documents` (`DocumentsGETAsync`, query `search`, `page`, `pageSize` only) — `[RequireTenantContext]` | `DocumentService.GetDocumentsAsync` + `/documents` list | **Implemented but partially connected**: UI/service exist, but requests lack `X-Tenant-Id` (400) and visibility is not shown. |
+| Document details | `GET api/documents/{id}` (`GetByIdAsync`) — tenant-scoped, foreign/private concealed as 404 | Details dialog calls `GetDocumentAsync` | **Implemented but partially connected** (tenant header missing); visibility not displayed. |
+| Delete | `DELETE api/documents/{id}` (`DocumentsDELETEAsync`) — tenant-scoped | Confirmation dialog + `DocumentService.DeleteAsync` | **Implemented but partially connected** (tenant header missing). |
+| Upload | `POST api/documents` multipart (`Type`, `FileName`, `CollectionName`, `SizeInBytes`, `Visibility`, `File`) — tenant-scoped | Upload dialog calls `DocumentService.UploadAsync` | **Contract mismatch or requires investigation** — see §4.1; currently broken before HTTP (null visibility/file) and the generated client cannot read the 200 success/failure envelope. |
+| Update metadata / visibility | `PUT api/documents/{id}` (`UpdateDocumentRequest`, visibility nullable in Backend) — tenant-scoped | Edit dialog + `DocumentService.UpdateMetadataAsync` | **Contract mismatch or requires investigation** — generated DTO makes visibility non-nullable; service omits it, so default `0` is sent and rejected (400). No visibility UI. |
+| Status and filtering | `DocumentDto.Status` values (`FileStatus` 0–6) are returned; list accepts only search/paging (no status/type/visibility filter) | Status labels/descriptions in list; no auto-refresh | **Implemented but partially connected**; **Backend API missing** for filters and status-change events/polling. |
+| Private / Organization visibility | `DocumentVisibility` `1 = Private`, `2 = Organization`; upload defaults omitted visibility to Private; update `null` keeps existing; Organization visibility is effective only in Organization workspaces; backend `DocumentAccessScopeResolver` grants access to uploader and (for private) holders of `documents.manage` | No visibility field in upload/edit/list/details/chat picker | **Backend API exists but UI is missing** + upload/update **contract mismatch**. |
+| Reindex / retry failed documents | No reindex/retry endpoint in the generated client or Backend controllers; `DocumentIndexingWorker` retries pending/failed states automatically (operator runbook only) | None | **Backend capability/API missing** (no client action; do not invent one). |
+| Download / preview | No document content endpoint in the generated client/controllers | None | **Backend capability/API missing**. |
+| Multi-tenant isolation | Backend filters documents/vectors by tenant + uploader/visibility; foreign ids return 404 | No tenant header; UI caches `_documentNames` per page | **Backend implemented; frontend tenant propagation missing**; clear caches on workspace switch. |
+
+#### 1.4 Chat
+
+| Capability | Backend contract (confirmed) | Frontend status | Classification / notes |
+|---|---|---|---|
+| Streaming chat (SSE) | `POST api/Chat/ChatStream` — `[RequireTenantContext]`, `chat.create`; accepts `conversationId`, `title`, `selectedDocumentIds[]`, `operation` | Custom `ChatStreamingClient` (preserved; generated `ChatStreamAsync` discards the stream) + `Chat.razor` | **Implemented but partially connected**: streaming code is intact and already sends the new query parameters, but lacks `X-Tenant-Id` (400 before streaming). Do not rewrite the streaming implementation. |
+| Conversation list / history | `GET api/Chat/GetUserChats`, `GET api/Chat/GetChatDetails` — `[RequireTenantContext]`, `chat.read` | `ChatService` + sidebar/message views | **Implemented but partially connected** (tenant header missing). |
+| Document selection (single/multiple) | `selectedDocumentIds` repeated query parameter (int[]); backend validates selected documents within the workspace | `ChatDocumentPicker` allows multiple selection; page maps to `SelectedDocumentIds` and sends them | **Implemented but partially connected**: picker calls `DocumentService.GetDocumentsAsync` (blocked by tenant header), shows status badges, has no visibility labels. |
+| Private / Organization document visibility | Backend validates selected-document access by workspace/visibility/uploader; inaccessible ids are not usable | Picker uses tenant-scoped list; no explicit visibility display/filter | **Implemented but partially connected**; add visibility labels and rely on backend enforcement (do not assume access). |
+| Source citations | `Sources` in `ChatDetailsDto` / stream completion; document id used to resolve file name via `DocumentService.GetDocumentAsync` | `ChatSources` + name resolution in `Chat.razor` | **Implemented but partially connected** (document-name lookup needs tenant header). |
+| Operation selection | `operation`: `1 QuestionAnswering`, `2 Summarization`, `3 DocumentAnalysis`, `4 KeyPointsExtraction`; omitted = Auto. Backend routes `1/2`; `3/4` are routed correctly but return **501** (`ChatTurnStatus.Unavailable`) | Composer offers Auto + 4 operations; maps by numeric value; UI maps 501 to localized "unavailable" | **Implemented but partially connected** (tenant header missing); **Backend capability partial**: Analysis/KeyPoints APIs are present but not implemented yet. |
+| Conversation delete / rename | No chat delete/rename endpoint in the generated client/controllers | None | **Backend capability/API missing**. |
+
+#### 1.5 Plans, quotas and usage
+
+| Capability | Backend contract (confirmed) | Frontend status | Classification / notes |
+|---|---|---|---|
+| Current plan / effective limits | `GET api/account/workspaces/current/limits` (`Limits2Async`) — **requires `X-Tenant-Id`**; returns `PlanCode`, `PlanName`, `Source`, `IsServiceable`, validity/period fields and `Limits[]` | No caller | **Backend API exists but UI is missing**. |
+| Message limits | `PlanLimitDimension.MaxChatMessages = 5` in limits/usage dimensions | No UI | **Backend API exists but UI is missing**. |
+| Document limits | `MaxDocuments = 1`, `MaxDocumentUploads = 6` | No UI | **Backend API exists but UI is missing**. |
+| Storage / file-size limits | `MaxFileSizeBytes = 2`, `MaxTotalStorageBytes = 3`, `MaxMembers = 4` | No UI | **Backend API exists but UI is missing**. |
+| Usage reporting | `GET api/account/workspaces/current/usage` (`UsageAsync`) — **requires `X-Tenant-Id`**; returns `TenantUsageModel` with per-rule dimensions (`used`, `limit`, `remaining`, periods, `ruleKey`, `isServiceable`, `source`) | No caller | **Backend API exists but UI is missing**. |
+| Usage periods | `PlanLimitPeriodType` `1 Daily`, `2 CalendarMonth`, `3 SubscriptionCycle`, `4 DemoSession`, `5 Current`, `6 CustomInterval`; Backend calculates Persian/Jalali + `Asia/Tehran` boundaries | No UI | **Backend API exists but UI is missing**; usage period/date display missing. |
+| Persian/Shamsi date display | Backend returns UTC timestamps and stores Persian-calendar boundaries; Persian UI dates must display as Jalali (backend review note; no shared frontend utility) | `DocumentFormat.Created` renders Gregorian `yyyy-MM-dd HH:mm`; no Jalali helper | **Frontend implementation missing**; planned for the usage/plan task and date display refinements. |
+| Usage history | No history endpoint | None | **Backend capability/API missing**. |
+| Subscription status / start in tenant limits | Backend review recorded a gap: tenant limits expose plan code/name/validity, **not subscription status/start** | None | **Contract gap / requires investigation**. |
+| Organization-level plan configuration / overrides | Platform admin only: `PUT api/platform/tenants/{tenantPublicId}/subscription`, `PUT .../limits/overrides`, `GET .../limits`; requires global `plans.read`/`plans.manage` | No UI | **Backend API exists but UI is missing** (platform admin surface, not tenant self-service). |
+| Plan catalog CRUD | `GET/PUT api/platform/plans[/{code}]`; global `plans.read`/`plans.manage` | No UI | **Backend API exists but UI is missing** (platform admin). |
+
+#### 1.6 Organization management
+
+| Capability | Backend contract (confirmed) | Frontend status | Classification / notes |
+|---|---|---|---|
+| Organization creation | `POST api/tenants` (`TenantsAsync`) — tenant-independent | None | **Backend API exists but UI is missing**. |
+| Member listing | `GET api/tenants/current/members` (`MembersGETAsync`) — tenant context + tenant permission `members.view`; returns active/inactive members with `membershipId`, `userName`, status, `isOwner`, roles | None | **Backend API exists but UI is missing**. |
+| Add member | `POST api/tenants/current/members` (`MembersPOSTAsync`) body `{ userId, roleIds }`; `members.manage`; adds an **existing active internal user id** only (default role when no ids; no invitation/user lookup) | None | **Backend API exists but UI is missing**; UX/contract gap: internal `userId` required, no lookup/invitation. |
+| Replace member roles | `PUT api/tenants/current/members/{membershipId}/roles` (`RolesPUT2Async`) body `{ roleIds }`; full replace; tenant-role allowlist; `members.manage` | None | **Backend API exists but UI is missing**; role-id discovery is a gap (see below). |
+| Remove member | `DELETE api/tenants/current/members/{membershipId}` (`MembersDELETEAsync`) sets status `Removed`; owning membership refused (409); `members.manage` | None | **Backend API exists but UI is missing**. |
+| Invitations / registration from workspace | No invitation endpoint; explicitly out of scope on Backend (`TD-47`) | None | **Backend capability/API is missing**. |
+| Organization settings (rename/archive/delete/suspend) | No endpoint found | None | **Backend capability/API is missing**. |
+| Member paging/search | List is unpaged; no query parameters | None | **Backend capability/API missing** (backend `TD-44`). |
+| Tenant role catalog for member role assignment | Roles are assigned by ids; `GET api/roles` requires **global** `roles.read`; there is no tenant-scoped role-catalog endpoint | None | **Contract gap / requires investigation** for a normal organization admin UI. |
+| Roles & permissions management (global catalog) | `GET/POST/PUT/DELETE api/roles`, `POST api/roles/{id}/permissions[/remove]`, `GET api/permissions[/initialize]` require global `roles.*` / `permissions.*` | None | **Backend API exists but UI is missing** (platform admin; not tenant self-service). |
+| User administration | `GET/POST/PUT/DELETE/activation/reset-password/roles api/users` require global `users.*` | None | **Backend API exists but UI is missing** (platform admin). |
+| Role-based UI visibility | Tenant-only permissions are not in JWT; workspace list has role names only; no effective-tenant-permission endpoint | Frontend checks only JWT global `permission` claims (Documents page gating; `_permissionsKnown` falls back to visible when empty) | **Contract mismatch or requires investigation**; do not use role names/`IsOwner` as authorization. |
+
+> **Platform-only APIs:** `api/platform/*`, `api/roles`, `api/permissions`, `api/users` are global
+> administration operations (global permissions), not tenant-scoped workspace features. The
+> generated client also exposes unauthenticated Backend debug `api/test/*` operations; the frontend
+> must not use them. Their backend hardening is outside this frontend task.
+
+### 2. Tenant/workspace integration assessment (critical)
+
+1. **No tenant context exists in the frontend.** `AuthenticationHeaderHandler` attaches only
+   `Authorization: Bearer …` and refreshes on 401; `ChatStreamingClient` shares that handler chain
+   (normal and streaming `HttpClient`s both use it via `AuthenticationExtensions`) but neither adds
+   `X-Tenant-Id`.
+2. **Required endpoints fail without the header.** All `api/documents*` and `api/Chat*` routes,
+   `api/account/workspaces/current`, `api/account/workspaces/current/limits`, `.../usage`, and
+   `api/tenants/current/members*` are marked `[RequireTenantContext]`. The Backend middleware
+   returns **400** when no selection is supplied, **400** for a malformed/conflicting selection, and
+   **404** for an unavailable/foreign/unusable workspace. Therefore the existing Documents and Chat
+   pages cannot load data today even though their services are wired.
+3. **Tenant-independent endpoints:** `api/auth/*`, `api/account/workspaces` (discovery),
+   `POST api/tenants` (create organization), `api/platform/*`, `api/roles`, `api/permissions`,
+   `api/users` and `api/test/*` do not require a selection. A valid header is still resolved on
+   tenant-independent routes, so a stale/invalid selection could turn them into 404s: attach the
+   header **only** to tenant-scoped request paths (or only after validating the selection).
+4. **JWT is not the active tenant.** Tokens carry no tenant claim; login/refresh stay tenant-free.
+   The workspace list may be empty; do **not** synthesize or assume a Personal workspace. The
+   Personal workspace is created at registration for normal accounts, but discovery and the UI must
+   handle missing/inactive memberships gracefully (no-workspace state, logout, optional create
+   organization).
+5. **Selection and switching semantics:** selection is client state = workspace `TenantPublicId`
+   from `GET api/account/workspaces`. Validate it with `GET api/account/workspaces/current` (or
+   handle 404 by re-discovering). Switching is **not an API call**: update the active selection,
+   clear workspace-scoped caches (documents, conversations, details, source-name map, limits/usage,
+   members), then reload the current page. Keep selection circuit/tab-scoped (protected session
+   storage or memory), not a shared `localStorage` value; clear it on logout and failed session
+   renewal. There is no tenant-switch endpoint to invent.
+6. **No `/me` endpoint:** current-user display remains JWT-based; workspace identity comes from
+   the workspace models. Do not derive tenant context from JWT claims or from local storage.
+7. **Shared vs. dedicated tenant behavior:** completely server-side; workspace models expose no
+   database topology and the frontend must not request or display it.
+
+### 3. Security and tenant-isolation review
+
+- **Verified good:** tokens stay in server memory plus `ProtectedSessionStorage` (encrypted,
+  tab-scoped); no token in `localStorage`; handler logs only status codes; UI permission checks are
+  advisory while the API remains authoritative; 401 refresh is single-flight; 403/404 mappings
+  exist in services; streaming cancellation is preserved.
+- **Blocking gap:** no `X-Tenant-Id` propagation means tenant-scoped requests are rejected; once
+  added, it must be present on both normal and streaming requests and preserved across a 401
+  refresh replay (the handler clones request headers, so the tenant header must be part of the
+  cloned request).
+- **Cross-tenant cache risk:** `Chat.razor` keeps `_documentNames`/selected documents and
+  `Documents.razor` keeps page state; these must be cleared/invalidated on workspace switch and
+  logout. Never reuse a previous tenant's cached data.
+- **Request gating:** services must fail fast when a tenant-scoped call is attempted without a
+  selected workspace, instead of sending a request without the required context. The workspace
+  discovery call itself is the exception (tenant-independent).
+- **Role-based UI visibility:** tenant permissions (`documents.manage`, `members.view`,
+  `members.manage`) are tenant-scoped and never emitted as JWT claims; `WorkspaceModel.Roles` holds
+  role names only. There is **no effective-tenant-permission endpoint**, so the UI cannot reliably
+  gate member management or `documents.manage` actions by actual permission today. Either show the
+  action and surface 403 authoritatively, or defer those controls until the Backend provides an
+  effective-permission contract. Never equate `IsOwner` or a role name with a permission.
+- **Visibility handling:** show Private/Organization only as the backend-supplied value; never
+  widen client assumptions; backend enforces uploader/visibility/`documents.manage` rules and
+  conceals inaccessible documents as 404. Do not weaken Backend authorization to make UI flows work.
+- **Auth replay limitation:** multipart uploads cannot be replayed after 401 (existing handler
+  behavior); a pre-request proactive refresh already covers expiring tokens. Keep it documented.
+- **Backend debug endpoints:** generated `api/test/*` calls are unauthenticated in the Backend
+  (recorded as Backend R6); the frontend must not call or expose them.
+
+### 4. Swagger / generated-client mismatches and API findings
+
+> Live Swagger could not be fetched (`https://localhost:7189/swagger/v1/swagger.json`). The findings
+> below are from comparing the generated client with Backend controller/DTO/attribute metadata and
+> Backend documentation; re-check against Swagger when the Backend is running.
+
+#### 4.1 Document upload (`DocumentsPOSTAsync`) — contract mismatch (High)
+
+- Generated signature:
+  `DocumentsPOSTAsync(FileType? type = null, string? fileName = null, string? collectionName = null, long? sizeInBytes = null, DocumentVisibility? visibility = null, FileParameter file = null, CancellationToken cancellationToken = default)`
+  returning `Task` (no typed response body). Despite nullable defaults, the generated method throws
+  `ArgumentNullException` for any `null` parameter, so `visibility` and `file` are effectively
+  **required**.
+- Backend `CreateDocumentRequest` declares `Visibility` and `File` as nullable and documents
+  `null` visibility = `Private`; the controller validates and returns an anonymous
+  `200 { IsSuccess, Message, Id }` (and returns **200 on application failure**, recorded as
+  Backend review R7). The generated client therefore treats every 200 as success and discards the
+  failure envelope; its declared 400/401 response type is `DocumentDtoApiResponse`, which does not
+  match the controller's anonymous result shape.
+- Frontend `DocumentService.UploadAsync` currently calls the method with
+  `(upload.Type, upload.FileName, upload.CollectionName ?? string.Empty, upload.SizeInBytes, null, null, cancellationToken)`:
+  it creates `file` but never passes it, passes `null` for `visibility` and `file`, and uses the
+  method's `cancellationToken` instead of the service's `token`. The call throws
+  `ArgumentNullException` before HTTP and is caught by the generic fallback ("unexpected").
+- **Impact:** upload cannot work; even after passing real values, the frontend cannot distinguish
+  an application failure from success because the generated method returns void/Task on 200.
+  Resolving this requires a Backend contract decision (typed `ApiResponse`/4xx envelope) followed
+  by NSwag regeneration, or an explicitly approved non-generated adapter; **never edit the
+  generated file manually** and **never alter the generated signature locally**.
+
+#### 4.2 Document update visibility (`UpdateDocumentRequest.Visibility`) — contract mismatch (High)
+
+- Backend `UpdateDocumentRequest.Visibility` is `DocumentVisibility?` (null keeps the persisted
+  value; value 0 is invalid and rejected by `DocumentValidator.ValidateVisibility`).
+- Generated `UpdateDocumentRequest.Visibility` is a **non-nullable** `DocumentVisibility` defaulting
+  to `0`. `DocumentService.UpdateMetadataAsync` neither accepts nor sets visibility, so the PUT
+  serializes visibility `0` and the Backend rejects it with 400 validation failure.
+- The frontend models/pages also lack visibility entirely (`DocumentDto.Visibility` exists in the
+  generated DTO but is not displayed; upload/edit forms have no selector). Required fix: pass the
+  current/explicit valid visibility (`1`/`2`) and add the selector; consider a Backend nullable-enum
+  DTO/regeneration to match the intended contract.
+
+#### 4.3 Other contract/client observations
+
+- **Generated client is current enough to expose the new tenant features** (workspace, limits,
+  usage, organization, plans, roles, permissions, users, test endpoints) — but almost all are
+  unused by the frontend (only auth, document CRUD, chat list/details/streaming are referenced).
+- **Unused generated methods (selected):** `WorkspacesAsync`, `CurrentAsync`, `Limits2Async`,
+  `UsageAsync`, `TenantsAsync`, `MembersGETAsync`, `MembersPOSTAsync`, `RolesPUT2Async`,
+  `MembersDELETEAsync`, `LogoutAllAsync`, `ChangePasswordAsync`, `PlansGETAsync`,
+  `PlansGET2Async`, `PlansPUTAsync`, `LimitsAsync`, `SubscriptionAsync`, `OverridesAsync`,
+  all `Roles*`/`Permissions*`/`Users*` administration methods, and the debug `api/test/*` methods.
+- **Enums:** NSwag generated numeric enum members (`ChatOperation._1.._4`,
+  `DocumentVisibility._1.._2`, `TenantType._1.._3`, `PlanLimitDimension._1.._6`,
+  `PlanLimitPeriodType._1.._6`, `PlanLimitSource`, statuses). Frontend code maps chat operations
+  numerically (`1..4`) and document types/statuses by number; new UI must map visibility
+  (`1=Private`, `2=Organization`), workspace types/statuses, dimensions and periods explicitly
+  (no name-based guesses).
+- **Chat streaming:** generated `ChatStreamAsync` still discards the response body; the existing
+  custom `ChatStreamingClient` is intentionally used (must be preserved) and already sends
+  `selectedDocumentIds` repeated as query parameters and `operation` numeric value.
+- **`GetChatDetailsAsync`:** generated `id` is nullable/optional while the Backend action requires
+  an id; the frontend always passes a conversation id (minor contract looseness).
+- **List/read operations require tenant context** in addition to permissions; there is no query
+  parameter for visibility/status/type on `GET api/documents`.
+- **Upload form fields:** generated client marks `collectionName` required despite backend treating
+  it nullable/optional (`IsNullOrWhiteSpace` allowed); current code passes `string.Empty` which the
+  backend accepts, but this is a generated-contract artifact to review during upload repair.
+- **No effective-tenant-permission endpoint** (Backend R8) and **no subscription status/start in
+  tenant limits** (Backend review gap) are confirmed contract gaps for planned UI.
+
+### 5. Recommended implementation order (roadmap)
+
+> Each task is intentionally small. Do not start tasks 1.4+ before Tasks 1.1–1.3 are complete.
+> Keep Chat streaming (`ChatStreamingClient`, SSE parsing, cancellation) unchanged.
+
+#### Task 1.1 — Authentication and session integration verification
+- **Objective:** verify login, registration, token persistence, refresh rotation, logout, and error
+  handling against the live tenant-independent Backend; document any contract drift.
+- **Reuse:** `AuthenticationService`, `RegistrationService`, `SessionTokenStore`,
+  `AuthenticationHeaderHandler`, `RefreshTokenApi`, `/login`, `/register`, `MainLayout`.
+- **Required APIs:** `LoginAsync`, `RefreshAsync`, `RegisterAsync`, `LogoutAsync` (tenant-independent;
+  do not attach `X-Tenant-Id`).
+- **Dependencies:** reachable Backend with configured JWT settings; Backend registration/migrations
+  applied by operator.
+- **Files likely to change:** `Authentication/AuthenticationService.cs`,
+  `Authentication/RegistrationService.cs`, `Components/Pages/Login.razor`,
+  `Components/Pages/Register.razor` (only if verification finds drift); docs.
+- **Risks / unresolved issues:** live Backend/Swagger currently unreachable; 401 vs 400/409 error
+  shape mapping; token restore during circuit start; multipart 401 replay limitation.
+- **Manual acceptance criteria:** sign-in succeeds and session survives reload; expired access token
+  refreshes once and replays a GET/POST; logout revokes and clears local state; registration succeeds
+  and routes to login; invalid credentials/inactive account/locked account show localized errors;
+  no request to auth endpoints carries `X-Tenant-Id`; no token appears in browser storage/console.
+
+#### Task 1.2 — Tenant context store and `X-Tenant-Id` propagation
+- **Objective:** add a circuit-scoped workspace context (validated selection) and attach
+  `X-Tenant-Id` to tenant-scoped requests only, on both normal and streaming HTTP chains.
+- **Reuse:** `AuthenticationHeaderHandler`, `AuthenticationExtensions`/`CircuitHttpClient`,
+  `ChatStreamingClient` shared handler, `SessionTokenStore` patterns.
+- **Required APIs:** `GET api/account/workspaces` (`WorkspacesAsync`) and
+  `GET api/account/workspaces/current` (`CurrentAsync`) for discovery/validation.
+- **Dependencies:** Task 1.1; live Backend working with tenancy tables/migrations.
+- **Files likely to change:** new `Tenancy/` service (context store + API service), new handler or
+  extension of `AuthenticationHeaderHandler` (add header, preserve on 401 retry), `AuthenticationExtensions`,
+  `Program.cs`, auth logout/session-clear integration, docs.
+- **Risks / unresolved issues:** do not send the header to auth/workspace-discovery/platform/debug
+  endpoints; header must survive refresh replay and streaming; clear selection on logout/failed
+  refresh; 400 vs 404 semantics must map to user-visible workspace errors; no tenant claim in JWT.
+- **Manual acceptance criteria:** with a selected workspace, document/chat/current/limits/usage
+  requests carry the GUID `X-Tenant-Id` and succeed; without selection, tenant-scoped service calls
+  fail locally with a workspace-required result and send no request; `/api/auth/*` and workspace
+  discovery have no tenant header; 401 refresh replay retains the tenant header; streaming requests
+  carry it too; logout clears selection.
+
+#### Task 1.3 — Workspace discovery, selection, switcher and no-workspace state
+- **Objective:** after login/session restore, load the user's workspaces, present a selector/switcher
+  in the authenticated shell, validate the choice, handle empty/disabled workspaces, and clear
+  data on switch. Optionally offer organization creation using the confirmed endpoint.
+- **Reuse:** `MainLayout`, `NavMenu`, `PreferencesControls`, `LocalizationService`,
+  `AuthenticationService`, `Routes`/`RedirectToLogin`, `/home`.
+- **Required APIs:** `WorkspacesAsync`, `CurrentAsync`; optionally `TenantsAsync`
+  (`CreateOrganizationRequest { name }`); no invented switch endpoint.
+- **Dependencies:** Task 1.2.
+- **Files likely to change:** new `Components/Layout/WorkspaceSwitcher.razor` (or equivalent), new
+  workspace gate/selection component or page, `MainLayout.razor`, `NavMenu.razor`, `Home.razor`,
+  `Program.cs`/DI, new localization keys (EN/FA), `SeoCatalog`/`robots.txt` only if a new route is
+  added, docs.
+- **Risks / unresolved issues:** empty list must not fabricate a Personal workspace; personal vs
+  organization labels; stale selection 404 recovery; switching must clear chat/document/page caches;
+  workspace selection must stay circuit/tab-scoped; no workspace topology display.
+- **Manual acceptance criteria:** sign-in loads workspaces and selects a valid one (or shows a clear
+  no-workspace state with logout/create-org); switcher lists Personal/Organization workspaces with
+  roles/type; switching updates `X-Tenant-Id` and reloads data without re-login; a stale/deleted
+  workspace returns to selection/refreshes discovery; no workspace → Documents/Chat do not fire
+  tenant requests and explain why; create organization appears as a new workspace after discovery.
+
+#### Task 1.4 — Documents list/details/delete integration and visibility display
+- **Objective:** make existing Documents read/delete flows work with tenant context and display
+  Private/Organization visibility; verify 400/403/404/409 mappings.
+- **Reuse:** `Documents.razor`, `DocumentService`, `IDocumentService`, `DocumentFormat`,
+  `DocumentUiText`, localization resources, details/edit/delete dialogs.
+- **Required APIs:** `DocumentsGETAsync`, `GetByIdAsync`, `DocumentsDELETEAsync` (all tenant-scoped).
+- **Dependencies:** Tasks 1.2–1.3.
+- **Files likely to change:** `Documents/DocumentService.cs` (visibility mapping/errors),
+  `Documents/DocumentFormat.cs` (visibility labels), `Components/Pages/Documents.razor` (list/details
+  visibility column/field, workspace-aware error handling), localization resources, docs.
+- **Risks / unresolved issues:** generated `DocumentVisibility` numeric mapping (`1/2`); backend
+  migration for `doc.Document.Visibility` is an operator prerequisite (Backend review R1/outstanding
+  migration); 404 conceals foreign/private documents; list has no visibility/status/type filters.
+- **Manual acceptance criteria:** documents load for the selected workspace and reload on switch;
+  search/pagination work; details show Private/Organization; delete asks confirmation and refreshes
+  / shows 409/403 errors clearly; switching workspace clears list details; no request without
+  tenant header; restricted/foreign id returns a not-found experience without leakage.
+
+#### Task 1.5 — Document upload/update and visibility — resolve upload contract
+- **Objective:** fix upload and metadata update using the intended contract with real visibility;
+  resolve the upload success-envelope mismatch with the Backend owner before relying on it.
+- **Reuse:** `Documents.razor` upload/edit dialogs (`EditDocumentModel`), `DocumentService`,
+  `DocumentUpload`, `DocumentMetadataValidator`, `DocumentUploadLimits`, localization resources.
+- **Required APIs:** `DocumentsPOSTAsync` (multipart: type, fileName, collectionName, sizeInBytes,
+  visibility, file), `DocumentsPUTAsync` (`UpdateDocumentRequest` incl. visibility).
+- **Dependencies:** Task 1.4; **Backend contract decision/change** for `POST api/documents`
+  response shape (typed success/failure) and nullable visibility in generated DTO, then NSwag
+  regeneration (never manual edits).
+- **Files likely to change:** `Documents/DocumentService.cs`, `Documents/IDocumentService.cs`,
+  `Documents/DocumentUpload.cs`, `Components/Pages/Documents.razor`, localization resources,
+  potentially `RagAssistant.Client` only via regeneration after Backend changes.
+- **Risks / unresolved issues:** current generated `DocumentsPOSTAsync` throws on nulls and returns
+  `Task`; current service passes null visibility/file and ignores `file`; 200-on-failure cannot be
+  detected; update sends visibility `0`; multipart 401 replay unsupported; upload quota failures
+  return 409; backend `doc.Document.Visibility` migration prerequisite; do not use dummy/null values
+  to make calls compile.
+- **Manual acceptance criteria:** upload sends the selected file stream and visibility (Private
+  default; Organization selectable in Organization workspaces), succeeds and shows the new document;
+  failed validation/quota/plan errors surface from the real envelope; edit can change metadata and
+  visibility without sending `0`; update/upload of foreign/private documents surfaces 404/403
+  correctly; no manual edits to generated files.
+
+#### Task 1.6 — Chat integration verification (streaming preserved)
+- **Objective:** verify conversation list/history/streaming and selected-document/operation flows
+  with tenant context; add visibility labels/filtering in the picker; keep the existing streaming
+  implementation intact.
+- **Reuse:** `Chat.razor`, `ChatSidebar`, `ChatMessage`, `ChatSources`, `ChatComposer`,
+  `ChatDocumentPicker`, `ChatService`, `ChatStreamingClient`, `ChatOperations`, `ChatOperationText`,
+  `ChatDocuments`.
+- **Required APIs:** `GetUserChatsAsync`, `GetChatDetailsAsync`, SSE `ChatStream` with
+  `conversationId`/`title`/`selectedDocumentIds[]`/`operation`; document lookups via `GetByIdAsync`.
+- **Dependencies:** Tasks 1.2–1.3; Task 1.4 (and Task 1.5 for creating docs with visibility).
+- **Files likely to change:** `Components/Pages/Chat/*` (visibility labels, picker UX, workspace
+  reset, error mappings), `Chat/ChatDocuments.cs`, `Chat/ChatService.cs` (only if errors need
+  mapping), localization resources, docs. **Do not rewrite SSE parsing/streaming.**
+- **Risks / unresolved issues:** `DocumentAnalysis`/`KeyPointsExtraction` currently return 501 and
+  must show the existing unavailable message; selected docs must be validated server-side; 400/404
+  when workspace/doc is invalid; source-name resolution makes extra document calls; picker currently
+  pages 20 documents with search and no visibility filter; chat delete/rename APIs do not exist.
+- **Manual acceptance criteria:** conversations load, history pages earlier messages, streaming
+  shows tokens and citations; multiple documents can be selected/removed/cleared and sent; document
+  operations show selected docs and work for Q&A/Summarization; Analysis/KeyPoints show the
+  unavailable message on 501; private/org visibility labels are visible and inaccessible documents
+  are not usable; switching workspace clears chats/selection/source names; no request without tenant
+  header; stop/cancel works.
+
+#### Task 1.7 — Account/profile and security page
+- **Objective:** add a signed-in account page showing identity/current workspace and providing
+  change-password and logout-all-sessions; document that profile fields are JWT-derived.
+- **Reuse:** `AuthenticationService`, `SessionTokenStore`, `AuthenticationUser`, `MainLayout` user
+  menu, `PreferencesControls`/localization patterns, form/validation components.
+- **Required APIs:** `ChangePasswordAsync` (`ChangePasswordDto { currentPassword, newPassword }`),
+  `LogoutAllAsync`, optionally `WorkspacesAsync`/`CurrentAsync` for workspace summary; no `/me`
+  endpoint exists.
+- **Dependencies:** Tasks 1.1–1.3 (workspace display); no tenant header required for auth endpoints.
+- **Files likely to change:** new `/account` page/component + CSS, `MainLayout` navigation/link,
+  `Authentication/AuthenticationService.cs` (expose change-password/logout-all if not present),
+  `Authentication/IAuthenticationService.cs`, localization resources, `SeoCatalog`/`robots.txt`
+  (private route), docs.
+- **Risks / unresolved issues:** password change returns rotated tokens (replace token set or
+  force re-login); logout-all rotates security stamp and revokes sessions; password-policy errors;
+  no profile-edit endpoint; email/username display only from JWT.
+- **Manual acceptance criteria:** account page shows username/roles/permissions/current workspace
+  from available contracts; change password validates confirmation and handles 400 policy errors;
+  success updates tokens or cleanly re-authenticates without stale sessions; logout-all clears the
+  local session and revokes other sessions; logout clears workspace selection; all texts localized
+  EN/FA.
+
+#### Task 1.8 — Organization management page (members; supported scope only)
+- **Objective:** provide member listing, role replacement and removal for the current Organization
+  workspace, plus clear handling of unsupported operations; do not invent invitations/settings.
+- **Reuse:** `TenantsController` contract, new workspace context, `LocalizationService`, shared
+  modal/table/form patterns from Documents, `Home` role badges (as display only).
+- **Required APIs:** `MembersGETAsync` (`members.view`), `RolesPUT2Async` and `MembersDELETEAsync`
+  (`members.manage`), optionally `MembersPOSTAsync` only if a usable user-id input is accepted;
+  optionally `TenantsAsync` create org from Task 1.3; role lookup `RolesGETAsync` requires global
+  `roles.read` (gap).
+- **Dependencies:** Task 1.3; preferred after Backend provides effective tenant permissions and a
+  tenant-scoped role catalog/user lookup (otherwise surface 403 and hide/disable unsupported actions).
+- **Files likely to change:** new `/organization` page/components + CSS, workspace context/service
+  calls, localization resources, `MainLayout`/`NavMenu` conditional link, `SeoCatalog`/`robots.txt`,
+  docs.
+- **Risks / unresolved issues:** tenant-only permissions not exposed to UI (no effective-permission
+  endpoint, R8); adding members requires internal `Users.Id` and has no invitation/user search;
+  role ids are not discoverable via tenant-scoped API; owner membership cannot be removed (409);
+  no organization settings/rename/archive/delete, no member paging/suspend; private workspace must
+  not show member management.
+- **Manual acceptance criteria:** Organization workspace shows member list with status/roles/owner;
+  non-Organization or non-permitted users receive a clear unavailable/403 experience (no data
+  leak); role replace/remove call the confirmed endpoints and refresh; owner/self-removal guard
+  shows the API conflict; no invitation or settings controls are shown because the contracts do
+  not exist; Personal workspace never shows the page/entry.
+
+#### Task 1.9 — Plan, quota and usage page with Persian/Jalali dates
+- **Objective:** show current plan/effective limits and usage per dimension/period with serviceable
+  state, plus a reusable Jalali date formatter for Persian UI.
+- **Reuse:** `Limits2Async`/`UsageAsync` DTOs, `LocalizationService`, existing page/shell styling,
+  `DocumentFormat` conventions.
+- **Required APIs:** `Limits2Async` (`EffectiveLimitsModel`), `UsageAsync` (`TenantUsageModel`);
+  both tenant-scoped.
+- **Dependencies:** Tasks 1.2–1.3; date utility added in this task; Backend plan/usage migrations
+  and plan rows configured by operator.
+- **Files likely to change:** new `/plan` or `/usage` page/components + CSS, new Persian date helper
+  (using `System.Globalization.PersianCalendar` and Tehran timezone semantics), optionally
+  `DocumentFormat.Created` to use Jalali in Persian UI, localization resources, `NavMenu`,
+  `SeoCatalog`/`robots.txt`, docs.
+- **Risks / unresolved issues:** map numeric dimensions `1..6` and periods `1..6` explicitly;
+  `isServiceable=false`/empty limits must be explained, not hidden; limits response lacks
+  subscription status/start; usage history/billing absent; org overrides/plan assignment are
+  platform-admin-only endpoints (do not mix into tenant page); dates are UTC—convert at display
+  using Tehran/Persian calendar; Frontend culture switching must not break Gregorian/en display.
+- **Manual acceptance criteria:** page loads plan name/code, serviceable state and each limit
+  dimension (documents, file size, storage, members, chat messages, uploads) with correct units;
+  usage shows used/limit/remaining and period/next-reset; Persian UI shows Jalali dates and
+  English UI remains Gregorian/clear; unserviceable plan shows a clear message; switching workspace
+  reloads limits/usage; no unsupported billing/override controls; 403/404 handled.
+
+#### Task 1.10 — Remaining product workflows and UI refinements
+- **Objective:** finish optional/remaining workflows only after the core sequence: platform-admin
+  pages (plans, roles/permissions, users) if required by product priorities, document status
+  refresh/polling (no reindex endpoint), optional account/workspace polish, legacy template cleanup,
+  and optional Task 0.6 SEO configuration.
+- **Reuse:** confirmed generated methods (`Plans*`, `Roles*`, `Permissions*`, `Users*`,
+  `SubscriptionAsync`/`OverridesAsync`), service/error mapping patterns, `SeoCatalog`.
+- **Required APIs:** only operations confirmed in the generated client and Backend controllers; no
+  invented endpoints. All platform APIs require global permissions; all tenant APIs require the
+  active workspace.
+- **Dependencies:** Tasks 1.1–1.9; Backend contract decisions for upload envelope, tenant permission
+  endpoint, subscription status, membership/user lookup, reindex if ever needed.
+- **Files likely to change:** new admin pages/route entries if approved, status refresh in
+  Documents/Chat, localization resources, SEO catalog/robots, docs; no Chat streaming rewrite.
+- **Risks / unresolved issues:** scope creep; missing Backend capabilities (invitations, org
+  settings, reindex, subscription status, usage history, effective tenant permissions); platform
+  admin UI needs careful permission/authorization verification; do not expose `api/test/*` debug
+  endpoints; do not create backend/database changes.
+- **Manual acceptance criteria:** each added workflow maps to a confirmed endpoint and permission;
+  platform routes are inaccessible to non-global-permission users with clear errors; no invented
+  features; legacy cleanup does not remove required functionality; original Chat streaming and
+  authentication behavior remain intact.
+
+### 6. Risks and unresolved questions
+
+1. **Live verification blocked:** Backend/Swagger at `https://localhost:7189` was unreachable; all
+   API findings are static. The Backend docs also record unexecuted schema migrations, including
+   missing migrations for `doc.Document.Visibility` and `chat.ChatConversations.TenantId`, mandatory
+   multi-rule usage migration, and unseeded plans/usage data — operator prerequisites for runtime.
+2. **Upload contract (High):** `POST api/documents` returns an anonymous 200 envelope (including
+   200-on-failure) and generated `DocumentsPOSTAsync` returns `Task`; frontend cannot detect failure
+   or use nullable visibility/file without a Backend contract decision/regeneration. Current
+   `DocumentService.UploadAsync` passes null placeholders and is broken.
+3. **Update visibility mismatch (High):** generated `UpdateDocumentRequest.Visibility` is a
+   non-nullable enum defaulting to `0`, which the Backend rejects; no visibility UI exists yet.
+4. **Tenant permission contract gap:** no endpoint exposes effective tenant permissions; JWT omits
+   `documents.manage`, `members.view`, `members.manage`; workspace roles are informational only.
+   Role-based UI visibility for organization management/private management cannot be exact yet.
+5. **Workspace edge cases:** users with no active workspace/membership; Personal workspace must not
+   be assumed; stale/invalid/foreign selection returns 404; selection must be cleared on logout and
+   workspace switch must invalidate cached data.
+6. **Header scope/retry:** attaching `X-Tenant-Id` to tenant-independent endpoints can cause 404
+   if stale; must attach only to tenant-scoped paths; 401 replay must preserve the header; streaming
+   shares the handler; no header on auth/workspace discovery.
+7. **Organization UX gaps:** add member requires internal `userId` with no lookup/invitation;
+   role ids require global `roles.read`; no members paging, suspend/resume, ownership transfer,
+   organization rename/archive/delete, or audit trail; tenant permission seed/legacy owner-role
+   prerequisite.
+8. **Plan/usage gaps:** limits response lacks subscription status/start; no usage history/billing;
+   organization overrides/plan assignment are platform-admin-only; plan/usage schemas/plan rows
+   must be applied/seeded by operator; frontend lacks Jalali date formatting.
+9. **Chat operations:** `DocumentAnalysis` (3) and `KeyPointsExtraction` (4) return 501; only Q&A
+   and Summarization are implemented. UI must retain the unavailable mapping.
+10. **`/me` absent:** profile is JWT-derived; no profile update endpoint; account page can only
+    change password/logout-all and display claims/current workspace.
+11. **Debug endpoints:** unauthenticated Backend `api/test/*` endpoints are present in the
+    generated client (Backend R6); frontend must not call/expose them; backend hardening is out of
+    scope.
+12. **Existing project constraints:** stale test-project reference in `RagAssistant.Web.slnx`;
+    no test project/files may be created or executed; legacy `/counter` and `/weather` remain.
+
+---
+
 ## Incomplete / pending
 
 | Item | Status | Notes |
@@ -78,9 +638,17 @@
 | Root `<html lang>` / `dir` | **Resolved (Task 0.2)** | Defaults `fa`/`rtl`; pre-paint script applies persisted preference; updated by `LocalizationService` |
 | Stale test project reference | **Broken** | `RagAssistant.Web.slnx` references a deleted test project (see below) |
 | Legacy template pages | Present | `/counter`, `/weather` are template leftovers |
-| Live API verification | Blocked | API at `https://localhost:7189` not reachable in the dev environment |
+| Live API verification | Blocked | API/Swagger at `https://localhost:7189` not reachable in the dev environment (re-confirmed in Task 1.1: `curl (7) Failed to connect … HTTP 000`) |
+| Authentication & session integration | **Verified statically; defects fixed (Task 1.1)** | Login/register/refresh/logout flows checked against generated client + Backend `AuthController`/DTOs/JWT claims; fixed register auth-path, redundant concurrent 401 refresh, refresh timeout handling, replay content headers; live runtime still unverified |
 | `Forms/`, `DocumentForm/` | Present | Standalone HTML demos; decide whether to keep or remove |
-| Pre-existing `DocumentService.cs` edit | Warning | User working-tree change causes `CS8625` warning on build; not part of Task 0.2 |
+| Pre-existing `DocumentService.cs` edit | **Broken call (Task 1.0)** | Upload call passes `null` for `visibility` and `file` (and ignores the created `file`), causing `ArgumentNullException` before HTTP; also emitted `CS8625`. See Task 1.0 §4.1 |
+| Tenant context / `X-Tenant-Id` propagation | **Missing (blocker)** | Backend requires it on documents/chat/current workspace/limits/usage/members; no frontend store/header |
+| Workspace discovery/selection/switcher | **Missing** | `WorkspacesAsync`/`CurrentAsync` unused; no no-workspace state or create-organization UI |
+| Documents visibility & upload/update contract | **Missing / contract mismatch** | No visibility UI; upload 200-envelope/Task mismatch; update sends default `0` visibility (400) |
+| Effective tenant permission endpoint | **Backend API missing** | UI cannot gate `documents.manage`/`members.*` by actual permission; roles are informational only |
+| Account security UI | **Missing** | `ChangePasswordAsync` and `LogoutAllAsync` unused; no account page |
+| Plan/quota/usage UI | **Missing** | `Limits2Async`/`UsageAsync` unused; no Jalali date formatting |
+| Organization management UI | **Missing** | Member/role APIs exist with no UI; invitations/settings/user lookup endpoints absent |
 
 ---
 
@@ -102,13 +670,51 @@
 4. **Sessions are per-tab** (`ProtectedSessionStorage`); a new tab requires a new sign-in.
 5. **Multipart uploads** cannot be replayed after a 401 (streaming body); surfaces as session expired.
 6. **No document download/preview, sorting, or indexing-status endpoints** in the API contract.
+   *Task 1.0 clarification:* documents expose a `Status` field and the UI renders status
+   labels, but there is still no download/preview, sorting, status/visibility/type filter, or
+   reindex/retry endpoint; failed/pending indexing is retried by the Backend worker only.
+7. **Tenant context is absent (Task 1.0).** All documents/chat/current-workspace/limits/usage/
+   members API calls require `X-Tenant-Id`; without it they return 400. No workspace selection UI
+   exists. Do not call these APIs until Task 1.2/1.3 are complete.
+8. **Document upload/update contract mismatch (Task 1.0).** See "Backend integration assessment"
+   §4.1–4.2; current upload is broken and metadata update sends invalid default visibility.
+9. **No effective tenant permission endpoint (Task 1.0).** Tenant-only permissions
+   (`documents.manage`, `members.view`, `members.manage`) are not in JWT claims or workspace
+   models, so role-based tenant UI gating cannot be exact yet.
+10. **Missing Backend capabilities confirmed in Task 1.0:** invitations, organization settings
+    (rename/archive/delete), user lookup, tenant role catalog endpoint, member paging/suspend,
+    usage history, subscription status in tenant limits, document reindex, Chat Analysis/KeyPoints
+    (501), `/me` profile endpoint.
+11. **Authentication verification is static only (Task 1.1).** Swagger/Backend was unreachable, so
+    no live login, invalid-credential, refresh-rotation, logout or registration smoke test was
+    possible; no browser was used. Contract checks matched the generated client to Backend
+    `AuthController`, auth DTOs and JWT claim constants; no authentication contract defect was
+    found. The existing `authentication-architecture-assessment.md` §3.5 notes (login 204, logout
+    failure 200) are stale relative to the current controller (login/refresh/logout rejections are
+    401 envelopes; the client maps both 204 and 401 correctly).
+12. **Refresh/session failure policy (existing design, Task 1.1 verified):** any refresh failure the
+    refresh API reports as `null` (401/429, 5xx via `ApiException`, network error, or now timeout)
+    clears the in-memory and persisted session and raises `TokensChanged`, so the user signs in
+    again; HTTP 401 replay is attempted once for buffered bodies and not for multipart/streamed
+    bodies. `RefreshAsync` raises `TokensChanged` while holding its refresh gate; future subscribers
+    (Task 1.2 tenant context) must not synchronously call back into refresh/clear.
 
 ---
 
 ## Pending manual configuration / verification
 
 - Point `Api:BaseUrl` (`appsettings.json`) at a reachable Backend and ensure the Backend JWT secret
-  is configured before attempting live login.
+  is configured before attempting live login. For Task 1.0/1.1 verification, confirm the Backend is
+  running and `/swagger/v1/swagger.json` is reachable/served (it was unreachable during both tasks).
+- When the Backend becomes reachable, perform the deferred manual auth smoke checks: valid login,
+  invalid credentials (401 message), locked/inactive account, registration (201 → redirect to
+  login), reload/session restore, refresh rotation, logout (remote revoke 200/401 + local clear),
+  and the tenant-independent auth paths not receiving `X-Tenant-Id` after Task 1.2.
+- Backend operator prerequisites for runtime (do not execute SQL from frontend tasks): apply all
+  required Backend migrations/scripts (tenancy core + membership permission seed, Task 4.1/4.2
+  document/chat visibility & tenant columns, Task 5.1/5.2/5.2.1 plan/usage scripts), configure
+  the Free/Demo/paid plans, and provision `usr.AppUsers`/Qdrant payload index as documented by the
+  Backend operator guide.
 - **Set `Seo:PublicBaseUrl`** in `appsettings.json` (or environment variable
   `Seo__PublicBaseUrl`) to the verified absolute production URL. Until then canonical URLs/`og:url`
   are omitted and `/sitemap.xml` returns 503. After configuring it, add the absolute `Sitemap:`
@@ -121,13 +727,21 @@
 
 ## Recommended next task
 
-**Task 0.6 — Production SEO Configuration & System UI Cleanup:** set/document `Seo:PublicBaseUrl`,
-add the `robots.txt` `Sitemap:` line for the real domain, provide a suitable `og:image`, and localize
-the static `ReconnectModal` system dialog if needed. Optionally remove the now-unused legacy
-message-constant classes.
+**Task 1.2 — Tenant Context Infrastructure** (circuit-scoped workspace context store/API service,
+selective `X-Tenant-Id` propagation through the shared handler chain for tenant-scoped paths only,
+fail-fast tenant-required request gating, and clearing tenant state on logout/session invalidation).
+Build on the Task 1.1 verification: both normal and streaming clients share `AuthenticationHeaderHandler`;
+the 401 replay clone copies request headers; `TokensChanged` is the session-change hook (subscribers
+must not call refresh/clear synchronously). Do not attach any tenant header globally yet and do not
+implement workspace UI in Task 1.2 (that is Task 1.3). See "Backend integration assessment (Task 1.0)"
+§5 for Task 1.2 details and manual acceptance criteria.
 
-> Alternative: **Bilingual visual QA/manual browser review** of the Landing page in English LTR,
-> light/dark themes and mobile layout (Task 0.5 could not perform browser-level verification).
+> Then: **Task 1.3 — Workspace Discovery, Selection, Switcher and No-Workspace State**, followed by
+> Documents (1.4–1.5), Chat (1.6), Account (1.7), Organization (1.8) and Plan/Usage (1.9).
+
+> Deferred/optional: **Task 0.6 — Production SEO Configuration & System UI Cleanup** (`Seo:PublicBaseUrl`,
+> `robots.txt` `Sitemap:` line, `og:image`, `ReconnectModal` localization, legacy constant cleanup)
+> and the bilingual Landing visual QA remain pending; they do not block the integration roadmap.
 
 ---
 
@@ -378,3 +992,148 @@ message-constant classes.
   `Docs/Guides/FRONTEND_USER_GUIDE.md`, `Docs/Changelog/FRONTEND_CHANGELOG.md`.
 - **Testing:** No tests were written; no test project was created/recreated; no test files were
   added or modified. No tests were executed.
+
+### Task 1.0 — Backend Integration Assessment & Frontend Implementation Roadmap
+- **Date:** 2026-12-18
+- **Type:** Assessment and documentation only (no Frontend/Backend code, database/SQL, generated
+  client, generated-contract, or test changes; no broad implementation or page redesign).
+- **Inspected:**
+  - Required docs: `Docs/Ai/FRONTEND_RULES.md`, `FRONTEND_ARCHITECTURE.md`, `FRONTEND_PROGRESS.md`,
+    `Docs/Guides/FRONTEND_USER_GUIDE.md`, `Docs/Changelog/FRONTEND_CHANGELOG.md`, and the existing
+    `RagAssistant.Web/docs/*-assessment.md` files.
+  - Frontend: `RagAssistant.Client` generated `IClient` interfaces/method signatures, `ChatStreamingClient`,
+    `Authentication/*` (token store, handler, refresh, registration, claim projection),
+    `Documents/*` (`DocumentService`, `DocumentUpload`, validators/format),
+    `Chat/*` (`ChatService`, operations, permissions, documents), `Documents.razor`, `Chat/*`
+    components/pages, `MainLayout`, `NavMenu`, `Home`, Login/Register, `Program.cs`,
+    `AuthenticationExtensions`, configuration.
+  - Backend contract (targeted, not full rescan): generated client compared with Backend
+    `TenantResolutionMiddleware`, `RequireTenantContextAttribute`, `AccountController`,
+    `DocumentsController`, `ChatController`, `TenantsController`, `WorkspaceLimitsController`,
+    platform plan controllers, DTOs/enums, permission constants, and relevant Backend
+    tenancy/implementation/usage/API-readiness documentation.
+  - Swagger: `https://localhost:7189/swagger/v1/swagger.json` was attempted and was unreachable
+    (connection failed); no live Swagger/generated-client diff was possible.
+- **Key findings:**
+  - **Tenant context is completely missing in the frontend.** Backend requires `X-Tenant-Id`
+    (tenant `PublicId` GUID) on all documents/chat/current-workspace/limits/usage/member routes;
+    missing/malformed selection → 400, unusable/foreign workspace → 404. `AuthenticationHeaderHandler`
+    attaches bearer only and is shared by normal/streaming clients.
+  - **Workspace APIs exist but are unused:** `WorkspacesAsync` tenant-independent discovery and
+    `CurrentAsync` (requires header); no selection/switcher/no-workspace state; JWT is tenant-free;
+    must not assume Personal workspace; no switching endpoint exists.
+  - **Documents:** list/details/delete are wired but fail without tenant header; no visibility UI;
+    upload is broken (`DocumentsPOSTAsync` generated method throws on null `visibility`/`file`,
+    current service passes both null and ignores the created `file`; generated returns `Task` and
+    cannot read the Backend's anonymous 200 success/failure envelope); metadata update sends
+    visibility `0` because generated `UpdateDocumentRequest.Visibility` is non-nullable while the
+    Backend expects nullable/1 or 2; no reindex/download/filter endpoints.
+  - **Chat:** streaming custom client is preserved and already sends `selectedDocumentIds` and
+    numeric `operation`; blocked only by missing tenant header (and picker visibility/tenant
+    dependency). Q&A (1)/Summarization (2) implemented; Analysis (3)/KeyPoints (4) return 501.
+  - **Plans/quota/usage:** `Limits2Async`/`UsageAsync` exist, no UI; dimensions 1–6/periods 1–6;
+    Persian/Jalali date display utility missing; no usage history/billing; subscription status
+    missing from limits response; org overrides/plan assignment are platform-admin-only.
+  - **Organization:** create organization and member list/add/roles/remove APIs exist, no UI;
+    add member requires internal `userId` (no invitation/user lookup), role ids require global
+    `roles.read`, no org settings/rename/archive/delete, no paging/suspend; effective tenant
+    permissions (`documents.manage`, `members.view`, `members.manage`) are not exposed by any
+    endpoint and are never in JWT claims.
+  - **Security review:** token custody/localStorage/logging reviewed (no token in localStorage or
+    logs); tenant-scoped requests currently impossible; stale-header-on-tenant-independent-risk,
+    clear-caches-on-switch, gating service calls, and 403/404 mapping documented; Backend debug
+    `api/test/*` endpoints present in generated client must not be used.
+  - **Swagger/generated-client mismatches documented in detail** (upload envelope/return type,
+    update visibility nullability, required multipart fields, streaming response body, nullable
+    chat id, numeric enums, unused new APIs).
+- **Roadmap produced:** Tasks 1.1 authentication/session verification; 1.2 tenant context and
+  `X-Tenant-Id`; 1.3 workspace discovery/selection/switcher/no-workspace; 1.4 documents
+  list/details/delete/visibility; 1.5 document upload/update + contract resolution; 1.6 chat
+  integration verification with streaming preserved; 1.7 account/profile & security; 1.8
+  organization management (supported scope only); 1.9 plan/quota/usage + Jalali dates; 1.10
+  remaining workflows/refinements — each with objective, reuse, APIs, dependencies, files, risks
+  and manual acceptance criteria; risks/unresolved questions listed.
+- **Files created:** none.
+- **Files modified:** `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+  `Docs/Changelog/FRONTEND_CHANGELOG.md`.
+- **Build/verification:** no source code changed; documentation-only task. No live API call or
+  Swagger check succeeded (Backend unreachable); no SQL/database executed.
+- **Testing:** No tests were written; no test project was created/recreated; no test files were
+  added or modified; no tests were executed.
+
+### Task 1.1 — Authentication & Session Integration Verification
+- **Date:** 2026-12-18
+- **Type:** Verification with targeted defect fixes; no architectural rewrite, no Backend/database/
+  generated-client changes, no tests.
+- **Reviewed:** `Authentication/*` (`AuthenticationService`, `RegistrationService`,
+  `SessionTokenStore`, `ProtectedSessionTokenPersistence`, `RefreshTokenApi`,
+  `AuthenticationHeaderHandler`, `RagAuthenticationStateProvider`, `AuthenticationExtensions`,
+  `CircuitHttpClient`, `AccessTokenReader`, `TokenSet`, `ReturnUrlValidator`), Login/Register pages,
+  `MainLayout` logout, `App.razor`/`Routes.razor` auth wiring, normal/streaming HttpClient
+  registrations, generated auth methods/DTOs, and Backend `AuthController`, auth request/response
+  DTOs, `ClaimConstants`, `JwtTokenService`.
+- **Verified flows (static; Backend unreachable):**
+  - **Login:** `POST api/auth/login` with generated `LoginRequest { username, password }`;
+    success checks envelope `IsSuccess` and access token, stores `TokenSet`, projects JWT user,
+    updates state via `TokensChanged`; invalid credentials maps 401 (and legacy 204) to invalid
+    credentials; 400/403/429/5xx/network/timeout/cancel mapped; password cleared after submit;
+    double-submit guarded; success navigates to sanitized local `returnUrl` (default `/home`).
+  - **Registration:** `POST api/auth/register` with generated `RegisterUserRequest { userName,
+    email, password }`; generated 201 envelope + value checked; 400/409/429/5xx mapped; **no
+    tokens are issued** by the Backend and the page navigates to `login?registered=1` (preserving
+    escaped `returnUrl`), requiring normal sign-in; validation uses DataAnnotations + localized
+    messages; double-submit guarded.
+  - **Token storage:** access + refresh tokens live only in scoped server memory and encrypted
+    `ProtectedSessionStorage` (`RagAssistant.Web.Authentication.Tokens`); no token in
+    `localStorage` (only non-sensitive `ragassistant.theme`/`ragassistant.lang`), cookies, URLs,
+    logs or `ToString` (`TokenSet.ToString` masks tokens). Access expiry uses 60s skew; expired
+    refresh tokens are cleared on restore; state provider treats expired refresh tokens as
+    anonymous.
+  - **Refresh:** dedicated handler-free named client (`ApiClientNames.Refresh`) via generated
+    `RefreshAsync` avoids DI recursion; single-flight semaphore + double-check; rotation persists
+    both tokens and raises `TokensChanged`; 401 triggers one forced refresh + one buffered-body
+    replay (no duplicate `Authorization`; `Authorization` is replaced); failed refresh clears
+    memory + persisted storage and returns anonymous state safely; multipart/streamed bodies are
+    not replayed (documented limitation).
+  - **Logout:** `POST api/auth/logout` with the refresh token on the auth-exempt path (no bearer),
+    best-effort revoke, then always clears local tokens/persistence and raises state change;
+    `MainLayout` navigates to `/login` with replace. Logout-all/change-password remain out of
+    scope and unused.
+  - **Identity claims:** Backend emits `UserId`, `preferred_username`, `useremail` (when present),
+    `security_stamp`, `role`, `permission`; `AccessTokenReader` maps all identity/role/permission
+    claims correctly from string or array shapes (display only; API authoritative).
+- **Concrete defects fixed:**
+  1. `AuthenticationHeaderHandler`: added `api/auth/register` to `AuthenticationPaths` so public
+     registration never attaches a bearer token or triggers a proactive refresh.
+  2. `AuthenticationHeaderHandler` + `ITokenStore`/`SessionTokenStore`: 401 replay now passes the
+     rejected access token (`rejectedAccessToken`); if a concurrent request already rotated the
+     pair, the newer non-expired token is reused instead of forcing another unnecessary refresh.
+  3. `RefreshTokenApi`: added timeout handling (`TaskCanceledException` when caller did not cancel)
+     returning `null` per `IRefreshTokenApi` contract, so the token store safely clears the session
+     instead of letting an unhandled timeout escape the auth pipeline.
+  4. `AuthenticationHeaderHandler.TryClone`: clears default content headers before copying original
+     content headers, preventing duplicate/conflicting `Content-Type` on replayed String/Json content.
+- **HTTP client readiness for Task 1.2:** normal and streaming `HttpClient`s share the same scoped
+  `AuthenticationHeaderHandler` instance/handler chain; bearer attachment, proactive refresh and
+  401 replay are identical for both; `TryClone` copies request headers (so a selectively attached
+  `X-Tenant-Id` survives replay); refresh channel has no auth handler. No tenant header was added
+  globally. Task 1.2 can extend the shared chain or handler selectively; `TokensChanged` is the
+  session-change hook for clearing tenant state (subscribers must not synchronously call refresh/
+  clear because the event can fire under the refresh gate).
+- **Build:** `dotnet build RagAssistant.Web.csproj --no-incremental` succeeded (0 errors;
+  1 pre-existing warning `CS8625` at `Documents/DocumentService.cs:94`, Task 1.5 scope).
+- **Contract verification:** Swagger/Backend unreachable (`curl (7)` connection failed); no live
+  auth smoke test or browser verification. No authentication contract defect found between the
+  generated client and Backend controller/DTO/claim definitions. Existing
+  `authentication-architecture-assessment.md` §3.5 notes about 204 login/logout-200 are stale
+  versus the current controller (401 envelopes); the frontend maps both 204 and 401 correctly.
+- **Remaining limitations:** live auth flows unverified; sessions per-tab; refresh failure
+  (including timeout/network/429) signs the user out; refresh/state event under gate (documented
+  for Task 1.2); multipart 401 replay unsupported; no `/me`; no account/security UI yet.
+- **Files modified:** `Authentication/AuthenticationHeaderHandler.cs`, `Authentication/ITokenStore.cs`,
+  `Authentication/SessionTokenStore.cs`, `Authentication/RefreshTokenApi.cs`; documentation files.
+- **Files created:** none.
+- **Documentation updated:** `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+  `Docs/Changelog/FRONTEND_CHANGELOG.md`. `Docs/Guides/FRONTEND_USER_GUIDE.md` not changed (no
+  intentional user-visible authentication behavior change).
+- **Tests:** No tests were written, modified or executed; no Test Project was created/recreated.

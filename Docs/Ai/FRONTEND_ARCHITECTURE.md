@@ -2,7 +2,9 @@
 
 > **Status:** As-built baseline captured 2026-12-14 (Task 0.1); updated 2026-12-18 (Task 0.2:
 > theme and localization infrastructure; Task 0.3: public SEO baseline; Task 0.4: landing-page
-> server prerendering; Task 0.5: complete core-page localization and landing LTR mirroring).
+> server prerendering; Task 0.5: complete core-page localization and landing LTR mirroring;
+> Task 1.0: backend API contract/integration assessment and roadmap — documentation only, no code
+> changes; Task 1.1: authentication/session verification and targeted reliability fixes — see §6).
 > **Scope:** Frontend solution only (`RagAssistant.Web`, `RagAssistant.Client`).
 > **Rule:** This document describes the **actual** implementation. Update it whenever the
 > architecture changes. For rules and standards see `FRONTEND_RULES.md`; for progress and next
@@ -156,6 +158,12 @@ Middleware pipeline (`Program.cs`):
 
 Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 
+> **Not yet implemented (Task 1.0 roadmap):** no workspace selection/switcher route or component,
+> no account/security page, no organization-management page and no plan/quota/usage page exist in
+> the current build. Planned routes and their API dependencies are documented in
+> `FRONTEND_PROGRESS.md` ("Backend integration assessment (Task 1.0)"). Any new private route must
+> also be added to `SeoCatalog`, `robots.txt` and localization resources per `FRONTEND_RULES.md`.
+
 ---
 
 ## 4. Layouts and shared components
@@ -172,7 +180,9 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 - **`PreferencesControls`** (`Components/Layout/PreferencesControls.razor` + scoped CSS) — shared
   accessible theme toggle and language selector; injected into MainLayout, Landing navigation, and
   EmptyLayout. Subscribes to `ThemeService.Changed` and `LocalizationService.Changed`.
-- **`NavMenu`** — primary navigation: Home, Chat, Documents (inline SVG icons, Persian labels).
+- **`NavMenu`** — primary navigation: Home, Chat, Documents (inline SVG icons, localized labels).
+  There is **no workspace switcher, account/security link, organization-management link or
+  plan/usage link** yet (Task 1.0 roadmap). `MainLayout` has no workspace context display/selector.
 - **`ReconnectModal`** — Blazor reconnection UI (+ scoped CSS/JS).
 - **`AuthBrand`** — shared brand block used by auth pages.
 - **`RedirectToLogin`** — renders for `NotAuthorized` and redirects to `/login?returnUrl=…`.
@@ -190,9 +200,16 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
   `System.Text.Json`, `useBaseUrl:false` (base address supplied by `HttpClient`).
 - Generation: `nswag.json` → `dotnet msbuild RagAssistant.Client.csproj -t:GenerateApiClient`.
   **Never edit the generated file.**
-- Operations used by the app include auth (login/refresh/logout), documents
+- Operations used by the app include auth (login/refresh/register/logout), documents
   (list/details/upload/update/delete), and chat (list/details/stream). Chat streaming uses a custom
   SSE client because the generated `ChatStreamAsync` discards the response body.
+- **Generated operations not used by the app (Task 1.0):** workspace discovery/current
+  (`WorkspacesAsync`, `CurrentAsync`), limits/usage (`Limits2Async`, `UsageAsync`), organization
+  (`TenantsAsync`, `MembersGETAsync`, `MembersPOSTAsync`, `RolesPUT2Async`, `MembersDELETEAsync`),
+  account security (`LogoutAllAsync`, `ChangePasswordAsync`), platform plans/limits/subscriptions/
+  overrides, roles/permissions/users administration, and the backend debug `api/test/*` methods.
+  The generated client is the API contract reference; never manually edit it. See §5.4–§5.6 for
+  the Task 1.0 contract assessment.
 
 ### 5.2 Circuit-scoped HTTP
 
@@ -215,24 +232,169 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 
 No component performs HTTP directly; components call services.
 
+### 5.4 Backend API contract status (Task 1.0 assessment)
+
+- **Contract sources:** generated NSwag client + targeted Backend controllers/middleware/DTOs/docs.
+  Live Swagger at `https://localhost:7189/swagger/v1/swagger.json` was **unreachable** during the
+  Task 1.0 assessment, so no live Swagger-to-client diff was possible. See `FRONTEND_PROGRESS.md`
+  §"Backend integration assessment (Task 1.0)" for the full capability mapping and roadmap.
+- **Tenant-aware API shift:** all document routes (`api/documents*`), all chat routes
+  (`api/Chat/*`), current workspace (`api/account/workspaces/current`), limits/usage
+  (`api/account/workspaces/current/limits`, `.../usage`) and organization member routes
+  (`api/tenants/current/members*`) are `[RequireTenantContext]`. They require the
+  **`X-Tenant-Id`** header carrying the workspace `PublicId` (GUID). Missing/malformed selection →
+  `400`; unusable/foreign workspace → `404`.
+- **Tenant-independent API surface:** `api/auth/*`, `api/account/workspaces` (discovery),
+  `POST api/tenants` (create organization), `api/platform/*`, `api/roles`, `api/permissions`,
+  `api/users` and debug `api/test/*`. A present header is still resolved on these routes, so do not
+  send a stale selection to them.
+- **Workspace/identity model:** `GET api/account/workspaces` returns active memberships/tenants
+  (`TenantPublicId`, `Name`, `TenantType`, `TenantStatus`, `MembershipStatus`, `IsOwner`,
+  `IsPersonal`, `Roles`) and may be empty; `GET api/account/workspaces/current` requires the header.
+  JWT tokens are **tenant-free**; selection is client state propagated via the header, with no
+  switching endpoint. The frontend must not assume an implicit Personal workspace and must not
+  derive tenant context from JWT claims or local storage.
+- **Tenant-scoped permissions:** `documents.manage`, `members.view`, `members.manage` are granted
+  only through tenant membership roles and are deliberately never emitted as JWT `permission`
+  claims. No endpoint exposes effective tenant permissions (Backend R8); workspace `Roles` are
+  informational, not authorization. UI gating cannot use actual tenant permissions yet.
+- **Plans/quota/usage:** `Limits2Async` returns `EffectiveLimitsModel` (plan code/name, source,
+  serviceable, validity/period, `Limits[]` for dimensions `1..6`); `UsageAsync` returns
+  `TenantUsageModel` with per-rule dimensions/periods. Backend calculates Persian/Jalali periods in
+  `Asia/Tehran`; no shared frontend Jalali date utility exists yet. Subscription status/start is not
+  present in the tenant-limits response; usage history/billing have no endpoints; plan assignment
+  and tenant overrides are platform-admin (`plans.manage`) only.
+- **Organization management:** `POST api/tenants` creates an Organization; member list/add/replace
+  roles/remove endpoints exist under `api/tenants/current/members*`. Adding a member requires an
+  internal `userId` (no user lookup/invitation); role ids are obtained from global `api/roles`
+  (`roles.read`), with no tenant-scoped role catalog; organization settings/rename/archive/delete
+  and member paging/suspend are not implemented. Invitations are explicitly out of scope on the
+  Backend.
+
+### 5.5 Tenant integration design status (not yet implemented in Frontend)
+
+The current frontend has **no tenant context implementation**: `AuthenticationHeaderHandler`
+attaches only the bearer token, and both the normal and streaming `HttpClient`s share that handler
+chain (`AuthenticationExtensions`). The planned design (Task 1.2–1.3 in the roadmap) is:
+
+1. A circuit-scoped workspace context/service holding the validated selection and the workspace
+   list; load `api/account/workspaces` after login/session restore on the server side of the
+   circuit. Empty list → no-workspace state; no tenant-scoped calls are sent.
+2. Header propagation for **tenant-scoped paths only**, added in the shared handler chain so normal
+   and SSE streaming requests both carry `X-Tenant-Id`; disabled for auth/workspace-discovery/
+   platform/debug paths. The 401 refresh replay must retain headers (the existing clone copies
+   request headers, so the tenant header must be attached before send).
+3. A workspace selector/switcher in the authenticated shell; switching updates the selection,
+   invalidates workspace-scoped caches (documents, conversations, details, source-name map,
+   limits/usage, members) and reloads data without re-authentication. The selection is cleared on
+   logout/failed session renewal and kept circuit/tab-scoped (not shared `localStorage`).
+4. Service-level gating: tenant-scoped service calls fail fast with a workspace-required result if
+   no selection exists. Service error mappings must handle `400` (missing/invalid selection),
+   `404` (unusable/foreign workspace → re-discover) and `403` (permission).
+5. Streaming preservation: do not modify SSE parsing or cancellation; tenancy is carried only by
+   the shared HTTP handler/request headers.
+
+### 5.6 Known contract mismatches (Task 1.0)
+
+- **`DocumentsPOSTAsync` (High):** generated method has nullable-default parameters but throws
+  `ArgumentNullException` for null `visibility`/`file`; it returns `Task` (no response body) while
+  the Backend returns an anonymous `200 { IsSuccess, Message, Id }` (also `200` on failure, Backend
+  R7) and its generated 400/401 types expect `DocumentDtoApiResponse`. Current
+  `DocumentService.UploadAsync` passes null `visibility` and null `file` (ignoring the created
+  `FileParameter`) and uses the wrong cancellation token, so it fails before HTTP; even corrected,
+  it cannot detect application failure from a 200. Backend contract decision + NSwag regeneration is
+  required; never edit the generated file or invent a signature.
+- **`UpdateDocumentRequest.Visibility` (High):** Backend model is `DocumentVisibility?` (null keeps
+  persisted value; `0` invalid); generated DTO is non-nullable `DocumentVisibility` defaulting to
+  `0`. `DocumentService.UpdateMetadataAsync` does not accept/set visibility, so update sends `0`
+  and is rejected (400). Frontend has no visibility UI; `DocumentDto.Visibility` (`1=Private`,
+  `2=Organization`) is not displayed.
+- **Generated upload form fields:** `collectionName` is generated as required although the Backend
+  treats it optional (current code sends empty string, accepted); visibility/file should be
+  optional to match `CreateDocumentRequest`.
+- **Chat streaming:** generated `ChatStreamAsync` discards the SSE body (existing reason for
+  `ChatStreamingClient`, which must be preserved). It already supports `selectedDocumentIds` and
+  numeric `operation`. Q&A `1` and Summarization `2` are implemented; DocumentAnalysis `3` and
+  KeyPointsExtraction `4` are routed but return `501` (mapped to localized unavailable message).
+- **`GetChatDetailsAsync`:** generated `id` is nullable/optional while the Backend action requires
+  it (client always supplies it).
+- **Numeric generated enums:** NSwag emits unnamed numeric members for `ChatOperation`,
+  `DocumentVisibility`, `TenantType`/statuses, `PlanLimitDimension` (`1..6`), `PlanLimitPeriodType`
+  (`1..6`), `PlanLimitSource`, etc.; new UI must map these values explicitly and never rely on enum
+  member names.
+- **Backend debug `api/test/*`:** present in the generated client and unauthenticated on the
+  Backend (Backend R6); do not call or expose from the frontend.
+
 ---
 
 ## 6. Authentication flow
 
+> **Verification status (Task 1.1, 2026-12-18):** all flows below were verified statically against
+> the generated client and Backend `AuthController`, auth DTOs, `ClaimConstants` and
+> `JwtTokenService`. Live Swagger/Backend remained unreachable, so no live login/refresh smoke test
+> or browser verification was performed. Existing assessment doc `authentication-architecture-assessment.md`
+> §3.5 (login 204 / logout failure 200) is stale; the current controller returns 401 envelopes for
+> rejected login/refresh/logout (the client maps both 204 and 401 as invalid credentials).
+
+- **Login (`/login`):** calls generated `LoginAsync` (`POST api/auth/login`) with
+  `LoginRequest { username, password }`. Success validates the envelope `IsSuccess`/access token,
+  stores a `TokenSet`, projects the JWT user and raises `TokensChanged`; state updates before
+  navigation to the sanitized local `returnUrl` (default `/home`). Failures map 401 (and legacy
+  204) → invalid credentials, 400/403/429/5xx/network/timeout/cancellation to localized messages.
+  Password is cleared after submit; double-submit is guarded; authenticated visitors redirect away.
+- **Registration (`/register`):** calls generated `RegisterAsync` (`POST api/auth/register`) with
+  `RegisterUserRequest { userName, email, password }`; checks the 201 envelope/value; maps
+  400/409/429/5xx. The Backend issues **no tokens** on registration, so the page navigates to
+  `login?registered=1` (preserving an escaped local `returnUrl`) and requires normal sign-in.
+  DataAnnotations validation and localized validation messages are used; double-submit guarded.
 - **Token custody:** server memory per circuit (`SessionTokenStore`), mirrored to
-  `ProtectedSessionStorage` (encrypted, tab-scoped). Tokens never reach the browser as cleartext.
+  `ProtectedSessionStorage` (encrypted, tab-scoped, key `RagAssistant.Web.Authentication.Tokens`).
+  Tokens never reach the browser as cleartext; no tokens in `localStorage` (only non-sensitive
+  theme/language keys), cookies, URLs, logs, or `TokenSet.ToString` (masked). Access expiry uses a
+  60 s skew; expired refresh tokens are cleared on restore; the state provider treats expired
+  refresh tokens as anonymous.
 - **State:** `RagAuthenticationStateProvider` (scoped) implements `AuthenticationStateProvider`;
-  `CascadingAuthenticationState` + `AuthorizeRouteView` drive routing decisions.
-- **HTTP authorization:** `AuthenticationHeaderHandler` attaches the bearer token, performs
-  proactive refresh (60 s skew), and performs at most one replay after a 401 when the request body
-  can be buffered.
-- **Refresh:** single-flight refresh inside the token store using a separate, handler-free named
-  `HttpClient` (`ApiClientNames.Refresh`), avoiding a DI cycle. Refresh-token rotation is persisted.
+  `CascadingAuthenticationState` + `AuthorizeRouteView` drive routing decisions. `TokensChanged`
+  updates the state after login, refresh and logout/failed refresh.
+- **HTTP authorization (`AuthenticationHeaderHandler`):**
+  - Auth paths `api/auth/login`, `api/auth/refresh`, `api/auth/register`, `api/auth/logout` are
+    exempt from bearer attachment/refresh (register added in Task 1.1); other API calls receive a
+    single `Authorization: Bearer <token>` (assignment replaces any previous value). `logout-all`
+    and `change-password` (not yet used by UI) remain authenticated paths for the future.
+  - Proactive refresh when the access token is within the 60 s skew; on HTTP 401 it performs at most
+    one forced single-flight refresh and replays the request once if the content can be buffered.
+    The handler passes the rejected access token to the store so a concurrent refresh that already
+    rotated the pair is reused instead of forcing a second refresh (Task 1.1 fix).
+  - `TryClone` clones buffered `StringContent`/`ByteArrayContent`/`JsonContent`/
+    `ReadOnlyMemoryContent`, clears default content headers before copying the original content
+    headers (Task 1.1 fix), and copies all request headers (including any future tenant header).
+    Multipart/streamed bodies cannot be replayed and surface the original 401.
+- **Refresh:** single-flight refresh (`SemaphoreSlim` gate + double-check) inside the token store
+  using a separate, handler-free named `HttpClient` (`ApiClientNames.Refresh`) and the generated
+  `RefreshAsync` client, avoiding a DI cycle. Rotation persists both tokens and raises
+  `TokensChanged`. Rejections (`401`/`429`/`5xx` via `ApiException`), network errors, and now
+  refresh timeouts (Task 1.1 fix: `TaskCanceledException` returns `null`) cause the store to clear
+  memory + persisted storage and return `null`; state becomes anonymous. Caller cancellation is
+  rethrown. `TokensChanged` can be raised while the refresh gate is held, so subscribers must not
+  synchronously call refresh/clear.
 - **Identity:** derived from JWT claims (`AccessTokenReader`), parsed without signature validation
-  (display/UI only; the API re-validates). Permissions come from `permission` claims.
+  (display/UI only; the API re-validates). Backend claims `UserId`, `preferred_username`,
+  `useremail`, `role` (via `ClaimTypes.Role`), `permission` and `security_stamp` are mapped;
+  string and array forms are both accepted. Permissions come from `permission` claims (global only;
+  tenant permissions never travel in the token). No `/me` endpoint exists.
 - **Route protection:** `[Authorize]` on protected pages; `AuthorizeRouteView` shows `Authorizing`
-  until state resolves, then `RedirectToLogin` for anonymous users.
-- **Logout:** best-effort revoke, then clear local tokens/storage, then navigate to `/login`.
+  until state resolves, then `RedirectToLogin` for anonymous users with an escaped local return URL.
+- **Logout:** `LogoutAsync` makes a best-effort `POST api/auth/logout` with the refresh token
+  (auth-exempt path, no bearer), then always clears local tokens/persistence and raises state
+  change; `MainLayout` navigates to `/login` with replace. Logout-all/change-password are out of
+  scope for Task 1.1 and remain unused.
+- **Readiness for Task 1.2 (Tenant Context Infrastructure):** both normal and streaming `HttpClient`s
+  share the same scoped `AuthenticationHeaderHandler` chain; bearer/proactive refresh/401 replay
+  behavior is identical on both; the refresh channel has no auth handler. A tenant context handler
+  can extend the shared chain (or the existing handler before send) to attach `X-Tenant-Id`
+  selectively for tenant-scoped paths only; cloned replay requests preserve request headers.
+  `TokensChanged` is the hook to clear tenant selection on logout/session invalidation. No tenant
+  header was added in Task 1.1.
 
 ---
 

@@ -61,6 +61,11 @@ internal sealed class RefreshTokenApi : IRefreshTokenApi
         {
             throw;
         }
+        catch (TaskCanceledException)
+        {
+            _logger.LogWarning("The refresh-token request timed out.");
+            return null;
+        }
         catch (ApiException ex)
         {
             // Never log the response body: it may echo request details.

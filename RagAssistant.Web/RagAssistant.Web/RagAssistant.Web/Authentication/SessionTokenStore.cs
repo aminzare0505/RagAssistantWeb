@@ -125,7 +125,10 @@ public sealed class SessionTokenStore : ITokenStore
         return refreshed?.AccessToken;
     }
 
-    public async Task<TokenSet?> RefreshAsync(CancellationToken cancellationToken = default, bool force = false)
+    public async Task<TokenSet?> RefreshAsync(
+        CancellationToken cancellationToken = default,
+        bool force = false,
+        string? rejectedAccessToken = null)
     {
         var observed = await GetAsync(cancellationToken);
 
@@ -149,6 +152,13 @@ public sealed class SessionTokenStore : ITokenStore
 
             // Another caller already rotated the pair while we were waiting for the gate.
             if (!ReferenceEquals(current, observed)
+                && !current.IsAccessTokenExpired(now, ExpirySkew))
+            {
+                return current;
+            }
+
+            if (!string.IsNullOrWhiteSpace(rejectedAccessToken)
+                && !string.Equals(current.AccessToken, rejectedAccessToken, StringComparison.Ordinal)
                 && !current.IsAccessTokenExpired(now, ExpirySkew))
             {
                 return current;
