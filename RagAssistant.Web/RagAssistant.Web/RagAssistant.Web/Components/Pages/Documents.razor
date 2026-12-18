@@ -3,17 +3,15 @@
 @implements IDisposable
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
+@inject LocalizationService Loc
 
-<PageTitle>اسناد | RagAssistant</PageTitle>
-
-<div class="documents-page" dir="rtl" lang="fa">
+<div class="documents-page">
     <header class="documents-header">
         <div class="documents-heading">
-            <span class="documents-eyebrow">کتابخانه</span>
-            <h1>اسناد</h1>
+            <span class="documents-eyebrow">@Loc["Doc.UI.Eyebrow"]</span>
+            <h1>@Loc["Doc.UI.Title"]</h1>
             <p class="documents-subtitle">
-                فایل‌هایی را بارگذاری کنید که دستیار بتواند در آن‌ها جست‌وجو کند و اطلاعات آن‌ها را
-                به‌روز نگه دارید.
+                @Loc["Doc.UI.Subtitle"]
             </p>
         </div>
 
@@ -24,25 +22,25 @@
                     disabled="@_isLoading">
                 <span class="spinner-border spinner-border-sm @(_isLoading ? string.Empty : "visually-hidden")"
                       aria-hidden="true"></span>
-                به‌روزرسانی
+                @Loc["Doc.UI.Refresh"]
             </button>
             @if (_canCreate)
             {
                 <button type="button" class="documents-button is-primary" @onclick="OpenUploadDialog">
-                    بارگذاری سند
+                    @Loc["Doc.UI.Upload"]
                 </button>
             }
         </div>
     </header>
 
-    <section class="documents-toolbar" aria-label="جست‌وجو و نمایش اسناد">
+    <section class="documents-toolbar" aria-label="@Loc["Doc.UI.ToolbarAria"]">
         <div class="documents-search">
-            <label class="visually-hidden" for="documents-search">جست‌وجوی اسناد</label>
+            <label class="visually-hidden" for="documents-search">@Loc["Doc.UI.SearchLabel"]</label>
             <div class="documents-search-field">
                 <span class="documents-search-icon" aria-hidden="true">&#128269;</span>
                 <input id="documents-search"
                        type="search"
-                       placeholder="جست‌وجو بر اساس نام فایل یا مجموعه"
+                       placeholder="@Loc["Doc.UI.SearchPlaceholder"]"
                        maxlength="256"
                        value="@_search"
                        @oninput="OnSearchInputAsync"
@@ -53,15 +51,15 @@
                     <button type="button"
                             class="documents-search-clear"
                             @onclick="ClearSearchAsync"
-                            aria-label="پاک کردن جست‌وجو">
-                        پاک کردن
+                            aria-label="@Loc["Doc.UI.ClearSearchAria"]">
+                        @Loc["Doc.UI.ClearSearch"]
                     </button>
                 }
             </div>
         </div>
 
         <div class="documents-toolbar-meta">
-            <label class="visually-hidden" for="documents-page-size">تعداد سند در هر صفحه</label>
+            <label class="visually-hidden" for="documents-page-size">@Loc["Doc.UI.PageSizeLabel"]</label>
             <div class="documents-select">
                 <select id="documents-page-size"
                         @bind="_pageSize"
@@ -69,7 +67,7 @@
                         disabled="@_isLoading">
                     @foreach (var size in PageSizes)
                     {
-                        <option value="@size">@size در صفحه</option>
+                        <option value="@size">@Loc["Doc.UI.PerPage", size]</option>
                     }
                 </select>
             </div>
@@ -77,7 +75,7 @@
             @if (_pageData is not null)
             {
                 <span class="documents-count">
-                    @_pageData.TotalCount سند
+                    @Loc["Doc.UI.Count", _pageData.TotalCount]
                 </span>
             }
         </div>
@@ -88,7 +86,7 @@
         <div class="documents-notice is-success" role="status" aria-live="polite">
             <span class="documents-notice-icon" aria-hidden="true">&#10003;</span>
             <span class="documents-notice-text">@_notice</span>
-            <button type="button" class="documents-notice-close" aria-label="بستن" @onclick="DismissNotice">
+            <button type="button" class="documents-notice-close" aria-label="@Loc["Doc.UI.Close"]" @onclick="DismissNotice">
                 &#10005;
             </button>
         </div>
@@ -111,7 +109,7 @@
                 }
             </div>
             <button type="button" class="documents-button is-ghost is-small" @onclick="RefreshAsync">
-                تلاش دوباره
+                @Loc["Doc.UI.Retry"]
             </button>
         </div>
     }
@@ -121,15 +119,15 @@
 
         <div class="documents-table-wrap">
             <table class="documents-table">
-                <caption class="visually-hidden">اسناد در دسترس دستیار</caption>
+                <caption class="visually-hidden">@Loc["Doc.UI.TableCaption"]</caption>
                 <thead>
                     <tr>
-                        <th scope="col">سند</th>
-                        <th scope="col" class="documents-col-type">نوع</th>
-                        <th scope="col" class="documents-col-size">حجم</th>
-                        <th scope="col" class="documents-col-status">وضعیت</th>
-                        <th scope="col" class="documents-col-date">تاریخ افزودن</th>
-                        <th scope="col" class="documents-col-actions">اقدامات</th>
+                        <th scope="col">@Loc["Doc.UI.ColDocument"]</th>
+                        <th scope="col" class="documents-col-type">@Loc["Doc.UI.ColType"]</th>
+                        <th scope="col" class="documents-col-size">@Loc["Doc.UI.ColSize"]</th>
+                        <th scope="col" class="documents-col-status">@Loc["Doc.UI.ColStatus"]</th>
+                        <th scope="col" class="documents-col-date">@Loc["Doc.UI.ColDate"]</th>
+                        <th scope="col" class="documents-col-actions">@Loc["Doc.UI.ColActions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -155,24 +153,24 @@
                                     <span class="documents-empty-icon" aria-hidden="true">&#128196;</span>
                                     @if (!string.IsNullOrWhiteSpace(_search))
                                     {
-                                        <h2 class="documents-empty-title">سندی با این جست‌وجو پیدا نشد</h2>
+                                        <h2 class="documents-empty-title">@Loc["Doc.UI.EmptySearchTitle"]</h2>
                                         <p class="documents-empty-text">
-                                            نام فایل یا مجموعه دیگری را امتحان کنید.
+                                            @Loc["Doc.UI.EmptySearchText"]
                                         </p>
                                         <button type="button" class="documents-button is-ghost is-small" @onclick="ClearSearchAsync">
-                                            پاک کردن جست‌وجو
+                                            @Loc["Doc.UI.ClearSearch"]
                                         </button>
                                     }
                                     else
                                     {
-                                        <h2 class="documents-empty-title">هنوز سندی ندارید</h2>
+                                        <h2 class="documents-empty-title">@Loc["Doc.UI.EmptyTitle"]</h2>
                                         <p class="documents-empty-text">
-                                            برای شروع یک فایل PDF، Word، Excel، متنی یا CSV بارگذاری کنید.
+                                            @Loc["Doc.UI.EmptyText"]
                                         </p>
                                         @if (_canCreate)
                                         {
                                             <button type="button" class="documents-button is-primary is-small" @onclick="OpenUploadDialog">
-                                                بارگذاری سند
+                                                @Loc["Doc.UI.Upload"]
                                             </button>
                                         }
                                     }
@@ -193,8 +191,8 @@
                                     <div class="documents-name">
                                         <span class="doc-type @type.CssClass" aria-hidden="true">@type.ShortLabel</span>
                                         <div class="documents-name-text">
-                                            <span class="documents-name-title" title="@DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                                @DocumentFormat.DisplayName(document.FileName, document.Id)
+                                            <span class="documents-name-title" title="@DocumentFormat.DisplayName(document.FileName, document.Id, Loc)">
+                                                @DocumentFormat.DisplayName(document.FileName, document.Id, Loc)
                                             </span>
                                             <span class="documents-name-meta">
                                                 @if (!string.IsNullOrWhiteSpace(document.CollectionName))
@@ -203,7 +201,7 @@
                                                 }
                                                 else
                                                 {
-                                                    <span class="documents-muted">بدون مجموعه</span>
+                                                    <span class="documents-muted">@Loc["Doc.UI.NoCollection"]</span>
                                                 }
                                                 <span class="documents-meta-separator" aria-hidden="true">·</span>
                                                 <span class="documents-row-date">@DocumentFormat.Created(document.CreationDate)</span>
@@ -212,18 +210,18 @@
                                     </div>
                                 </td>
                                 <td class="documents-col-type">
-                                    <span class="documents-type-label">@DocumentUiText.TypeLabel(document.Type)</span>
+                                    <span class="documents-type-label">@TypeLabel(document.Type)</span>
                                 </td>
                                 <td class="documents-col-size">
                                     <span class="documents-size">@DocumentFormat.Size(document.SizeInBytes)</span>
                                 </td>
                                 <td class="documents-col-status">
-                                    <span class="documents-status @statusClass" title="@DocumentUiText.StatusDescription(document.Status)">
+                                    <span class="documents-status @statusClass" title="@StatusDescription(document.Status)">
                                         @if (status.IsBusy)
                                         {
                                             <span class="documents-status-dot" aria-hidden="true"></span>
                                         }
-                                        @DocumentUiText.StatusLabel(document.Status)
+                                        @StatusLabel(document.Status)
                                     </span>
                                 </td>
                                 <td class="documents-col-date">
@@ -236,16 +234,16 @@
                                         <button type="button"
                                                 class="documents-action"
                                                 @onclick="() => OpenDetailsAsync(document)"
-                                                aria-label="جزئیات @DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                            جزئیات
+                                                aria-label="@(Loc["Doc.UI.DetailsAria", DocumentFormat.DisplayName(document.FileName, document.Id, Loc)])">
+                                            @Loc["Doc.UI.Details"]
                                         </button>
                                         @if (_canUpdate)
                                         {
                                             <button type="button"
                                                     class="documents-action"
                                                     @onclick="() => OpenEditDialog(document)"
-                                                    aria-label="ویرایش @DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                                ویرایش
+                                                    aria-label="@(Loc["Doc.UI.EditAria", DocumentFormat.DisplayName(document.FileName, document.Id, Loc)])">
+                                                @Loc["Doc.UI.Edit"]
                                             </button>
                                         }
                                         @if (_canDelete)
@@ -253,8 +251,8 @@
                                             <button type="button"
                                                     class="documents-action is-danger"
                                                     @onclick="() => AskDelete(document)"
-                                                    aria-label="حذف @DocumentFormat.DisplayName(document.FileName, document.Id)">
-                                                حذف
+                                                    aria-label="@(Loc["Doc.UI.DeleteAria", DocumentFormat.DisplayName(document.FileName, document.Id, Loc)])">
+                                                @Loc["Doc.UI.Delete"]
                                             </button>
                                         }
                                     </div>
@@ -272,35 +270,35 @@
 
             <footer class="documents-pagination">
                 <span class="documents-range">
-                    نمایش @(RangeStart)–@(RangeEnd) از @pageData.TotalCount
+                    @Loc["Doc.UI.Range", RangeStart, RangeEnd, pageData.TotalCount]
                 </span>
                 <div class="documents-pager">
                     <button type="button"
                             class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(1)"
                             disabled="@(!CanGoPrevious)">
-                        اولین
+                        @Loc["Doc.UI.First"]
                     </button>
                     <button type="button"
                             class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(_page - 1)"
                             disabled="@(!CanGoPrevious)">
-                        قبلی
+                        @Loc["Doc.UI.Previous"]
                     </button>
                     <span class="documents-page-indicator">
-                        صفحه @_page از @(Math.Max(pageData.TotalPages, 1))
+                        @Loc["Doc.UI.PageIndicator", _page, Math.Max(pageData.TotalPages, 1)]
                     </span>
                     <button type="button"
                             class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(_page + 1)"
                             disabled="@(!CanGoNext)">
-                        بعدی
+                        @Loc["Doc.UI.Next"]
                     </button>
                     <button type="button"
                             class="documents-button is-ghost is-small"
                             @onclick="() => GoToPageAsync(pageData.TotalPages)"
                             disabled="@(!CanGoNext)">
-                        آخرین
+                        @Loc["Doc.UI.Last"]
                     </button>
                 </div>
             </footer>
@@ -320,16 +318,15 @@
              @onkeydown="OnDialogKeyDown"
              @onclick:stopPropagation="true">
             <header class="documents-dialog-header">
-                <h2 id="upload-dialog-title">بارگذاری سند</h2>
-                <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseUpload" disabled="@_isUploading">
+                <h2 id="upload-dialog-title">@Loc["Doc.UI.UploadDialogTitle"]</h2>
+                <button type="button" class="documents-dialog-close" aria-label="@Loc["Doc.UI.Close"]" @onclick="CloseUpload" disabled="@_isUploading">
                     &#10005;
                 </button>
             </header>
 
             <div class="documents-dialog-body">
                 <p class="documents-dialog-hint">
-                    فایل توسط API ذخیره و برای پردازش در صف قرار می‌گیرد. قالب‌های پشتیبانی‌شده:
-                    PDF، Word، Excel، متن و CSV.
+                    @Loc["Doc.UI.UploadDialogHint"]
                 </p>
 
                 <div class="upload-picker @(_uploadFile is null ? string.Empty : "has-file")">
@@ -338,11 +335,11 @@
                                accept="@DocumentTypeInfo.AcceptAttribute"
                                OnChange="OnFileSelected"
                                disabled="@_isUploading" />
-                    <label for="document-file" class="documents-button is-ghost is-small">انتخاب فایل</label>
+                    <label for="document-file" class="documents-button is-ghost is-small">@Loc["Doc.UI.ChooseFile"]</label>
                     @if (_uploadFile is null)
                     {
                         <span class="upload-hint">
-                            فایلی انتخاب نشده است · حداکثر @DocumentFormat.Size(DocumentUploadLimits.MaxBytes)
+                            @Loc["Doc.UI.NoFileSelected", DocumentFormat.Size(DocumentUploadLimits.MaxBytes)]
                         </span>
                     }
                     else
@@ -358,23 +355,23 @@
                 {
                     var selectedType = DocumentTypeInfo.From((FileType)_uploadTypeValue);
                     <p class="documents-detected">
-                        نوع تشخیص‌داده‌شده:
+                        @Loc["Doc.UI.DetectedType"]
                         <span class="doc-type @selectedType.CssClass">@selectedType.ShortLabel</span>
-                        <span class="documents-muted">@DocumentUiText.TypeLabel((FileType)_uploadTypeValue)</span>
+                        <span class="documents-muted">@TypeLabel((FileType)_uploadTypeValue)</span>
                     </p>
                 }
 
                 <div class="documents-field">
                     <label for="upload-collection">
-                        مجموعه <span class="documents-muted">(اختیاری)</span>
+                        @Loc["Doc.UI.CollectionLabel"] <span class="documents-muted">@Loc["Doc.UI.Optional"]</span>
                     </label>
                     <input id="upload-collection"
                            maxlength="256"
-                           placeholder="مثلاً contracts-2026"
+                           placeholder="@Loc["Doc.UI.CollectionPlaceholder"]"
                            @bind="_uploadCollection"
                            @bind:event="oninput"
                            disabled="@_isUploading" />
-                    <span class="documents-field-hint">فقط حروف، ارقام، زیرخط و خط تیره مجاز است.</span>
+                    <span class="documents-field-hint">@Loc["Doc.UI.CollectionHint"]</span>
                 </div>
 
                 @if (_uploadErrors.Count > 0)
@@ -392,7 +389,7 @@
 
             <footer class="documents-dialog-footer">
                 <button type="button" class="documents-button is-ghost" @onclick="CloseUpload" disabled="@_isUploading">
-                    انصراف
+                    @Loc["Doc.UI.Cancel"]
                 </button>
                 <button type="button"
                         class="documents-button is-primary"
@@ -401,11 +398,11 @@
                     @if (_isUploading)
                     {
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span>در حال بارگذاری…</span>
+                        <span>@Loc["Doc.UI.Uploading"]</span>
                     }
                     else
                     {
-                        <span>بارگذاری</span>
+                        <span>@Loc["Doc.UI.UploadSubmit"]</span>
                     }
                 </button>
             </footer>
@@ -429,8 +426,8 @@
              @onkeydown="OnDialogKeyDown"
              @onclick:stopPropagation="true">
             <header class="documents-dialog-header">
-                <h2 id="details-dialog-title">جزئیات سند</h2>
-                <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseDetails">
+                <h2 id="details-dialog-title">@Loc["Doc.UI.DetailsDialogTitle"]</h2>
+                <button type="button" class="documents-dialog-close" aria-label="@Loc["Doc.UI.Close"]" @onclick="CloseDetails">
                     &#10005;
                 </button>
             </header>
@@ -440,7 +437,7 @@
                 {
                     <p class="documents-dialog-hint" role="status">
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        در حال به‌روزرسانی جزئیات…
+                        @Loc["Doc.UI.DetailsLoading"]
                     </p>
                 }
 
@@ -452,48 +449,48 @@
                 <div class="documents-detail-title">
                     <span class="doc-type @detailsType.CssClass" aria-hidden="true">@detailsType.ShortLabel</span>
                     <div>
-                        <div class="documents-detail-name">@DocumentFormat.DisplayName(_detailsDocument.FileName, _detailsDocument.Id)</div>
-                        <span class="documents-status @detailsStatusClass">@DocumentUiText.StatusLabel(_detailsDocument.Status)</span>
+                        <div class="documents-detail-name">@DocumentFormat.DisplayName(_detailsDocument.FileName, _detailsDocument.Id, Loc)</div>
+                        <span class="documents-status @detailsStatusClass">@StatusLabel(_detailsDocument.Status)</span>
                     </div>
                 </div>
 
-                <p class="documents-dialog-hint">@DocumentUiText.StatusDescription(_detailsDocument.Status)</p>
+                <p class="documents-dialog-hint">@StatusDescription(_detailsDocument.Status)</p>
 
                 <dl class="documents-detail-list">
-                    <dt>شناسه</dt>
+                    <dt>@Loc["Doc.UI.FieldId"]</dt>
                     <dd>#@_detailsDocument.Id</dd>
 
-                    <dt>نوع</dt>
-                    <dd>@DocumentUiText.TypeLabel(_detailsDocument.Type)</dd>
+                    <dt>@Loc["Doc.UI.FieldType"]</dt>
+                    <dd>@TypeLabel(_detailsDocument.Type)</dd>
 
-                    <dt>مجموعه</dt>
+                    <dt>@Loc["Doc.UI.FieldCollection"]</dt>
                     <dd>@(string.IsNullOrWhiteSpace(_detailsDocument.CollectionName) ? "—" : _detailsDocument.CollectionName)</dd>
 
-                    <dt>حجم</dt>
+                    <dt>@Loc["Doc.UI.FieldSize"]</dt>
                     <dd>@DocumentFormat.Size(_detailsDocument.SizeInBytes)</dd>
 
-                    <dt>تاریخ افزودن</dt>
+                    <dt>@Loc["Doc.UI.FieldDate"]</dt>
                     <dd title="@DocumentFormat.CreatedFull(_detailsDocument.CreationDate)">
                         @DocumentFormat.Created(_detailsDocument.CreationDate)
                     </dd>
 
-                    <dt>وضعیت</dt>
-                    <dd>@DocumentUiText.StatusLabel(_detailsDocument.Status)</dd>
+                    <dt>@Loc["Doc.UI.FieldStatus"]</dt>
+                    <dd>@StatusLabel(_detailsDocument.Status)</dd>
                 </dl>
             </div>
 
             <footer class="documents-dialog-footer">
-                <button type="button" class="documents-button is-ghost" @onclick="CloseDetails">بستن</button>
+                <button type="button" class="documents-button is-ghost" @onclick="CloseDetails">@Loc["Doc.UI.Close"]</button>
                 @if (_canUpdate)
                 {
                     <button type="button" class="documents-button is-ghost" @onclick="EditFromDetails">
-                        ویرایش اطلاعات
+                        @Loc["Doc.UI.EditDetails"]
                     </button>
                 }
                 @if (_canDelete)
                 {
                     <button type="button" class="documents-button is-danger" @onclick="DeleteFromDetails">
-                        حذف
+                        @Loc["Doc.UI.Delete"]
                     </button>
                 }
             </footer>
@@ -516,8 +513,8 @@
              @onclick:stopPropagation="true">
             <EditForm Model="editModel" OnValidSubmit="SaveEditAsync" class="documents-form">
                 <header class="documents-dialog-header">
-                    <h2 id="edit-dialog-title">ویرایش سند</h2>
-                    <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseEdit" disabled="@_isSaving">
+                    <h2 id="edit-dialog-title">@Loc["Doc.UI.EditDialogTitle"]</h2>
+                    <button type="button" class="documents-dialog-close" aria-label="@Loc["Doc.UI.Close"]" @onclick="CloseEdit" disabled="@_isSaving">
                         &#10005;
                     </button>
                 </header>
@@ -526,30 +523,30 @@
                     <DataAnnotationsValidator />
 
                     <div class="documents-field">
-                        <label for="edit-file-name">نام فایل</label>
+                        <label for="edit-file-name">@Loc["Doc.UI.FileNameLabel"]</label>
                         <InputText id="edit-file-name"
                                    @bind-Value="editModel.FileName"
                                    disabled="@_isSaving" />
                         <ValidationMessage For="() => editModel.FileName" class="documents-field-error" />
-                        <span class="documents-field-hint">پسوند فایل باید با نوع سند سازگار بماند.</span>
+                        <span class="documents-field-hint">@Loc["Doc.UI.FileNameHint"]</span>
                     </div>
 
                     <div class="documents-field">
                         <label for="edit-collection">
-                            مجموعه <span class="documents-muted">(اختیاری)</span>
+                            @Loc["Doc.UI.CollectionLabel"] <span class="documents-muted">@Loc["Doc.UI.Optional"]</span>
                         </label>
                         <InputText id="edit-collection"
                                    @bind-Value="editModel.CollectionName"
                                    disabled="@_isSaving" />
                         <ValidationMessage For="() => editModel.CollectionName" class="documents-field-error" />
-                        <span class="documents-field-hint">فقط حروف، ارقام، زیرخط و خط تیره مجاز است.</span>
+                        <span class="documents-field-hint">@Loc["Doc.UI.CollectionHint"]</span>
                     </div>
 
                     <dl class="documents-detail-list is-compact">
-                        <dt>نوع</dt>
-                        <dd>@DocumentUiText.TypeLabel(editModel.Type) (فقط خواندنی)</dd>
-                        <dt>حجم</dt>
-                        <dd>@DocumentFormat.Size(editModel.SizeInBytes) (فقط خواندنی)</dd>
+                        <dt>@Loc["Doc.UI.FieldType"]</dt>
+                        <dd>@TypeLabel(editModel.Type) @Loc["Doc.UI.ReadOnly"]</dd>
+                        <dt>@Loc["Doc.UI.FieldSize"]</dt>
+                        <dd>@DocumentFormat.Size(editModel.SizeInBytes) @Loc["Doc.UI.ReadOnly"]</dd>
                     </dl>
 
                     @if (_editError is not null)
@@ -571,17 +568,17 @@
 
                 <footer class="documents-dialog-footer">
                     <button type="button" class="documents-button is-ghost" @onclick="CloseEdit" disabled="@_isSaving">
-                        انصراف
+                        @Loc["Doc.UI.Cancel"]
                     </button>
                     <button type="submit" class="documents-button is-primary" disabled="@_isSaving">
                         @if (_isSaving)
                         {
                             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                            <span>در حال ذخیره…</span>
+                            <span>@Loc["Doc.UI.Saving"]</span>
                         }
                         else
                         {
-                            <span>ذخیره تغییرات</span>
+                            <span>@Loc["Doc.UI.SaveChanges"]</span>
                         }
                     </button>
                 </footer>
@@ -603,19 +600,18 @@
              @onkeydown="OnDialogKeyDown"
              @onclick:stopPropagation="true">
             <header class="documents-dialog-header">
-                <h2 id="delete-dialog-title">حذف سند</h2>
-                <button type="button" class="documents-dialog-close" aria-label="بستن" @onclick="CloseDelete" disabled="@_isDeleting">
+                <h2 id="delete-dialog-title">@Loc["Doc.UI.DeleteDialogTitle"]</h2>
+                <button type="button" class="documents-dialog-close" aria-label="@Loc["Doc.UI.Close"]" @onclick="CloseDelete" disabled="@_isDeleting">
                     &#10005;
                 </button>
             </header>
 
             <div class="documents-dialog-body">
                 <p id="delete-dialog-description" class="documents-dialog-lead">
-                    سند <strong>@DocumentFormat.DisplayName(_deleteTarget.FileName, _deleteTarget.Id)</strong> حذف شود؟
+                    @Loc["Doc.UI.DeleteConfirmBefore"]<strong>@DocumentFormat.DisplayName(_deleteTarget.FileName, _deleteTarget.Id, Loc)</strong>@Loc["Doc.UI.DeleteConfirmAfter"]
                 </p>
                 <p class="documents-dialog-hint">
-                    سند و محتوای ایندکس‌شده آن حذف می‌شود. اسنادی که در پیام‌های گفتگو استفاده شده‌اند
-                    قابل حذف نیستند.
+                    @Loc["Doc.UI.DeleteHint"]
                 </p>
 
                 @if (_deleteError is not null)
@@ -628,17 +624,17 @@
 
             <footer class="documents-dialog-footer">
                 <button type="button" class="documents-button is-ghost" @onclick="CloseDelete" disabled="@_isDeleting">
-                    انصراف
+                    @Loc["Doc.UI.Cancel"]
                 </button>
                 <button type="button" class="documents-button is-danger" @onclick="ConfirmDeleteAsync" disabled="@_isDeleting">
                     @if (_isDeleting)
                     {
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span>در حال حذف…</span>
+                        <span>@Loc["Doc.UI.Deleting"]</span>
                     }
                     else
                     {
-                        <span>حذف سند</span>
+                        <span>@Loc["Doc.UI.DeleteSubmit"]</span>
                     }
                 </button>
             </footer>
@@ -704,6 +700,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Loc.Changed += HandleLanguageChanged;
+
         var user = await AuthenticationService.GetCurrentUserAsync();
 
         // UI gating only. When the token carries no permission claims the actions stay visible and
@@ -748,7 +746,7 @@
         {
             _pageData = null;
             _documents.Clear();
-            _loadError = result.Message ?? DocumentMessages.ListFailed;
+            _loadError = result.Message ?? Loc["Doc.Msg.ListFailed"];
             _loadErrors.AddRange(result.Errors);
             return;
         }
@@ -859,11 +857,11 @@
 
         if (_uploadTypeValue == 0)
         {
-            _uploadErrors.Add(DocumentMessages.UnsupportedFileType);
+            _uploadErrors.Add(Loc["Doc.Msg.UnsupportedFileType"]);
         }
         else if (args.File.Size > DocumentUploadLimits.MaxBytes)
         {
-            _uploadErrors.Add(DocumentMessages.FileTooLarge);
+            _uploadErrors.Add(Loc["Doc.Msg.FileTooLarge"]);
         }
     }
 
@@ -878,17 +876,17 @@
 
         if (_uploadFile is null)
         {
-            _uploadErrors.Add(DocumentMessages.FileRequired);
+            _uploadErrors.Add(Loc["Doc.Msg.FileRequired"]);
             return;
         }
 
         if (_uploadTypeValue == 0)
         {
-            _uploadErrors.Add(DocumentMessages.UnsupportedFileType);
+            _uploadErrors.Add(Loc["Doc.Msg.UnsupportedFileType"]);
             return;
         }
 
-        var collectionErrors = DocumentMetadataValidator.ValidateCollectionName(_uploadCollection);
+        var collectionErrors = DocumentMetadataValidator.ValidateCollectionName(_uploadCollection, Loc);
 
         if (collectionErrors.Count > 0)
         {
@@ -912,7 +910,7 @@
 
             if (!result.IsSuccess)
             {
-                _uploadErrors.Add(result.Message ?? DocumentMessages.UploadFailed);
+                _uploadErrors.Add(result.Message ?? Loc["Doc.Msg.UploadFailed"]);
                 _uploadErrors.AddRange(result.Errors);
                 return;
             }
@@ -920,14 +918,14 @@
             var uploadedName = _uploadFile.Name;
 
             ResetUploadState();
-            _notice = $"{DocumentMessages.UploadSucceeded} «{uploadedName}»";
+            _notice = Loc["Doc.UI.UploadNotice", uploadedName];
             _page = 1;
             await LoadAsync(keepNotice: true);
         }
         catch (IOException)
         {
             // OpenReadStream throws when the browser file exceeds the transport guard.
-            _uploadErrors.Add(DocumentMessages.FileTooLarge);
+            _uploadErrors.Add(Loc["Doc.Msg.FileTooLarge"]);
         }
         finally
         {
@@ -980,7 +978,7 @@
         }
         else
         {
-            _detailsError = result.Message ?? DocumentMessages.DetailsFailed;
+            _detailsError = result.Message ?? Loc["Doc.Msg.DetailsFailed"];
         }
     }
 
@@ -1015,6 +1013,7 @@
             SizeInBytes = document.SizeInBytes,
             FileName = document.FileName ?? string.Empty,
             CollectionName = document.CollectionName,
+            Localizer = Loc,
         };
 
         _editError = null;
@@ -1045,13 +1044,13 @@
 
             if (!result.IsSuccess)
             {
-                _editError = result.Message ?? DocumentMessages.UpdateFailed;
+                _editError = result.Message ?? Loc["Doc.Msg.UpdateFailed"];
                 _editErrors.AddRange(result.Errors);
                 return;
             }
 
             ResetEditState();
-            _notice = DocumentMessages.UpdateSucceeded;
+            _notice = Loc["Doc.Msg.UpdateSucceeded"];
             await LoadAsync(keepNotice: true);
         }
         finally
@@ -1122,7 +1121,7 @@
 
             if (!result.IsSuccess)
             {
-                _deleteError = result.Message ?? DocumentMessages.DeleteFailed;
+                _deleteError = result.Message ?? Loc["Doc.Msg.DeleteFailed"];
                 return;
             }
 
@@ -1130,7 +1129,7 @@
 
             _showDelete = false;
             _deleteTarget = null;
-            _notice = DocumentMessages.DeleteSucceeded;
+            _notice = Loc["Doc.Msg.DeleteSucceeded"];
 
             if (wasLastOnPage && _page > 1)
             {
@@ -1204,8 +1203,46 @@
         }
     }
 
+    private void HandleLanguageChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private string TypeLabel(FileType type) => (int)type switch
+    {
+        1 => "PDF",
+        2 => "Word",
+        3 => "Excel",
+        4 => Loc["Doc.Type.Text"],
+        5 => "CSV",
+        _ => Loc["Doc.Type.Unknown"],
+    };
+
+    private string StatusLabel(FileStatus status) => (int)status switch
+    {
+        DocumentUiText.UploadedStatus => Loc["Doc.Status.Uploaded"],
+        DocumentUiText.IndexedStatus => Loc["Doc.Status.Indexed"],
+        DocumentUiText.FailedStatus => Loc["Doc.Status.Failed"],
+        DocumentUiText.ProcessingStatus => Loc["Doc.Status.Processing"],
+        DocumentUiText.ProcessedStatus => Loc["Doc.Status.Processed"],
+        DocumentUiText.DeletingStatus => Loc["Doc.Status.Deleting"],
+        _ => Loc["Doc.Status.Unknown"],
+    };
+
+    private string StatusDescription(FileStatus status) => (int)status switch
+    {
+        DocumentUiText.UploadedStatus => Loc["Doc.Status.DescUploaded"],
+        DocumentUiText.IndexedStatus => Loc["Doc.Status.DescIndexed"],
+        DocumentUiText.FailedStatus => Loc["Doc.Status.DescFailed"],
+        DocumentUiText.ProcessingStatus => Loc["Doc.Status.DescProcessing"],
+        DocumentUiText.ProcessedStatus => Loc["Doc.Status.DescProcessed"],
+        DocumentUiText.DeletingStatus => Loc["Doc.Status.DescDeleting"],
+        _ => Loc["Doc.Status.DescUnknown"],
+    };
+
     public void Dispose()
     {
+        Loc.Changed -= HandleLanguageChanged;
         _searchCts?.Cancel();
         _searchCts?.Dispose();
     }
@@ -1226,14 +1263,23 @@
 
         public string? CollectionName { get; set; }
 
+        public LocalizationService? Localizer { get; set; }
+
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            foreach (var error in DocumentMetadataValidator.ValidateFileName(FileName, Type))
+            var loc = Localizer;
+
+            if (loc is null)
+            {
+                yield break;
+            }
+
+            foreach (var error in DocumentMetadataValidator.ValidateFileName(FileName, Type, loc))
             {
                 yield return new ValidationResult(error, [nameof(FileName)]);
             }
 
-            foreach (var error in DocumentMetadataValidator.ValidateCollectionName(CollectionName))
+            foreach (var error in DocumentMetadataValidator.ValidateCollectionName(CollectionName, loc))
             {
                 yield return new ValidationResult(error, [nameof(CollectionName)]);
             }

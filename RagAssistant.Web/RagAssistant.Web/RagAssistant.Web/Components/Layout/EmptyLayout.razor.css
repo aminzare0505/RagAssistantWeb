@@ -1,0 +1,6 @@
+.empty-layout-preferences {
+    position: fixed;
+    top: 0.85rem;
+    inset-inline-end: 0.85rem;
+    z-index: 50;
+}

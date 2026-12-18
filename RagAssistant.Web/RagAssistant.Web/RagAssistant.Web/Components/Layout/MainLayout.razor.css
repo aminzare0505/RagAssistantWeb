@@ -1,30 +1,29 @@
 /* Authenticated application shell — shares the landing page design language. */
 .app-shell {
-    --app-blue: #4b8ef1;
-    --app-blue-dark: #2f6fd0;
-    --app-purple: #5b68eb;
-    --app-cyan: #28e1fd;
-    --app-ink: #243b53;
-    --app-body: #33465e;
-    --app-muted: #7b8798;
-    --app-line: #e3ecf8;
-    --app-tint: #f4f8ff;
-    --app-gradient: linear-gradient(105deg, #5b68eb 0%, #28e1fd 100%);
+    --app-blue: var(--ra-blue);
+    --app-blue-dark: var(--ra-blue-dark);
+    --app-purple: var(--ra-purple);
+    --app-cyan: var(--ra-cyan);
+    --app-ink: var(--ra-text);
+    --app-body: var(--ra-text-body);
+    --app-muted: var(--ra-text-muted);
+    --app-line: var(--ra-border);
+    --app-tint: var(--ra-surface-3);
+    --app-gradient: var(--ra-gradient);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    background: linear-gradient(180deg, #f7faff 0%, #ffffff 22rem);
-    color: var(--app-body);
-    font-family: Vazirmatn, "IRANSansX", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
-    direction: rtl;
+    background: var(--ra-bg-gradient);
+    color: var(--ra-text-body);
+    font-family: var(--ra-font-sans);
 }
 
 .app-header {
     position: sticky;
     top: 0;
     z-index: 30;
-    background: rgba(255, 255, 255, 0.94);
-    border-bottom: 1px solid var(--app-line);
+    background: var(--ra-header-bg);
+    border-bottom: 1px solid var(--ra-border);
     backdrop-filter: blur(12px);
 }
 
@@ -53,8 +52,8 @@
     width: 2.35rem;
     height: 2.35rem;
     border-radius: 0.85rem;
-    background: var(--app-gradient);
-    color: #fff;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
     font-size: 1.05rem;
     font-weight: 800;
     box-shadow: 0 8px 18px rgba(75, 142, 241, 0.28);
@@ -70,12 +69,12 @@
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.01em;
-    color: var(--app-ink);
+    color: var(--ra-text);
 }
 
 .app-brand-tagline {
     font-size: 0.72rem;
-    color: var(--app-muted);
+    color: var(--ra-text-muted);
 }
 
 .app-user {
@@ -90,10 +89,11 @@
     align-items: center;
     gap: 0.5rem;
     max-width: 14rem;
-    padding: 0.25rem 0.6rem 0.25rem 0.25rem;
-    border: 1px solid var(--app-line);
+    padding-block: 0.25rem;
+    padding-inline: 0.25rem 0.6rem;
+    border: 1px solid var(--ra-border);
     border-radius: 999px;
-    background: #fff;
+    background: var(--ra-surface);
 }
 
 .app-user-avatar {
@@ -103,8 +103,8 @@
     width: 1.85rem;
     height: 1.85rem;
     border-radius: 50%;
-    background: var(--app-gradient);
-    color: #fff;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
     font-size: 0.7rem;
     font-weight: 700;
     flex: 0 0 auto;
@@ -112,7 +112,7 @@
 
 .app-user-name {
     font-size: 0.85rem;
-    color: var(--app-ink);
+    color: var(--ra-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -133,21 +133,21 @@
 }
 
 .app-signout {
-    border: 1px solid var(--app-line);
-    background: #fff;
-    color: var(--app-blue-dark);
+    border: 1px solid var(--ra-border);
+    background: var(--ra-surface);
+    color: var(--ra-blue-dark);
     cursor: pointer;
 }
 
 .app-signout:hover {
-    border-color: rgba(75, 142, 241, 0.45);
-    background: var(--app-tint);
+    border-color: var(--ra-blue);
+    background: var(--ra-blue-softer);
 }
 
 .app-signin {
     border: 1px solid transparent;
-    background: var(--app-gradient);
-    color: #fff;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
 }
 
 .app-main {
@@ -163,8 +163,8 @@
 }
 
 #blazor-error-ui {
-    color-scheme: light only;
-    background: #fff8dd;
+    background: var(--ra-error-ui-bg);
+    color: var(--ra-error-ui-text);
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;
@@ -174,8 +174,7 @@
     position: fixed;
     width: 100%;
     z-index: 1000;
-    font-family: Vazirmatn, "IRANSansX", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
-    direction: rtl;
+    font-family: var(--ra-font-sans);
 }
 
 #blazor-error-ui .dismiss {

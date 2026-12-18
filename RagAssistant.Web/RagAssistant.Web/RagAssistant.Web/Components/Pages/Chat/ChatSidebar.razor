@@ -1,14 +1,15 @@
-<aside class="chat-sidebar" aria-label="فهرست گفتگوها">
+@inject LocalizationService Loc
+<aside class="chat-sidebar" aria-label="@Loc["Chat.UI.SidebarAria"]">
     <div class="chat-sidebar-header">
         <div class="chat-sidebar-heading">
             <span class="chat-sidebar-mark" aria-hidden="true">R</span>
-            <h2 class="chat-sidebar-title">گفتگوها</h2>
+            <h2 class="chat-sidebar-title">@Loc["Chat.UI.SidebarTitle"]</h2>
         </div>
 
         @if (CanCreate)
         {
             <button type="button" class="chat-new-button" @onclick="OnNewChat" disabled="@Disabled">
-                + گفتگوی جدید
+                @Loc["Chat.UI.NewChat"]
             </button>
         }
     </div>
@@ -26,14 +27,14 @@
     {
         <div class="chat-sidebar-error" role="alert">
             <p class="chat-sidebar-error-text">@Error</p>
-            <button type="button" class="chat-sidebar-retry" @onclick="OnRetry">تلاش دوباره</button>
+            <button type="button" class="chat-sidebar-retry" @onclick="OnRetry">@Loc["Chat.UI.Retry"]</button>
         </div>
     }
     else if (Conversations.Count == 0)
     {
         <div class="chat-sidebar-empty">
-            <p class="chat-sidebar-empty-title">هنوز گفتگویی ندارید.</p>
-            <p class="chat-sidebar-empty-text">یک گفتگوی جدید شروع کنید تا تاریخچه اینجا نمایش داده شود.</p>
+            <p class="chat-sidebar-empty-title">@Loc["Chat.UI.SidebarEmptyTitle"]</p>
+            <p class="chat-sidebar-empty-text">@Loc["Chat.UI.SidebarEmptyText"]</p>
         </div>
     }
     else
@@ -48,7 +49,7 @@
                             disabled="@Disabled"
                             aria-current="@(conversation.Id == SelectedId ? "true" : "false")">
                         <span class="chat-conversation-title">
-                            @(string.IsNullOrWhiteSpace(conversation.Title) ? ChatMessages.UntitledConversation : conversation.Title)
+                            @(string.IsNullOrWhiteSpace(conversation.Title) ? Loc["Chat.Msg.UntitledConversation"] : conversation.Title)
                         </span>
                         <span class="chat-conversation-date">@FormatDate(conversation.UpdatedAt)</span>
                     </button>
@@ -59,7 +60,7 @@
         @if (CanLoadMore)
         {
             <button type="button" class="chat-load-more" @onclick="OnLoadMore" disabled="@Disabled">
-                نمایش بیشتر
+                @Loc["Chat.UI.LoadMore"]
             </button>
         }
     }

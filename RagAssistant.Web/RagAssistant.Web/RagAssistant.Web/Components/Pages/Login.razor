@@ -1,36 +1,33 @@
 @page "/login"
 @layout EmptyLayout
 @using System.ComponentModel.DataAnnotations
+@implements IDisposable
 @inject IAuthenticationService AuthenticationService
 @inject NavigationManager NavigationManager
-
-<PageTitle>ورود | RagAssistant</PageTitle>
+@inject LocalizationService Loc
 
 <HeadContent>
     <link rel="stylesheet" href="/css/auth.css" />
-    <meta name="robots" content="noindex" />
 </HeadContent>
 
-<div class="auth-page" dir="rtl">
+<div class="auth-page">
     <div class="auth-shell">
         <aside class="auth-story" aria-labelledby="auth-story-title">
             <AuthBrand />
 
-            <span class="auth-eyebrow">دستیار هوشمند اسناد سازمانی</span>
-            <h1 id="auth-story-title" class="auth-story-title">
-                دانش سازمان شما،
+            <span class="auth-eyebrow">@Loc["Auth.UI.StoryEyebrow"]</span>
+            <h1 id="auth-story-title" class="auth-story-title"> @Loc["Auth.Login.StoryTitleLine1"]
                 <br />
-                یک پرسش دورتر
+                @Loc["Auth.Login.StoryTitleLine2"]
             </h1>
             <p class="auth-story-text">
-                با RagAssistant اسناد خود را جست‌وجو کنید، پاسخ‌های مستند دریافت کنید و در یک
-                فضای کاری امن و یکپارچه به دانش سازمان دسترسی داشته باشید.
+                @Loc["Auth.Login.StoryText"]
             </p>
 
             <ul class="auth-points">
-                <li>پاسخ‌های مبتنی بر محتوای اسناد شما</li>
-                <li>دسترسی امن و مبتنی بر نقش کاربران</li>
-                <li>مدیریت یکپارچه اسناد و گفت‌وگو</li>
+                <li>@Loc["Auth.Login.Point1"]</li>
+                <li>@Loc["Auth.Login.Point2"]</li>
+                <li>@Loc["Auth.Login.Point3"]</li>
             </ul>
 
             <div class="auth-illustration" aria-hidden="true">
@@ -50,9 +47,9 @@
                               stroke="currentColor" stroke-width="1.5" />
                     </svg>
                 </span>
-                <h2 id="auth-title" class="auth-card-title">ورود به حساب</h2>
+                <h2 id="auth-title" class="auth-card-title">@Loc["Auth.Login.CardTitle"]</h2>
                 <p class="auth-card-subtitle">
-                    برای ادامه، نام کاربری و گذرواژه حساب خود را وارد کنید.
+                    @Loc["Auth.Login.CardSubtitle"]
                 </p>
             </header>
 
@@ -65,7 +62,7 @@
                                   stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </span>
-                    <span>حساب کاربری شما با موفقیت ساخته شد. اکنون می‌توانید وارد شوید.</span>
+                    <span>@Loc["Auth.Login.RegisteredSuccess"]</span>
                 </div>
             }
 
@@ -73,7 +70,7 @@
                 <DataAnnotationsValidator />
 
                 <div class="auth-field">
-                    <label class="auth-label" for="username">نام کاربری</label>
+                    <label class="auth-label" for="username">@Loc["Auth.UsernameLabel"]</label>
                     <div class="auth-input-shell">
                         <span class="auth-input-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" focusable="false">
@@ -88,16 +85,16 @@
                                    autocomplete="username"
                                    autocapitalize="none"
                                    spellcheck="false"
-                                   placeholder="نام کاربری خود را وارد کنید"
+                                   placeholder="@Loc["Auth.UsernamePlaceholder"]"
                                    aria-required="true"
                                    disabled="@_isSubmitting" />
                     </div>
-                    <ValidationMessage For="() => _model.Username"
-                                       class="validation-message auth-validation" />
+                    <LocalizedValidationMessage For="() => _model.Username"
+                                                   CssClass="validation-message auth-validation" />
                 </div>
 
                 <div class="auth-field">
-                    <label class="auth-label" for="password">گذرواژه</label>
+                    <label class="auth-label" for="password">@Loc["Auth.PasswordLabel"]</label>
                     <div class="auth-input-shell auth-input-shell--action">
                         <span class="auth-input-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" focusable="false">
@@ -114,15 +111,15 @@
                                    class="form-control auth-input auth-input--password"
                                    @bind-Value="_model.Password"
                                    autocomplete="current-password"
-                                   placeholder="گذرواژه خود را وارد کنید"
+                                   placeholder="@Loc["Auth.PasswordPlaceholder"]"
                                    aria-required="true"
                                    disabled="@_isSubmitting" />
                         <button type="button"
                                 class="auth-toggle password-toggle"
                                 @onclick="TogglePasswordVisibility"
                                 aria-pressed="@(_showPassword ? "true" : "false")"
-                                aria-label="@(_showPassword ? "پنهان کردن گذرواژه" : "نمایش گذرواژه")"
-                                title="@(_showPassword ? "پنهان کردن گذرواژه" : "نمایش گذرواژه")"
+                                aria-label="@(_showPassword ? Loc["Auth.HidePassword"] : Loc["Auth.ShowPassword"])"
+                                title="@(_showPassword ? Loc["Auth.HidePassword"] : Loc["Auth.ShowPassword"])"
                                 disabled="@_isSubmitting">
                             @if (_showPassword)
                             {
@@ -144,8 +141,8 @@
                             }
                         </button>
                     </div>
-                    <ValidationMessage For="() => _model.Password"
-                                       class="validation-message auth-validation" />
+                    <LocalizedValidationMessage For="() => _model.Password"
+                                                   CssClass="validation-message auth-validation" />
                 </div>
 
                 @if (!string.IsNullOrEmpty(_errorMessage))
@@ -174,11 +171,11 @@
                         <span class="spinner-border spinner-border-sm auth-spinner"
                               role="status"
                               aria-hidden="true"></span>
-                        <span>در حال ورود…</span>
+                        <span>@Loc["Auth.SigningIn"]</span>
                     }
                     else
                     {
-                        <span>ورود به سامانه</span>
+                        <span>@Loc["Auth.SignInSubmit"]</span>
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                             <path d="M14.5 6.5 9 12l5.5 5.5" stroke="currentColor" stroke-width="1.8"
                                   stroke-linecap="round" stroke-linejoin="round" />
@@ -194,15 +191,15 @@
                     <path d="m9.25 11.75 1.8 1.8 3.7-4.1" stroke="currentColor" stroke-width="1.6"
                           stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                نشست شما با ذخیره‌سازی محافظت‌شده و اتصال امن نگهداری می‌شود.
+                @Loc["Auth.SecurityNote"]
             </p>
 
             <div class="auth-divider" aria-hidden="true">
-                <span>حساب کاربری ندارید؟</span>
+                <span>@Loc["Auth.NoAccount"]</span>
             </div>
 
             <a class="auth-alt-action" href="@RegisterUrl">
-                ساخت حساب کاربری
+                @Loc["Auth.CreateAccount"]
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                     <path d="M9.5 6.5 15 12l-5.5 5.5" stroke="currentColor" stroke-width="1.8"
                           stroke-linecap="round" stroke-linejoin="round" />
@@ -236,6 +233,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Loc.Changed += HandleLanguageChanged;
+
         if (AuthenticationState is null)
         {
             return;
@@ -276,7 +275,7 @@
 
             if (!result.Succeeded)
             {
-                _errorMessage = result.ErrorMessage ?? AuthenticationMessages.Unexpected;
+                _errorMessage = result.ErrorMessage ?? Loc["Auth.Msg.Unexpected"];
                 return;
             }
 
@@ -290,13 +289,23 @@
         }
     }
 
+    private void HandleLanguageChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Loc.Changed -= HandleLanguageChanged;
+    }
+
     public sealed class LoginModel
     {
-        [Required(ErrorMessage = AuthenticationMessages.UsernameRequired)]
-        [StringLength(256, ErrorMessage = AuthenticationMessages.UsernameTooLong)]
+        [Required(ErrorMessage = "Validation.UsernameRequired")]
+        [StringLength(256, ErrorMessage = "Validation.UsernameTooLong")]
         public string Username { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = AuthenticationMessages.PasswordRequired)]
+        [Required(ErrorMessage = "Validation.PasswordRequired")]
         public string Password { get; set; } = string.Empty;
     }
 }

@@ -1,21 +1,20 @@
-﻿@page "/Error"
+@page "/Error"
 @using System.Diagnostics
+@inject LocalizationService Loc
 
-<PageTitle>Error</PageTitle>
-
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<h1 class="text-danger">@Loc["Error.Title"]</h1>
+<h2 class="text-danger">@Loc["Error.Subtitle"]</h2>
 
 @if (ShowRequestId)
 {
     <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
+        <strong>@Loc["Error.RequestId"]</strong> <code>@RequestId</code>
     </p>
 }
 
-<h3>Development Mode</h3>
+<h3>@Loc["Error.DevHeading"]</h3>
 <p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
+    @Loc["Error.DevIntro"]
 </p>
 <p>
     <strong>The Development environment shouldn't be enabled for deployed applications.</strong>

@@ -1,0 +1,1308 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BrandTagline" xml:space="preserve">
+    <value>دستیار هوشمند اسناد</value>
+  </data>
+  <data name="NavHome" xml:space="preserve">
+    <value>خانه</value>
+  </data>
+  <data name="NavChat" xml:space="preserve">
+    <value>گفتگو</value>
+  </data>
+  <data name="NavDocuments" xml:space="preserve">
+    <value>اسناد</value>
+  </data>
+  <data name="MainNavigationLabel" xml:space="preserve">
+    <value>ناوبری اصلی</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>ورود</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>خروج</value>
+  </data>
+  <data name="SessionChecking" xml:space="preserve">
+    <value>در حال بررسی نشست…</value>
+  </data>
+  <data name="UnexpectedError" xml:space="preserve">
+    <value>خطای پیش‌بینی‌نشده‌ای رخ داد.</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>بارگذاری دوباره</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>بستن</value>
+  </data>
+  <data name="PreferencesLabel" xml:space="preserve">
+    <value>تنظیمات نمایش</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>پوسته</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>روشن</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>تیره</value>
+  </data>
+  <data name="ThemeToggleToDark" xml:space="preserve">
+    <value>تغییر به پوسته تیره</value>
+  </data>
+  <data name="ThemeToggleToLight" xml:space="preserve">
+    <value>تغییر به پوسته روشن</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>زبان</value>
+  </data>
+  <data name="LanguagePersian" xml:space="preserve">
+    <value>فارسی</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="HomeTitle" xml:space="preserve">
+    <value>خانه</value>
+  </data>
+  <data name="HomeGreeting" xml:space="preserve">
+    <value>سلام، {0}.</value>
+  </data>
+  <data name="HomeSignedInNote" xml:space="preserve">
+    <value>شما وارد شده‌اید. برنامه برای هر درخواست به API از مجوزهای حساب شما استفاده می‌کند.</value>
+  </data>
+  <data name="HomeRoles" xml:space="preserve">
+    <value>نقش‌ها</value>
+  </data>
+  <data name="HomePermissions" xml:space="preserve">
+    <value>مجوزها</value>
+  </data>
+  <data name="HomeNoRoles" xml:space="preserve">
+    <value>هیچ نقشی برای این حساب صادر نشده است.</value>
+  </data>
+  <data name="HomeNoPermissions" xml:space="preserve">
+    <value>هیچ مجوزی برای این حساب صادر نشده است.</value>
+  </data>
+  <data name="RedirectingToSignIn" xml:space="preserve">
+    <value>در حال هدایت به صفحه ورود…</value>
+  </data>
+  <data name="Validation.UsernameRequired" xml:space="preserve">
+    <value>نام کاربری را وارد کنید.</value>
+  </data>
+  <data name="Validation.UsernameTooLong" xml:space="preserve">
+    <value>نام کاربری بیش از حد طولانی است.</value>
+  </data>
+  <data name="Validation.PasswordRequired" xml:space="preserve">
+    <value>گذرواژه را وارد کنید.</value>
+  </data>
+  <data name="Validation.EmailRequired" xml:space="preserve">
+    <value>ایمیل را وارد کنید.</value>
+  </data>
+  <data name="Validation.EmailInvalid" xml:space="preserve">
+    <value>یک ایمیل معتبر وارد کنید.</value>
+  </data>
+  <data name="Validation.EmailTooLong" xml:space="preserve">
+    <value>ایمیل بیش از حد طولانی است.</value>
+  </data>
+  <data name="Validation.PasswordConfirmationRequired" xml:space="preserve">
+    <value>گذرواژه را دوباره وارد کنید.</value>
+  </data>
+  <data name="Validation.PasswordMismatch" xml:space="preserve">
+    <value>گذرواژه‌ها یکسان نیستند.</value>
+  </data>
+  <data name="Auth.Msg.InvalidCredentials" xml:space="preserve">
+    <value>نام کاربری یا گذرواژه نادرست است.</value>
+  </data>
+  <data name="Auth.Msg.Forbidden" xml:space="preserve">
+    <value>این حساب کاربری اجازه ورود ندارد.</value>
+  </data>
+  <data name="Auth.Msg.BadRequest" xml:space="preserve">
+    <value>درخواست ورود پذیرفته نشد. اطلاعات خود را بررسی و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.TooManyRequests" xml:space="preserve">
+    <value>تلاش‌های ورود بیش از حد مجاز است. کمی صبر کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.ServerError" xml:space="preserve">
+    <value>سرور نتوانست درخواست را کامل کند. لطفاً بعداً تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.NetworkError" xml:space="preserve">
+    <value>سرور در دسترس نیست. اتصال خود را بررسی و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.Timeout" xml:space="preserve">
+    <value>پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.Cancelled" xml:space="preserve">
+    <value>تلاش برای ورود لغو شد.</value>
+  </data>
+  <data name="Auth.Msg.Unexpected" xml:space="preserve">
+    <value>ورود به‌طور غیرمنتظره‌ای ناموفق شد. دوباره تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.RegistrationBadRequest" xml:space="preserve">
+    <value>اطلاعات ثبت‌نام پذیرفته نشد. نام کاربری، ایمیل و گذرواژه را بررسی کنید.</value>
+  </data>
+  <data name="Auth.Msg.AccountExists" xml:space="preserve">
+    <value>حسابی با این نام کاربری یا ایمیل از قبل وجود دارد.</value>
+  </data>
+  <data name="Auth.Msg.RegistrationCancelled" xml:space="preserve">
+    <value>تلاش برای ثبت‌نام لغو شد.</value>
+  </data>
+  <data name="Auth.Msg.RegistrationUnexpected" xml:space="preserve">
+    <value>ثبت‌نام به‌طور غیرمنتظره‌ای ناموفق شد. دوباره تلاش کنید.</value>
+  </data>
+  <data name="Auth.Msg.SessionExpired" xml:space="preserve">
+    <value>نشست شما منقضی شده است. دوباره وارد شوید.</value>
+  </data>
+  <data name="Auth.Msg.SignOutFailed" xml:space="preserve">
+    <value>خروج محلی انجام شد اما سرور مطلع نشد.</value>
+  </data>
+  <data name="Auth.UI.StoryEyebrow" xml:space="preserve">
+    <value>دستیار هوشمند اسناد سازمانی</value>
+  </data>
+  <data name="Auth.Login.StoryTitleLine1" xml:space="preserve">
+    <value>دانش سازمان شما،</value>
+  </data>
+  <data name="Auth.Login.StoryTitleLine2" xml:space="preserve">
+    <value>یک پرسش دورتر</value>
+  </data>
+  <data name="Auth.Login.StoryText" xml:space="preserve">
+    <value>با RagAssistant اسناد خود را جست‌وجو کنید، پاسخ‌های مستند دریافت کنید و در یک فضای کاری امن و یکپارچه به دانش سازمان دسترسی داشته باشید.</value>
+  </data>
+  <data name="Auth.Login.Point1" xml:space="preserve">
+    <value>پاسخ‌های مبتنی بر محتوای اسناد شما</value>
+  </data>
+  <data name="Auth.Login.Point2" xml:space="preserve">
+    <value>دسترسی امن و مبتنی بر نقش کاربران</value>
+  </data>
+  <data name="Auth.Login.Point3" xml:space="preserve">
+    <value>مدیریت یکپارچه اسناد و گفت‌وگو</value>
+  </data>
+  <data name="Auth.Login.CardTitle" xml:space="preserve">
+    <value>ورود به حساب</value>
+  </data>
+  <data name="Auth.Login.CardSubtitle" xml:space="preserve">
+    <value>برای ادامه، نام کاربری و گذرواژه حساب خود را وارد کنید.</value>
+  </data>
+  <data name="Auth.Login.RegisteredSuccess" xml:space="preserve">
+    <value>حساب کاربری شما با موفقیت ساخته شد. اکنون می‌توانید وارد شوید.</value>
+  </data>
+  <data name="Auth.UsernameLabel" xml:space="preserve">
+    <value>نام کاربری</value>
+  </data>
+  <data name="Auth.UsernamePlaceholder" xml:space="preserve">
+    <value>نام کاربری خود را وارد کنید</value>
+  </data>
+  <data name="Auth.PasswordLabel" xml:space="preserve">
+    <value>گذرواژه</value>
+  </data>
+  <data name="Auth.PasswordPlaceholder" xml:space="preserve">
+    <value>گذرواژه خود را وارد کنید</value>
+  </data>
+  <data name="Auth.ShowPassword" xml:space="preserve">
+    <value>نمایش گذرواژه</value>
+  </data>
+  <data name="Auth.HidePassword" xml:space="preserve">
+    <value>پنهان کردن گذرواژه</value>
+  </data>
+  <data name="Auth.ShowConfirmPassword" xml:space="preserve">
+    <value>نمایش تکرار گذرواژه</value>
+  </data>
+  <data name="Auth.HideConfirmPassword" xml:space="preserve">
+    <value>پنهان کردن تکرار گذرواژه</value>
+  </data>
+  <data name="Auth.SigningIn" xml:space="preserve">
+    <value>در حال ورود…</value>
+  </data>
+  <data name="Auth.SignInSubmit" xml:space="preserve">
+    <value>ورود به سامانه</value>
+  </data>
+  <data name="Auth.SecurityNote" xml:space="preserve">
+    <value>نشست شما با ذخیره‌سازی محافظت‌شده و اتصال امن نگهداری می‌شود.</value>
+  </data>
+  <data name="Auth.NoAccount" xml:space="preserve">
+    <value>حساب کاربری ندارید؟</value>
+  </data>
+  <data name="Auth.CreateAccount" xml:space="preserve">
+    <value>ساخت حساب کاربری</value>
+  </data>
+  <data name="Auth.Register.StoryEyebrow" xml:space="preserve">
+    <value>شروع کار با RagAssistant</value>
+  </data>
+  <data name="Auth.Register.StoryTitleLine1" xml:space="preserve">
+    <value>به فضای کاری</value>
+  </data>
+  <data name="Auth.Register.StoryTitleLine2" xml:space="preserve">
+    <value>دانش سازمانی خوش آمدید</value>
+  </data>
+  <data name="Auth.Register.StoryText" xml:space="preserve">
+    <value>یک حساب کاربری بسازید تا اسناد سازمان را جست‌وجو کنید، پاسخ‌های مستند دریافت کنید و گفت‌وگوهای خود را در یک محیط امن مدیریت کنید.</value>
+  </data>
+  <data name="Auth.Register.Point1" xml:space="preserve">
+    <value>جست‌وجوی معنایی در اسناد سازمانی</value>
+  </data>
+  <data name="Auth.Register.Point2" xml:space="preserve">
+    <value>پاسخ‌های همراه با ارجاع به منبع</value>
+  </data>
+  <data name="Auth.Register.Point3" xml:space="preserve">
+    <value>دسترسی نقش‌محور و قابل مدیریت</value>
+  </data>
+  <data name="Auth.Register.CardTitle" xml:space="preserve">
+    <value>ساخت حساب کاربری</value>
+  </data>
+  <data name="Auth.Register.CardSubtitle" xml:space="preserve">
+    <value>برای شروع، اطلاعات حساب خود را در فرم زیر وارد کنید.</value>
+  </data>
+  <data name="Auth.Register.UsernamePlaceholder" xml:space="preserve">
+    <value>نام کاربری دلخواه خود را وارد کنید</value>
+  </data>
+  <data name="Auth.EmailLabel" xml:space="preserve">
+    <value>ایمیل</value>
+  </data>
+  <data name="Auth.ConfirmPasswordLabel" xml:space="preserve">
+    <value>تکرار گذرواژه</value>
+  </data>
+  <data name="Auth.ConfirmPasswordPlaceholder" xml:space="preserve">
+    <value>گذرواژه را دوباره وارد کنید</value>
+  </data>
+  <data name="Auth.CreatingAccount" xml:space="preserve">
+    <value>در حال ایجاد حساب…</value>
+  </data>
+  <data name="Auth.RegisterSubmit" xml:space="preserve">
+    <value>ثبت‌نام</value>
+  </data>
+  <data name="Auth.TermsNote" xml:space="preserve">
+    <value>با ساخت حساب کاربری، شرایط استفاده و سیاست حریم خصوصی سامانه را می‌پذیرید.</value>
+  </data>
+  <data name="Auth.HaveAccount" xml:space="preserve">
+    <value>قبلاً حساب دارید؟</value>
+  </data>
+  <data name="Auth.SignInLink" xml:space="preserve">
+    <value>ورود به حساب</value>
+  </data>
+  <data name="Doc.Msg.ListFailed" xml:space="preserve">
+    <value>فهرست اسناد بارگذاری نشد.</value>
+  </data>
+  <data name="Doc.Msg.DetailsFailed" xml:space="preserve">
+    <value>جزئیات سند بارگذاری نشد.</value>
+  </data>
+  <data name="Doc.Msg.UploadFailed" xml:space="preserve">
+    <value>بارگذاری سند انجام نشد.</value>
+  </data>
+  <data name="Doc.Msg.UpdateFailed" xml:space="preserve">
+    <value>به‌روزرسانی سند انجام نشد.</value>
+  </data>
+  <data name="Doc.Msg.DeleteFailed" xml:space="preserve">
+    <value>حذف سند انجام نشد.</value>
+  </data>
+  <data name="Doc.Msg.UploadSucceeded" xml:space="preserve">
+    <value>سند بارگذاری شد و در انتظار پردازش است.</value>
+  </data>
+  <data name="Doc.Msg.UpdateSucceeded" xml:space="preserve">
+    <value>اطلاعات سند به‌روزرسانی شد.</value>
+  </data>
+  <data name="Doc.Msg.DeleteSucceeded" xml:space="preserve">
+    <value>سند حذف شد.</value>
+  </data>
+  <data name="Doc.Msg.ValidationFailed" xml:space="preserve">
+    <value>برخی مقادیر معتبر نیستند. فرم را بررسی و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Doc.Msg.NotFound" xml:space="preserve">
+    <value>این سند دیگر وجود ندارد؛ احتمالاً حذف شده است.</value>
+  </data>
+  <data name="Doc.Msg.Conflict" xml:space="preserve">
+    <value>این سند در پیام‌های گفتگو استفاده شده و قابل حذف نیست.</value>
+  </data>
+  <data name="Doc.Msg.SessionExpired" xml:space="preserve">
+    <value>نشست شما منقضی شده است. برای ادامه دوباره وارد شوید.</value>
+  </data>
+  <data name="Doc.Msg.Forbidden" xml:space="preserve">
+    <value>حساب کاربری شما اجازه انجام این کار را ندارد.</value>
+  </data>
+  <data name="Doc.Msg.ServerError" xml:space="preserve">
+    <value>سرور نتوانست درخواست را کامل کند. لطفاً بعداً تلاش کنید.</value>
+  </data>
+  <data name="Doc.Msg.NetworkError" xml:space="preserve">
+    <value>سرور در دسترس نیست. اتصال خود را بررسی و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Doc.Msg.Timeout" xml:space="preserve">
+    <value>پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Doc.Msg.Cancelled" xml:space="preserve">
+    <value>عملیات لغو شد.</value>
+  </data>
+  <data name="Doc.Msg.Unexpected" xml:space="preserve">
+    <value>عملیات به‌طور غیرمنتظره‌ای ناموفق شد. دوباره تلاش کنید.</value>
+  </data>
+  <data name="Doc.Msg.FileRequired" xml:space="preserve">
+    <value>برای بارگذاری یک فایل انتخاب کنید.</value>
+  </data>
+  <data name="Doc.Msg.UnsupportedFileType" xml:space="preserve">
+    <value>فقط فایل‌های PDF، Word، Excel، متنی و CSV قابل بارگذاری هستند.</value>
+  </data>
+  <data name="Doc.Msg.FileTooLarge" xml:space="preserve">
+    <value>فایل انتخاب‌شده برای بارگذاری از این مرورگر بیش از حد بزرگ است.</value>
+  </data>
+  <data name="Doc.UI.Eyebrow" xml:space="preserve">
+    <value>کتابخانه</value>
+  </data>
+  <data name="Doc.UI.Title" xml:space="preserve">
+    <value>اسناد</value>
+  </data>
+  <data name="Doc.UI.Subtitle" xml:space="preserve">
+    <value>فایل‌هایی را بارگذاری کنید که دستیار بتواند در آن‌ها جست‌وجو کند و اطلاعات آن‌ها را به‌روز نگه دارید.</value>
+  </data>
+  <data name="Doc.UI.Refresh" xml:space="preserve">
+    <value>به‌روزرسانی</value>
+  </data>
+  <data name="Doc.UI.Upload" xml:space="preserve">
+    <value>بارگذاری سند</value>
+  </data>
+  <data name="Doc.UI.ToolbarAria" xml:space="preserve">
+    <value>جست‌وجو و نمایش اسناد</value>
+  </data>
+  <data name="Doc.UI.SearchLabel" xml:space="preserve">
+    <value>جست‌وجوی اسناد</value>
+  </data>
+  <data name="Doc.UI.SearchPlaceholder" xml:space="preserve">
+    <value>جست‌وجو بر اساس نام فایل یا مجموعه</value>
+  </data>
+  <data name="Doc.UI.ClearSearch" xml:space="preserve">
+    <value>پاک کردن</value>
+  </data>
+  <data name="Doc.UI.ClearSearchAria" xml:space="preserve">
+    <value>پاک کردن جست‌وجو</value>
+  </data>
+  <data name="Doc.UI.PageSizeLabel" xml:space="preserve">
+    <value>تعداد سند در هر صفحه</value>
+  </data>
+  <data name="Doc.UI.PerPage" xml:space="preserve">
+    <value>{0} در صفحه</value>
+  </data>
+  <data name="Doc.UI.Count" xml:space="preserve">
+    <value>{0} سند</value>
+  </data>
+  <data name="Doc.UI.Close" xml:space="preserve">
+    <value>بستن</value>
+  </data>
+  <data name="Doc.UI.Retry" xml:space="preserve">
+    <value>تلاش دوباره</value>
+  </data>
+  <data name="Doc.UI.TableCaption" xml:space="preserve">
+    <value>اسناد در دسترس دستیار</value>
+  </data>
+  <data name="Doc.UI.ColDocument" xml:space="preserve">
+    <value>سند</value>
+  </data>
+  <data name="Doc.UI.ColType" xml:space="preserve">
+    <value>نوع</value>
+  </data>
+  <data name="Doc.UI.ColSize" xml:space="preserve">
+    <value>حجم</value>
+  </data>
+  <data name="Doc.UI.ColStatus" xml:space="preserve">
+    <value>وضعیت</value>
+  </data>
+  <data name="Doc.UI.ColDate" xml:space="preserve">
+    <value>تاریخ افزودن</value>
+  </data>
+  <data name="Doc.UI.ColActions" xml:space="preserve">
+    <value>اقدامات</value>
+  </data>
+  <data name="Doc.UI.EmptySearchTitle" xml:space="preserve">
+    <value>سندی با این جست‌وجو پیدا نشد</value>
+  </data>
+  <data name="Doc.UI.EmptySearchText" xml:space="preserve">
+    <value>نام فایل یا مجموعه دیگری را امتحان کنید.</value>
+  </data>
+  <data name="Doc.UI.EmptyTitle" xml:space="preserve">
+    <value>هنوز سندی ندارید</value>
+  </data>
+  <data name="Doc.UI.EmptyText" xml:space="preserve">
+    <value>برای شروع یک فایل PDF، Word، Excel، متنی یا CSV بارگذاری کنید.</value>
+  </data>
+  <data name="Doc.UI.NoCollection" xml:space="preserve">
+    <value>بدون مجموعه</value>
+  </data>
+  <data name="Doc.UI.Details" xml:space="preserve">
+    <value>جزئیات</value>
+  </data>
+  <data name="Doc.UI.Edit" xml:space="preserve">
+    <value>ویرایش</value>
+  </data>
+  <data name="Doc.UI.Delete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Doc.UI.DetailsAria" xml:space="preserve">
+    <value>جزئیات {0}</value>
+  </data>
+  <data name="Doc.UI.EditAria" xml:space="preserve">
+    <value>ویرایش {0}</value>
+  </data>
+  <data name="Doc.UI.DeleteAria" xml:space="preserve">
+    <value>حذف {0}</value>
+  </data>
+  <data name="Doc.UI.Range" xml:space="preserve">
+    <value>نمایش {0}–{1} از {2}</value>
+  </data>
+  <data name="Doc.UI.First" xml:space="preserve">
+    <value>اولین</value>
+  </data>
+  <data name="Doc.UI.Previous" xml:space="preserve">
+    <value>قبلی</value>
+  </data>
+  <data name="Doc.UI.Next" xml:space="preserve">
+    <value>بعدی</value>
+  </data>
+  <data name="Doc.UI.Last" xml:space="preserve">
+    <value>آخرین</value>
+  </data>
+  <data name="Doc.UI.PageIndicator" xml:space="preserve">
+    <value>صفحه {0} از {1}</value>
+  </data>
+  <data name="Doc.UI.UploadDialogTitle" xml:space="preserve">
+    <value>بارگذاری سند</value>
+  </data>
+  <data name="Doc.UI.UploadDialogHint" xml:space="preserve">
+    <value>فایل توسط API ذخیره و برای پردازش در صف قرار می‌گیرد. قالب‌های پشتیبانی‌شده: PDF، Word، Excel، متن و CSV.</value>
+  </data>
+  <data name="Doc.UI.ChooseFile" xml:space="preserve">
+    <value>انتخاب فایل</value>
+  </data>
+  <data name="Doc.UI.NoFileSelected" xml:space="preserve">
+    <value>فایلی انتخاب نشده است · حداکثر {0}</value>
+  </data>
+  <data name="Doc.UI.DetectedType" xml:space="preserve">
+    <value>نوع تشخیص‌داده‌شده:</value>
+  </data>
+  <data name="Doc.UI.CollectionLabel" xml:space="preserve">
+    <value>مجموعه</value>
+  </data>
+  <data name="Doc.UI.Optional" xml:space="preserve">
+    <value>(اختیاری)</value>
+  </data>
+  <data name="Doc.UI.CollectionPlaceholder" xml:space="preserve">
+    <value>مثلاً contracts-2026</value>
+  </data>
+  <data name="Doc.UI.CollectionHint" xml:space="preserve">
+    <value>فقط حروف، ارقام، زیرخط و خط تیره مجاز است.</value>
+  </data>
+  <data name="Doc.UI.Cancel" xml:space="preserve">
+    <value>انصراف</value>
+  </data>
+  <data name="Doc.UI.Uploading" xml:space="preserve">
+    <value>در حال بارگذاری…</value>
+  </data>
+  <data name="Doc.UI.UploadSubmit" xml:space="preserve">
+    <value>بارگذاری</value>
+  </data>
+  <data name="Doc.UI.DetailsDialogTitle" xml:space="preserve">
+    <value>جزئیات سند</value>
+  </data>
+  <data name="Doc.UI.DetailsLoading" xml:space="preserve">
+    <value>در حال به‌روزرسانی جزئیات…</value>
+  </data>
+  <data name="Doc.UI.FieldId" xml:space="preserve">
+    <value>شناسه</value>
+  </data>
+  <data name="Doc.UI.FieldType" xml:space="preserve">
+    <value>نوع</value>
+  </data>
+  <data name="Doc.UI.FieldCollection" xml:space="preserve">
+    <value>مجموعه</value>
+  </data>
+  <data name="Doc.UI.FieldSize" xml:space="preserve">
+    <value>حجم</value>
+  </data>
+  <data name="Doc.UI.FieldDate" xml:space="preserve">
+    <value>تاریخ افزودن</value>
+  </data>
+  <data name="Doc.UI.FieldStatus" xml:space="preserve">
+    <value>وضعیت</value>
+  </data>
+  <data name="Doc.UI.EditDetails" xml:space="preserve">
+    <value>ویرایش اطلاعات</value>
+  </data>
+  <data name="Doc.UI.EditDialogTitle" xml:space="preserve">
+    <value>ویرایش سند</value>
+  </data>
+  <data name="Doc.UI.FileNameLabel" xml:space="preserve">
+    <value>نام فایل</value>
+  </data>
+  <data name="Doc.UI.FileNameHint" xml:space="preserve">
+    <value>پسوند فایل باید با نوع سند سازگار بماند.</value>
+  </data>
+  <data name="Doc.UI.ReadOnly" xml:space="preserve">
+    <value>(فقط خواندنی)</value>
+  </data>
+  <data name="Doc.UI.Saving" xml:space="preserve">
+    <value>در حال ذخیره…</value>
+  </data>
+  <data name="Doc.UI.SaveChanges" xml:space="preserve">
+    <value>ذخیره تغییرات</value>
+  </data>
+  <data name="Doc.UI.DeleteDialogTitle" xml:space="preserve">
+    <value>حذف سند</value>
+  </data>
+  <data name="Doc.UI.DeleteConfirmBefore" xml:space="preserve">
+    <value>سند </value>
+  </data>
+  <data name="Doc.UI.DeleteConfirmAfter" xml:space="preserve">
+    <value> حذف شود؟</value>
+  </data>
+  <data name="Doc.UI.DeleteHint" xml:space="preserve">
+    <value>سند و محتوای ایندکس‌شده آن حذف می‌شود. اسنادی که در پیام‌های گفتگو استفاده شده‌اند قابل حذف نیستند.</value>
+  </data>
+  <data name="Doc.UI.Deleting" xml:space="preserve">
+    <value>در حال حذف…</value>
+  </data>
+  <data name="Doc.UI.DeleteSubmit" xml:space="preserve">
+    <value>حذف سند</value>
+  </data>
+  <data name="Doc.UI.UploadNotice" xml:space="preserve">
+    <value>سند بارگذاری شد و در انتظار پردازش است: «{0}»</value>
+  </data>
+  <data name="Doc.Type.Text" xml:space="preserve">
+    <value>متن</value>
+  </data>
+  <data name="Doc.Type.Unknown" xml:space="preserve">
+    <value>نامشخص</value>
+  </data>
+  <data name="Doc.Status.Uploaded" xml:space="preserve">
+    <value>بارگذاری‌شده</value>
+  </data>
+  <data name="Doc.Status.Indexed" xml:space="preserve">
+    <value>ایندکس‌شده</value>
+  </data>
+  <data name="Doc.Status.Failed" xml:space="preserve">
+    <value>ناموفق</value>
+  </data>
+  <data name="Doc.Status.Processing" xml:space="preserve">
+    <value>در حال پردازش</value>
+  </data>
+  <data name="Doc.Status.Processed" xml:space="preserve">
+    <value>پردازش‌شده</value>
+  </data>
+  <data name="Doc.Status.Deleting" xml:space="preserve">
+    <value>در حال حذف</value>
+  </data>
+  <data name="Doc.Status.Unknown" xml:space="preserve">
+    <value>نامشخص</value>
+  </data>
+  <data name="Doc.Status.DescUploaded" xml:space="preserve">
+    <value>ذخیره شده و در انتظار پردازش است.</value>
+  </data>
+  <data name="Doc.Status.DescIndexed" xml:space="preserve">
+    <value>ایندکس شده و برای جست‌وجو در دسترس است.</value>
+  </data>
+  <data name="Doc.Status.DescFailed" xml:space="preserve">
+    <value>پردازش ناموفق بود و سند نیاز به بررسی دارد.</value>
+  </data>
+  <data name="Doc.Status.DescProcessing" xml:space="preserve">
+    <value>در حال پردازش و ایندکس شدن است.</value>
+  </data>
+  <data name="Doc.Status.DescProcessed" xml:space="preserve">
+    <value>با موفقیت پردازش شده است.</value>
+  </data>
+  <data name="Doc.Status.DescDeleting" xml:space="preserve">
+    <value>برای حذف در صف قرار گرفته است.</value>
+  </data>
+  <data name="Doc.Status.DescUnknown" xml:space="preserve">
+    <value>وضعیت این سند مشخص نیست.</value>
+  </data>
+  <data name="Doc.Format.DisplayFallback" xml:space="preserve">
+    <value>سند #{0}</value>
+  </data>
+  <data name="Doc.Validation.FileNameRequired" xml:space="preserve">
+    <value>نام فایل الزامی است.</value>
+  </data>
+  <data name="Doc.Validation.FileNameTooLong" xml:space="preserve">
+    <value>نام فایل نباید بیشتر از {0} نویسه باشد.</value>
+  </data>
+  <data name="Doc.Validation.FileNameInvalid" xml:space="preserve">
+    <value>نام فایل نباید شامل مسیر یا نویسه‌های غیرمجاز باشد.</value>
+  </data>
+  <data name="Doc.Validation.FileNameReserved" xml:space="preserve">
+    <value>نام فایل نباید نام دستگاه رزروشده باشد.</value>
+  </data>
+  <data name="Doc.Validation.FileNameExtensionRequired" xml:space="preserve">
+    <value>نام فایل باید پسوند پشتیبانی‌شده داشته باشد.</value>
+  </data>
+  <data name="Doc.Validation.FileNameExtensionMismatch" xml:space="preserve">
+    <value>پسوند فایل باید با نوع سند مطابقت داشته باشد.</value>
+  </data>
+  <data name="Doc.Validation.CollectionTooLong" xml:space="preserve">
+    <value>نام مجموعه نباید بیشتر از {0} نویسه باشد.</value>
+  </data>
+  <data name="Doc.Validation.CollectionInvalid" xml:space="preserve">
+    <value>نام مجموعه فقط می‌تواند شامل حروف، ارقام، زیرخط و خط تیره باشد.</value>
+  </data>
+  <data name="Chat.Msg.ListFailed" xml:space="preserve">
+    <value>گفتگوهای شما بارگذاری نشدند.</value>
+  </data>
+  <data name="Chat.Msg.DetailsFailed" xml:space="preserve">
+    <value>بارگذاری گفتگو انجام نشد.</value>
+  </data>
+  <data name="Chat.Msg.StreamFailed" xml:space="preserve">
+    <value>پاسخ دستیار کامل نشد.</value>
+  </data>
+  <data name="Chat.Msg.EmptyResponse" xml:space="preserve">
+    <value>دستیار پاسخ خالی برگرداند.</value>
+  </data>
+  <data name="Chat.Msg.ConversationNotResolved" xml:space="preserve">
+    <value>پاسخ تولید شد، اما گفتگوی جدید هنوز در تاریخچه شما پیدا نشد. برای ادامه یک گفتگوی جدید شروع کنید.</value>
+  </data>
+  <data name="Chat.Msg.ValidationFailed" xml:space="preserve">
+    <value>درخواست پذیرفته نشد. متن پیام را بررسی کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Chat.Msg.NotFound" xml:space="preserve">
+    <value>این گفتگو دیگر وجود ندارد.</value>
+  </data>
+  <data name="Chat.Msg.SessionExpired" xml:space="preserve">
+    <value>نشست شما منقضی شده است. برای ادامه دوباره وارد شوید.</value>
+  </data>
+  <data name="Chat.Msg.Forbidden" xml:space="preserve">
+    <value>حساب کاربری شما اجازه استفاده از گفتگو را ندارد.</value>
+  </data>
+  <data name="Chat.Msg.ServerError" xml:space="preserve">
+    <value>سرور نتوانست درخواست را کامل کند. لطفاً کمی بعد دوباره تلاش کنید.</value>
+  </data>
+  <data name="Chat.Msg.OperationUnavailable" xml:space="preserve">
+    <value>این عملیات در سرور هنوز فعال نشده است. عملیات دیگری را انتخاب کنید یا از حالت خودکار استفاده کنید.</value>
+  </data>
+  <data name="Chat.Msg.NetworkError" xml:space="preserve">
+    <value>سرور در دسترس نیست. اتصال خود را بررسی کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Chat.Msg.Timeout" xml:space="preserve">
+    <value>پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Chat.Msg.Unexpected" xml:space="preserve">
+    <value>درخواست به‌طور غیرمنتظره‌ای شکست خورد. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Chat.Msg.Cancelled" xml:space="preserve">
+    <value>درخواست لغو شد.</value>
+  </data>
+  <data name="Chat.Msg.Stopped" xml:space="preserve">
+    <value>متوقف شد</value>
+  </data>
+  <data name="Chat.Msg.NotSaved" xml:space="preserve">
+    <value>در تاریخچه ذخیره نشد</value>
+  </data>
+  <data name="Chat.Msg.NewConversation" xml:space="preserve">
+    <value>گفتگوی جدید</value>
+  </data>
+  <data name="Chat.Msg.UntitledConversation" xml:space="preserve">
+    <value>گفتگوی بدون عنوان</value>
+  </data>
+  <data name="Chat.UI.MainAria" xml:space="preserve">
+    <value>گفتگو</value>
+  </data>
+  <data name="Chat.UI.ToggleSidebarAria" xml:space="preserve">
+    <value>نمایش فهرست گفتگوها</value>
+  </data>
+  <data name="Chat.UI.MessagesLoading" xml:space="preserve">
+    <value>در حال بارگذاری پیام‌ها…</value>
+  </data>
+  <data name="Chat.UI.MessageCount" xml:space="preserve">
+    <value>{0} پیام</value>
+  </data>
+  <data name="Chat.UI.SubtitleEmpty" xml:space="preserve">
+    <value>درباره اسناد کتابخانه خود بپرسید.</value>
+  </data>
+  <data name="Chat.UI.StreamingStatus" xml:space="preserve">
+    <value>در حال تولید پاسخ…</value>
+  </data>
+  <data name="Chat.UI.Retry" xml:space="preserve">
+    <value>تلاش دوباره</value>
+  </data>
+  <data name="Chat.UI.LoadEarlier" xml:space="preserve">
+    <value>نمایش پیام‌های پیشین</value>
+  </data>
+  <data name="Chat.UI.EmptyTitle" xml:space="preserve">
+    <value>گفتگو را شروع کنید</value>
+  </data>
+  <data name="Chat.UI.EmptyText" xml:space="preserve">
+    <value>سؤال خود را درباره اسناد کتابخانه بپرسید. پاسخ‌ها بر پایه منابعی است که دستیار از اسناد شما بازیابی می‌کند.</value>
+  </data>
+  <data name="Chat.UI.EmptyHint1" xml:space="preserve">
+    <value>بدون انتخاب سند، پیام در حالت گفتگوی عمومی ارسال می‌شود.</value>
+  </data>
+  <data name="Chat.UI.EmptyHint2" xml:space="preserve">
+    <value>با انتخاب یک یا چند سند، شناسه سند همراه همان درخواست ارسال می‌شود.</value>
+  </data>
+  <data name="Chat.UI.DocumentModeGeneral" xml:space="preserve">
+    <value>گفتگوی عمومی</value>
+  </data>
+  <data name="Chat.UI.DocumentModeSelected" xml:space="preserve">
+    <value>{0} سند انتخاب‌شده</value>
+  </data>
+  <data name="Chat.UI.SidebarAria" xml:space="preserve">
+    <value>فهرست گفتگوها</value>
+  </data>
+  <data name="Chat.UI.SidebarTitle" xml:space="preserve">
+    <value>گفتگوها</value>
+  </data>
+  <data name="Chat.UI.NewChat" xml:space="preserve">
+    <value>+ گفتگوی جدید</value>
+  </data>
+  <data name="Chat.UI.SidebarEmptyTitle" xml:space="preserve">
+    <value>هنوز گفتگویی ندارید.</value>
+  </data>
+  <data name="Chat.UI.SidebarEmptyText" xml:space="preserve">
+    <value>یک گفتگوی جدید شروع کنید تا تاریخچه اینجا نمایش داده شود.</value>
+  </data>
+  <data name="Chat.UI.LoadMore" xml:space="preserve">
+    <value>نمایش بیشتر</value>
+  </data>
+  <data name="Chat.UI.RoleYou" xml:space="preserve">
+    <value>شما</value>
+  </data>
+  <data name="Chat.UI.RoleAssistant" xml:space="preserve">
+    <value>دستیار</value>
+  </data>
+  <data name="Chat.UI.AvatarUser" xml:space="preserve">
+    <value>ش</value>
+  </data>
+  <data name="Chat.UI.StreamingBadge" xml:space="preserve">
+    <value>در حال نوشتن…</value>
+  </data>
+  <data name="Chat.UI.Copy" xml:space="preserve">
+    <value>کپی</value>
+  </data>
+  <data name="Chat.UI.Copied" xml:space="preserve">
+    <value>کپی شد</value>
+  </data>
+  <data name="Chat.UI.SourcesUsed" xml:space="preserve">
+    <value>{0} منابع استفاده‌شده</value>
+  </data>
+  <data name="Chat.UI.SourcePage" xml:space="preserve">
+    <value>صفحه {0}</value>
+  </data>
+  <data name="Chat.UI.SourceScore" xml:space="preserve">
+    <value>امتیاز {0}</value>
+  </data>
+  <data name="Chat.UI.SourceUnknown" xml:space="preserve">
+    <value>سند نامشخص</value>
+  </data>
+  <data name="Chat.UI.SourceFallback" xml:space="preserve">
+    <value>سند #{0}</value>
+  </data>
+  <data name="Chat.UI.TypingAria" xml:space="preserve">
+    <value>دستیار در حال تولید پاسخ است</value>
+  </data>
+  <data name="Chat.UI.MessageLabel" xml:space="preserve">
+    <value>پیام</value>
+  </data>
+  <data name="Chat.UI.Placeholder" xml:space="preserve">
+    <value>سؤال خود را درباره اسناد بنویسید…</value>
+  </data>
+  <data name="Chat.UI.ComposerHint" xml:space="preserve">
+    <value>Enter ارسال · Shift + Enter خط جدید</value>
+  </data>
+  <data name="Chat.UI.Stop" xml:space="preserve">
+    <value>توقف</value>
+  </data>
+  <data name="Chat.UI.Send" xml:space="preserve">
+    <value>ارسال</value>
+  </data>
+  <data name="Chat.Operation.SectionLabel" xml:space="preserve">
+    <value>عملیات</value>
+  </data>
+  <data name="Chat.Operation.QaLabel" xml:space="preserve">
+    <value>پرسش و پاسخ</value>
+  </data>
+  <data name="Chat.Operation.SummarizationLabel" xml:space="preserve">
+    <value>خلاصه‌سازی</value>
+  </data>
+  <data name="Chat.Operation.DocumentAnalysisLabel" xml:space="preserve">
+    <value>تحلیل سند</value>
+  </data>
+  <data name="Chat.Operation.KeyPointsLabel" xml:space="preserve">
+    <value>استخراج نکات کلیدی</value>
+  </data>
+  <data name="Chat.Operation.AutoLabel" xml:space="preserve">
+    <value>خودکار</value>
+  </data>
+  <data name="Chat.Operation.QaDesc" xml:space="preserve">
+    <value>پاسخ به پرسش با استفاده از خط لوله بازیابی اسناد</value>
+  </data>
+  <data name="Chat.Operation.SummarizationDesc" xml:space="preserve">
+    <value>خلاصه‌سازی اسناد انتخاب‌شده</value>
+  </data>
+  <data name="Chat.Operation.DocumentAnalysisDesc" xml:space="preserve">
+    <value>تحلیل محتوا و ساختار اسناد انتخاب‌شده</value>
+  </data>
+  <data name="Chat.Operation.KeyPointsDesc" xml:space="preserve">
+    <value>استخراج نکات مهم اسناد انتخاب‌شده</value>
+  </data>
+  <data name="Chat.Operation.AutoDesc" xml:space="preserve">
+    <value>سرور عملیات را بر اساس پیام شما تشخیص می‌دهد</value>
+  </data>
+  <data name="Chat.Operation.MissingDocumentsHint" xml:space="preserve">
+    <value>برای این عملیات حداقل یک سند انتخاب کنید.</value>
+  </data>
+  <data name="Chat.Picker.SelectedAria" xml:space="preserve">
+    <value>اسناد انتخاب‌شده</value>
+  </data>
+  <data name="Chat.Picker.RemoveTitle" xml:space="preserve">
+    <value>حذف سند</value>
+  </data>
+  <data name="Chat.Picker.RemoveAria" xml:space="preserve">
+    <value>حذف {0}</value>
+  </data>
+  <data name="Chat.Picker.ClearAll" xml:space="preserve">
+    <value>پاک کردن همه</value>
+  </data>
+  <data name="Chat.Picker.AddDocument" xml:space="preserve">
+    <value>افزودن سند</value>
+  </data>
+  <data name="Chat.Picker.HintGeneral" xml:space="preserve">
+    <value>بدون سند: گفتگوی عمومی</value>
+  </data>
+  <data name="Chat.Picker.HintSelected" xml:space="preserve">
+    <value>{0} سند همراه پیام بعدی ارسال می‌شود</value>
+  </data>
+  <data name="Chat.Picker.PanelAria" xml:space="preserve">
+    <value>انتخاب سند</value>
+  </data>
+  <data name="Chat.Picker.SearchLabel" xml:space="preserve">
+    <value>جستجوی سند</value>
+  </data>
+  <data name="Chat.Picker.SearchPlaceholder" xml:space="preserve">
+    <value>جستجو در اسناد شما…</value>
+  </data>
+  <data name="Chat.Picker.EmptyNoIndexed" xml:space="preserve">
+    <value>هیچ سند ایندکس‌شده‌ای برای انتخاب وجود ندارد.</value>
+  </data>
+  <data name="Chat.Picker.EmptyNoMatch" xml:space="preserve">
+    <value>سندی با این عنوان پیدا نشد.</value>
+  </data>
+  <data name="Chat.Picker.LoadMore" xml:space="preserve">
+    <value>نمایش اسناد بیشتر</value>
+  </data>
+  <data name="Chat.Picker.Note" xml:space="preserve">
+    <value>فقط اسناد ایندکس‌شده حساب شما در این فهرست نمایش داده می‌شوند.</value>
+  </data>
+  <data name="Chat.Picker.LoadFailed" xml:space="preserve">
+    <value>فهرست اسناد بارگذاری نشد.</value>
+  </data>
+  <data name="Chat.Status.Indexed" xml:space="preserve">
+    <value>ایندکس‌شده</value>
+  </data>
+  <data name="Chat.Status.Processed" xml:space="preserve">
+    <value>پردازش‌شده</value>
+  </data>
+  <data name="Chat.Status.Unavailable" xml:space="preserve">
+    <value>قابل استفاده نیست</value>
+  </data>
+  <data name="Chat.DocumentFallback" xml:space="preserve">
+    <value>سند #{0}</value>
+  </data>
+  <data name="Landing.LogoAria" xml:space="preserve">
+    <value>RagAssistant — خانه</value>
+  </data>
+  <data name="Landing.Nav.Home" xml:space="preserve">
+    <value>خانه</value>
+  </data>
+  <data name="Landing.Nav.Features" xml:space="preserve">
+    <value>امکانات</value>
+  </data>
+  <data name="Landing.Nav.About" xml:space="preserve">
+    <value>درباره ما</value>
+  </data>
+  <data name="Landing.Nav.Testimonials" xml:space="preserve">
+    <value>نظرات</value>
+  </data>
+  <data name="Landing.Nav.Plans" xml:space="preserve">
+    <value>طرح‌ها</value>
+  </data>
+  <data name="Landing.Nav.SignIn" xml:space="preserve">
+    <value>ورود</value>
+  </data>
+  <data name="Landing.MenuToggleAria" xml:space="preserve">
+    <value>باز و بسته کردن منو</value>
+  </data>
+  <data name="Landing.Hero.Eyebrow" xml:space="preserve">
+    <value>دستیار هوشمند اسناد سازمانی</value>
+  </data>
+  <data name="Landing.Hero.Title" xml:space="preserve">
+    <value>اسناد خود را به پاسخ‌های دقیق و مستند تبدیل کنید</value>
+  </data>
+  <data name="Landing.Hero.Description" xml:space="preserve">
+    <value>RagAssistant با تکیه بر تولید افزوده بازیابی (RAG)، محتوای اسناد شما را جست‌وجو می‌کند، معتبرترین بخش‌ها را پیدا می‌کند و پاسخی می‌سازد که همیشه به منبع آن ارجاع داده می‌شود.</value>
+  </data>
+  <data name="Landing.Hero.SignInCta" xml:space="preserve">
+    <value>ورود به سامانه</value>
+  </data>
+  <data name="Landing.Hero.FeaturesCta" xml:space="preserve">
+    <value>مشاهده امکانات</value>
+  </data>
+  <data name="Landing.Hero.PreviewAria" xml:space="preserve">
+    <value>نمونه‌ای از گفت‌وگو با RagAssistant: پاسخ خلاصه قرارداد همراه با ارجاع به بندهای سند</value>
+  </data>
+  <data name="Landing.Hero.PreviewUserMessage" xml:space="preserve">
+    <value>خلاصه‌ای از قرارداد همکاری را بگو.</value>
+  </data>
+  <data name="Landing.Hero.PreviewBotMessage" xml:space="preserve">
+    <value>مدت قرارداد ۱۲ ماه است و تمدید آن منوط به توافق طرفین خواهد بود.</value>
+  </data>
+  <data name="Landing.Hero.PreviewSources" xml:space="preserve">
+    <value>منابع</value>
+  </data>
+  <data name="Landing.Hero.PreviewSource1" xml:space="preserve">
+    <value>قرارداد همکاری، بند ۳</value>
+  </data>
+  <data name="Landing.Hero.PreviewSource2" xml:space="preserve">
+    <value>پیوست الف</value>
+  </data>
+  <data name="Landing.Services.TitlePrefix" xml:space="preserve">
+    <value>امکانات </value>
+  </data>
+  <data name="Landing.Services.TitleEmphasis" xml:space="preserve">
+    <value>کلیدی RagAssistant</value>
+  </data>
+  <data name="Landing.Services.Description" xml:space="preserve">
+    <value>هر آنچه برای تبدیل آرشیو اسناد سازمان به یک منبع پاسخ‌گویی سریع، دقیق و قابل اعتماد لازم دارید، در یک رابط کاربری یکپارچه.</value>
+  </data>
+  <data name="Landing.Services.LearnMore" xml:space="preserve">
+    <value>بیشتر بدانید</value>
+  </data>
+  <data name="Landing.Services.Item1Title" xml:space="preserve">
+    <value>جست‌وجوی معنایی</value>
+  </data>
+  <data name="Landing.Services.Item1Desc" xml:space="preserve">
+    <value>پرسش‌های روزمره شما را به مرتبط‌ترین بخش‌های اسناد متصل می‌کند، نه فقط کلیدواژه‌های دقیق.</value>
+  </data>
+  <data name="Landing.Services.Item2Title" xml:space="preserve">
+    <value>پاسخ‌های مستند</value>
+  </data>
+  <data name="Landing.Services.Item2Desc" xml:space="preserve">
+    <value>هر پاسخ همراه با ارجاع به سند و بخش مرتبط ارائه می‌شود تا نتیجه قابل بررسی و اعتماد باشد.</value>
+  </data>
+  <data name="Landing.Services.Item3Title" xml:space="preserve">
+    <value>پردازش انواع اسناد</value>
+  </data>
+  <data name="Landing.Services.Item3Desc" xml:space="preserve">
+    <value>محتوای PDF، Word و متن‌های ساده را یکپارچه جست‌وجو کنید و از پراکندگی اطلاعات رها شوید.</value>
+  </data>
+  <data name="Landing.Services.Item4Title" xml:space="preserve">
+    <value>کنترل دسترسی</value>
+  </data>
+  <data name="Landing.Services.Item4Desc" xml:space="preserve">
+    <value>دسترسی به اسناد و پاسخ‌ها بر اساس نقش و مجوز کاربران سازمان شما مدیریت می‌شود.</value>
+  </data>
+  <data name="Landing.About.TitlePrefix" xml:space="preserve">
+    <value>درباره </value>
+  </data>
+  <data name="Landing.About.TitleEmphasis" xml:space="preserve">
+    <value>RagAssistant</value>
+  </data>
+  <data name="Landing.About.Description" xml:space="preserve">
+    <value>RagAssistant یک دستیار دانش سازمانی است: اسناد شما را می‌خواند، پرسش‌ها را می‌فهمد و پاسخ را با ارجاع به منبع اصلی ارائه می‌دهد تا تصمیم‌گیری سریع‌تر و مطمئن‌تر شود.</value>
+  </data>
+  <data name="Landing.About.Box1Title" xml:space="preserve">
+    <value>پاسخ از دل اسناد</value>
+  </data>
+  <data name="Landing.About.Box1Desc" xml:space="preserve">
+    <value>بدون حدس و گمان؛ نتیجه از محتوای واقعی اسناد شما</value>
+  </data>
+  <data name="Landing.About.Box2Title" xml:space="preserve">
+    <value>منابع شفاف</value>
+  </data>
+  <data name="Landing.About.Box2Desc" xml:space="preserve">
+    <value>ارجاع دقیق به سند، صفحه و بخش مرتبط</value>
+  </data>
+  <data name="Landing.About.Box3Title" xml:space="preserve">
+    <value>فارسی و انگلیسی</value>
+  </data>
+  <data name="Landing.About.Box3Desc" xml:space="preserve">
+    <value>رابط کاربری راست‌به‌چپ و چپ‌به‌راست و پرسش در هر دو زبان</value>
+  </data>
+  <data name="Landing.About.Box4Title" xml:space="preserve">
+    <value>محرمانگی و کنترل</value>
+  </data>
+  <data name="Landing.About.Box4Desc" xml:space="preserve">
+    <value>دسترسی مبتنی بر نقش، هم‌راستا با سیاست سازمان</value>
+  </data>
+  <data name="Landing.About.Goal" xml:space="preserve">
+    <value>هدف ما این است که دانش پراکنده سازمان در قالب یک تجربه گفت‌وگویی ساده در اختیار همه اعضای تیم قرار بگیرد؛ بدون نیاز به جست‌وجو در ده‌ها پوشه و فایل.</value>
+  </data>
+  <data name="Landing.About.SignInCta" xml:space="preserve">
+    <value>ورود به سامانه</value>
+  </data>
+  <data name="Landing.About.AccessNote" xml:space="preserve">
+    <value>*دسترسی بر اساس نقش کاربران سازمانی</value>
+  </data>
+  <data name="Landing.About.ImageAlt" xml:space="preserve">
+    <value>نمایش شماتیک داشبورد تحلیل اسناد</value>
+  </data>
+  <data name="Landing.Clients.TitlePrefix" xml:space="preserve">
+    <value>آنچه </value>
+  </data>
+  <data name="Landing.Clients.TitleEmphasis" xml:space="preserve">
+    <value>کاربران</value>
+  </data>
+  <data name="Landing.Clients.TitleSuffix" xml:space="preserve">
+    <value> درباره RagAssistant می‌گویند</value>
+  </data>
+  <data name="Landing.Clients.Description" xml:space="preserve">
+    <value>تجربه تیم‌هایی که جست‌وجو در اسناد سازمانی را به RagAssistant سپرده‌اند.</value>
+  </data>
+  <data name="Landing.Testimonial.1.Name" xml:space="preserve">
+    <value>دکتر سارا محمدی</value>
+  </data>
+  <data name="Landing.Testimonial.1.Date" xml:space="preserve">
+    <value>۳۰ آبان ۱۴۰۴</value>
+  </data>
+  <data name="Landing.Testimonial.1.Category" xml:space="preserve">
+    <value>اسناد حقوقی</value>
+  </data>
+  <data name="Landing.Testimonial.1.Rating" xml:space="preserve">
+    <value>۴٫۸</value>
+  </data>
+  <data name="Landing.Testimonial.1.Quote" xml:space="preserve">
+    <value>«جست‌وجو در آرشیو قراردادها از چند ساعت به چند ثانیه رسید و هر پاسخ، منبع مشخصی دارد.»</value>
+  </data>
+  <data name="Landing.Testimonial.1.Role" xml:space="preserve">
+    <value>مدیر حقوقی، گروه پارس</value>
+  </data>
+  <data name="Landing.Testimonial.1.Avatar" xml:space="preserve">
+    <value>س</value>
+  </data>
+  <data name="Landing.Testimonial.2.Name" xml:space="preserve">
+    <value>مهدی رضایی</value>
+  </data>
+  <data name="Landing.Testimonial.2.Date" xml:space="preserve">
+    <value>۲۹ آبان ۱۴۰۴</value>
+  </data>
+  <data name="Landing.Testimonial.2.Category" xml:space="preserve">
+    <value>مدیریت دانش</value>
+  </data>
+  <data name="Landing.Testimonial.2.Rating" xml:space="preserve">
+    <value>۴٫۵</value>
+  </data>
+  <data name="Landing.Testimonial.2.Quote" xml:space="preserve">
+    <value>«دقت پاسخ‌ها در مقایسه با جست‌وجوی کلیدواژه‌ای کاملاً محسوس است؛ پاسخ‌ها را سریع‌تر بررسی می‌کنیم.»</value>
+  </data>
+  <data name="Landing.Testimonial.2.Role" xml:space="preserve">
+    <value>مدیر دانش سازمانی، فناوران</value>
+  </data>
+  <data name="Landing.Testimonial.2.Avatar" xml:space="preserve">
+    <value>م</value>
+  </data>
+  <data name="Landing.Testimonial.3.Name" xml:space="preserve">
+    <value>نگار کاظمی</value>
+  </data>
+  <data name="Landing.Testimonial.3.Date" xml:space="preserve">
+    <value>۲۷ آبان ۱۴۰۴</value>
+  </data>
+  <data name="Landing.Testimonial.3.Category" xml:space="preserve">
+    <value>منابع انسانی</value>
+  </data>
+  <data name="Landing.Testimonial.3.Rating" xml:space="preserve">
+    <value>۴٫۷</value>
+  </data>
+  <data name="Landing.Testimonial.3.Quote" xml:space="preserve">
+    <value>«استفاده از آن ساده است و تیم ما بدون آموزش خاصی توانست پرسش‌های منابع انسانی را پاسخ دهد.»</value>
+  </data>
+  <data name="Landing.Testimonial.3.Role" xml:space="preserve">
+    <value>کارشناس ارشد منابع انسانی</value>
+  </data>
+  <data name="Landing.Testimonial.3.Avatar" xml:space="preserve">
+    <value>ن</value>
+  </data>
+  <data name="Landing.Testimonial.4.Name" xml:space="preserve">
+    <value>امیرحسین توکلی</value>
+  </data>
+  <data name="Landing.Testimonial.4.Date" xml:space="preserve">
+    <value>۲۴ آبان ۱۴۰۴</value>
+  </data>
+  <data name="Landing.Testimonial.4.Category" xml:space="preserve">
+    <value>پشتیبانی مشتری</value>
+  </data>
+  <data name="Landing.Testimonial.4.Rating" xml:space="preserve">
+    <value>۳٫۹</value>
+  </data>
+  <data name="Landing.Testimonial.4.Quote" xml:space="preserve">
+    <value>«ارجاع به منبع، اعتماد تیم پشتیبانی به پاسخ‌ها را بیشتر کرده و بازبینی دستی را کم کرده است.»</value>
+  </data>
+  <data name="Landing.Testimonial.4.Role" xml:space="preserve">
+    <value>سرپرست پشتیبانی مشتری</value>
+  </data>
+  <data name="Landing.Testimonial.4.Avatar" xml:space="preserve">
+    <value>ا</value>
+  </data>
+  <data name="Landing.Testimonial.5.Name" xml:space="preserve">
+    <value>پریسا اکبری</value>
+  </data>
+  <data name="Landing.Testimonial.5.Date" xml:space="preserve">
+    <value>۲۱ آبان ۱۴۰۴</value>
+  </data>
+  <data name="Landing.Testimonial.5.Category" xml:space="preserve">
+    <value>تحقیق و توسعه</value>
+  </data>
+  <data name="Landing.Testimonial.5.Rating" xml:space="preserve">
+    <value>۴٫۳</value>
+  </data>
+  <data name="Landing.Testimonial.5.Quote" xml:space="preserve">
+    <value>«یکپارچگی دانش فنی میان تیم‌ها، ارزش اصلی این ابزار برای ما بوده است.»</value>
+  </data>
+  <data name="Landing.Testimonial.5.Role" xml:space="preserve">
+    <value>مدیر تحقیق و توسعه</value>
+  </data>
+  <data name="Landing.Testimonial.5.Avatar" xml:space="preserve">
+    <value>پ</value>
+  </data>
+  <data name="Landing.Pricing.TitlePrefix" xml:space="preserve">
+    <value>طرح‌های </value>
+  </data>
+  <data name="Landing.Pricing.TitleEmphasis" xml:space="preserve">
+    <value>پیشنهادی</value>
+  </data>
+  <data name="Landing.Pricing.Description" xml:space="preserve">
+    <value>طرح‌ها و قیمت‌های زیر نمونه‌ای برای نمایش این بخش هستند؛ در این نسخه امکان خرید آنلاین وجود ندارد.</value>
+  </data>
+  <data name="Landing.Pricing.Plan1.Price" xml:space="preserve">
+    <value>رایگان</value>
+  </data>
+  <data name="Landing.Pricing.Plan1.Title" xml:space="preserve">
+    <value>طرح شخصی</value>
+  </data>
+  <data name="Landing.Pricing.Plan1.Cta" xml:space="preserve">
+    <value>شروع کنید</value>
+  </data>
+  <data name="Landing.Pricing.Plan2.Price" xml:space="preserve">
+    <value>حرفه‌ای</value>
+  </data>
+  <data name="Landing.Pricing.Plan2.Title" xml:space="preserve">
+    <value>طرح تیمی</value>
+  </data>
+  <data name="Landing.Pricing.Plan2.Cta" xml:space="preserve">
+    <value>درخواست دمو</value>
+  </data>
+  <data name="Landing.Pricing.Plan3.Price" xml:space="preserve">
+    <value>سازمانی</value>
+  </data>
+  <data name="Landing.Pricing.Plan3.Title" xml:space="preserve">
+    <value>طرح سازمانی</value>
+  </data>
+  <data name="Landing.Pricing.Plan3.Cta" xml:space="preserve">
+    <value>تماس با ما</value>
+  </data>
+  <data name="Landing.Pricing.Feature.UpTo50" xml:space="preserve">
+    <value>تا ۵۰ سند</value>
+  </data>
+  <data name="Landing.Pricing.Feature.UpTo5000" xml:space="preserve">
+    <value>تا ۵٬۰۰۰ سند</value>
+  </data>
+  <data name="Landing.Pricing.Feature.Unlimited" xml:space="preserve">
+    <value>اسناد نامحدود</value>
+  </data>
+  <data name="Landing.Pricing.Feature.BasicSearch" xml:space="preserve">
+    <value>جست‌وجوی پایه</value>
+  </data>
+  <data name="Landing.Pricing.Feature.AdvancedSearch" xml:space="preserve">
+    <value>جست‌وجوی پیشرفته</value>
+  </data>
+  <data name="Landing.Pricing.Feature.SourceRefs" xml:space="preserve">
+    <value>ارجاع به منبع پاسخ</value>
+  </data>
+  <data name="Landing.Pricing.Feature.RoleManagement" xml:space="preserve">
+    <value>مدیریت نقش‌ها</value>
+  </data>
+  <data name="Landing.Pricing.Feature.DedicatedDeployment" xml:space="preserve">
+    <value>استقرار اختصاصی</value>
+  </data>
+  <data name="Landing.Pricing.Feature.DedicatedSupport" xml:space="preserve">
+    <value>پشتیبانی اختصاصی</value>
+  </data>
+  <data name="Landing.Footer.NewsletterTitle" xml:space="preserve">
+    <value>برای دریافت تازه‌ها و به‌روزرسانی‌ها در خبرنامه عضو شوید</value>
+  </data>
+  <data name="Landing.Footer.EmailPlaceholder" xml:space="preserve">
+    <value>نشانی ایمیل…</value>
+  </data>
+  <data name="Landing.Footer.EmailAria" xml:space="preserve">
+    <value>نشانی ایمیل برای خبرنامه</value>
+  </data>
+  <data name="Landing.Footer.Subscribe" xml:space="preserve">
+    <value>عضویت</value>
+  </data>
+  <data name="Landing.Footer.DemoNote" xml:space="preserve">
+    <value>این فرم نمایشی است و ایمیلی ارسال نمی‌شود.</value>
+  </data>
+  <data name="Landing.Footer.ContactTitle" xml:space="preserve">
+    <value>تماس با ما</value>
+  </data>
+  <data name="Landing.Footer.ContactLine1" xml:space="preserve">
+    <value>این نسخه پیش‌نمایش رابط کاربری است.</value>
+  </data>
+  <data name="Landing.Footer.ContactLine2" xml:space="preserve">
+    <value>کانال پشتیبانی فعالی ندارد.</value>
+  </data>
+  <data name="Landing.Footer.QuickLinksTitle" xml:space="preserve">
+    <value>دسترسی سریع</value>
+  </data>
+  <data name="Landing.Footer.AccountTitle" xml:space="preserve">
+    <value>حساب کاربری</value>
+  </data>
+  <data name="Landing.Footer.SignIn" xml:space="preserve">
+    <value>ورود به سامانه</value>
+  </data>
+  <data name="Landing.Footer.Home" xml:space="preserve">
+    <value>صفحه اصلی</value>
+  </data>
+  <data name="Landing.Footer.FeaturesGuide" xml:space="preserve">
+    <value>راهنمای امکانات</value>
+  </data>
+  <data name="Landing.Footer.AboutTitle" xml:space="preserve">
+    <value>درباره RagAssistant</value>
+  </data>
+  <data name="Landing.Footer.AboutText" xml:space="preserve">
+    <value>دستیار هوشمند دانش سازمانی؛ پاسخ‌های دقیق، مستند و قابل پیگیری از دل اسناد شما.</value>
+  </data>
+  <data name="Landing.Footer.Copyright" xml:space="preserve">
+    <value>© ۲۰۲۶ RagAssistant. تمامی حقوق محفوظ است.</value>
+  </data>
+  <data name="Landing.Footer.PreviewDisclaimer" xml:space="preserve">
+    <value>این صفحه پیش‌نمایش رابط کاربری است و سرویس‌های هوش مصنوعی در آن فعال نیستند.</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>یافت نشد</value>
+  </data>
+  <data name="NotFound.Text" xml:space="preserve">
+    <value>متأسفانه محتوایی که به دنبال آن هستید وجود ندارد.</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>خطا.</value>
+  </data>
+  <data name="Error.Subtitle" xml:space="preserve">
+    <value>در حین پردازش درخواست شما خطایی رخ داد.</value>
+  </data>
+  <data name="Error.RequestId" xml:space="preserve">
+    <value>شناسه درخواست:</value>
+  </data>
+  <data name="Error.DevHeading" xml:space="preserve">
+    <value>حالت توسعه</value>
+  </data>
+  <data name="Error.DevIntro" xml:space="preserve">
+    <value>تغییر به محیط Development اطلاعات دقیق‌تری درباره خطای رخ‌داده نمایش می‌دهد.</value>
+  </data>
+  <data name="Error.DevWarning" xml:space="preserve">
+    <value>محیط Development نباید برای برنامه‌های مستقرشده فعال باشد.</value>
+  </data>
+  <data name="Error.DevDetails" xml:space="preserve">
+    <value>این کار می‌تواند اطلاعات حساس ناشی از استثناها را به کاربران نهایی نمایش دهد. برای اشکال‌زدایی محلی، متغیر محیطی ASPNETCORE_ENVIRONMENT را روی Development قرار دهید و برنامه را دوباره راه‌اندازی کنید.</value>
+  </data>
+  <data name="Auth.BrandHomeAria" xml:space="preserve">
+    <value>RagAssistant — صفحه اصلی</value>
+  </data>
+</root>

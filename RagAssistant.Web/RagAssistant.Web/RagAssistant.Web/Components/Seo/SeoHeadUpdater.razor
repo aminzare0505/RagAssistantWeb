@@ -1,0 +1,68 @@
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject SeoService Seo
+@inject IJSRuntime JS
+
+@* Renders no markup; keeps the document head in sync during client-side navigation. *@
+
+@code {
+    private bool _disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        NavigationManager.LocationChanged += HandleLocationChanged;
+
+        await UpdateAsync();
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _ = UpdateAsync();
+    }
+
+    private async Task UpdateAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        var metadata = Seo.GetMetadataForPath(path);
+        var canonical = Seo.GetCanonicalUrl(metadata);
+
+        try
+        {
+            await JS.InvokeVoidAsync("ragSeo.apply", new
+            {
+                title = metadata.Title,
+                description = metadata.Description,
+                robots = metadata.Robots,
+                canonical,
+                openGraph = metadata.IncludeOpenGraph,
+                siteName = SeoCatalog.SiteName,
+                locale = SeoCatalog.OpenGraphLocale,
+            });
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        NavigationManager.LocationChanged -= HandleLocationChanged;
+    }
+}

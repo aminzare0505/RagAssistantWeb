@@ -1,0 +1,86 @@
+@implements IDisposable
+@inject ThemeService Theme
+@inject LocalizationService Loc
+
+<div class="preferences-controls" role="group" aria-label="@Loc["PreferencesLabel"]">
+    <button type="button"
+            class="pref-button"
+            @onclick="ToggleThemeAsync"
+            aria-label="@ThemeActionLabel"
+            aria-pressed="@(Theme.IsDark ? "true" : "false")"
+            title="@ThemeActionLabel">
+        @if (Theme.IsDark)
+        {
+            <svg class="pref-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.7" />
+                <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"
+                      stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+        }
+        else
+        {
+            <svg class="pref-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M20 14.2A7.8 7.8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"
+                      stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            </svg>
+        }
+    </button>
+
+    <label class="pref-language">
+        <span class="visually-hidden">@Loc["LanguageLabel"]</span>
+        <select class="pref-select"
+                aria-label="@Loc["LanguageLabel"]"
+                title="@Loc["LanguageLabel"]"
+                @onchange="OnLanguageChangedAsync">
+            <option value="@LocalizationService.Persian" selected="@(Loc.Language == LocalizationService.Persian)">
+                @Loc["LanguagePersian"]
+            </option>
+            <option value="@LocalizationService.English" selected="@(Loc.Language == LocalizationService.English)">
+                @Loc["LanguageEnglish"]
+            </option>
+        </select>
+    </label>
+</div>
+
+@code {
+    private bool _disposed;
+
+    private string ThemeActionLabel => Theme.IsDark ? Loc["ThemeToggleToLight"] : Loc["ThemeToggleToDark"];
+
+    protected override void OnInitialized()
+    {
+        Theme.Changed += HandleChanged;
+        Loc.Changed += HandleChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await Theme.EnsureInitializedAsync();
+        await Loc.EnsureInitializedAsync();
+    }
+
+    private void HandleChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private Task ToggleThemeAsync() => Theme.ToggleAsync();
+
+    private Task OnLanguageChangedAsync(ChangeEventArgs args)
+        => Loc.SetLanguageAsync(args.Value?.ToString());
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Theme.Changed -= HandleChanged;
+        Loc.Changed -= HandleChanged;
+    }
+}

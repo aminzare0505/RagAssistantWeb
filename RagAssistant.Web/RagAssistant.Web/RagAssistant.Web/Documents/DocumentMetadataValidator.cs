@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using RagAssistant.Client.Generated;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Documents;
 
@@ -25,51 +26,51 @@ public static class DocumentMetadataValidator
             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
         };
 
-    public static IReadOnlyList<string> ValidateFileName(string? fileName, FileType type)
+    public static IReadOnlyList<string> ValidateFileName(string? fileName, FileType type, LocalizationService loc)
     {
         var errors = new List<string>();
         var trimmed = fileName?.Trim();
 
         if (string.IsNullOrEmpty(trimmed))
         {
-            errors.Add("نام فایل الزامی است.");
+            errors.Add(loc["Doc.Validation.FileNameRequired"]);
             return errors;
         }
 
         if (trimmed.Length > MaxFileNameLength)
         {
-            errors.Add($"نام فایل نباید بیشتر از {MaxFileNameLength} نویسه باشد.");
+            errors.Add(loc["Doc.Validation.FileNameTooLong", MaxFileNameLength]);
             return errors;
         }
 
         if (trimmed.IndexOfAny(InvalidFileNameCharacters) >= 0
             || !string.Equals(trimmed, Path.GetFileName(trimmed), StringComparison.Ordinal))
         {
-            errors.Add("نام فایل نباید شامل مسیر یا نویسه‌های غیرمجاز باشد.");
+            errors.Add(loc["Doc.Validation.FileNameInvalid"]);
         }
 
         var deviceNameCandidate = trimmed.Split('.', StringSplitOptions.None)[0].TrimEnd(' ');
 
         if (ReservedDeviceNames.Contains(deviceNameCandidate))
         {
-            errors.Add("نام فایل نباید نام دستگاه رزروشده باشد.");
+            errors.Add(loc["Doc.Validation.FileNameReserved"]);
         }
 
         var extension = Path.GetExtension(trimmed);
 
         if (string.IsNullOrEmpty(extension))
         {
-            errors.Add("نام فایل باید پسوند پشتیبانی‌شده داشته باشد.");
+            errors.Add(loc["Doc.Validation.FileNameExtensionRequired"]);
         }
         else if (DocumentTypeInfo.TypeFromFileName(trimmed) != type)
         {
-            errors.Add("پسوند فایل باید با نوع سند مطابقت داشته باشد.");
+            errors.Add(loc["Doc.Validation.FileNameExtensionMismatch"]);
         }
 
         return errors;
     }
 
-    public static IReadOnlyList<string> ValidateCollectionName(string? collectionName)
+    public static IReadOnlyList<string> ValidateCollectionName(string? collectionName, LocalizationService loc)
     {
         if (string.IsNullOrWhiteSpace(collectionName))
         {
@@ -80,11 +81,11 @@ public static class DocumentMetadataValidator
 
         if (trimmed.Length > MaxCollectionNameLength)
         {
-            return [$"نام مجموعه نباید بیشتر از {MaxCollectionNameLength} نویسه باشد."];
+            return [loc["Doc.Validation.CollectionTooLong", MaxCollectionNameLength]];
         }
 
         return CollectionNamePattern.IsMatch(trimmed)
             ? []
-            : ["نام مجموعه فقط می‌تواند شامل حروف، ارقام، زیرخط و خط تیره باشد."];
+            : [loc["Doc.Validation.CollectionInvalid"]];
     }
 }

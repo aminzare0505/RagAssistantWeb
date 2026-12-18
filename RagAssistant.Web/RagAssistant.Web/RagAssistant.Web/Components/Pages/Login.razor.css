@@ -4,10 +4,7 @@
     align-items: center;
     justify-content: center;
     padding: clamp(1rem, 4vw, 3rem);
-    background:
-        radial-gradient(1100px 520px at 12% -10%, rgba(37, 140, 251, 0.16), transparent 60%),
-        radial-gradient(900px 480px at 100% 0%, rgba(58, 6, 71, 0.12), transparent 55%),
-        linear-gradient(180deg, #f7f9fc 0%, #eef2f8 100%);
+    background: var(--ra-auth-bg);
 }
 
 .login-shell {
@@ -20,7 +17,7 @@
 }
 
 .login-intro {
-    color: #1f2937;
+    color: var(--ra-text-strong);
 }
 
 .login-badge {
@@ -30,8 +27,8 @@
     width: 3rem;
     height: 3rem;
     border-radius: 0.85rem;
-    background: linear-gradient(135deg, #1b6ec2, #3a0647);
-    color: #fff;
+    background: var(--ra-gradient-auth);
+    color: var(--ra-text-inverse);
     font-weight: 700;
     font-size: 0.78rem;
     letter-spacing: 0.06em;
@@ -47,7 +44,7 @@
 
 .login-tagline {
     font-size: 1.05rem;
-    color: #4b5563;
+    color: var(--ra-text-muted);
     max-width: 30rem;
     margin-bottom: 0;
 }
@@ -55,7 +52,7 @@
 .login-points {
     margin: 1.5rem 0 0;
     padding-left: 1.1rem;
-    color: #4b5563;
+    color: var(--ra-text-muted);
 }
 
 .login-points li {

@@ -18,8 +18,8 @@
     width: 2.1rem;
     height: 2.1rem;
     border-radius: 12px;
-    background: linear-gradient(135deg, #5b68eb, #28e1fd);
-    color: #fff;
+    background: linear-gradient(135deg, var(--ra-purple), var(--ra-cyan));
+    color: var(--ra-text-inverse);
     font-size: 0.66rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -27,7 +27,7 @@
 }
 
 .is-user .chat-avatar {
-    background: linear-gradient(135deg, #2f6fd0, #4b8ef1);
+    background: linear-gradient(135deg, var(--ra-blue-dark), var(--ra-blue));
     box-shadow: 0 6px 14px rgba(47, 111, 208, 0.22);
 }
 
@@ -35,18 +35,18 @@
     min-width: 0;
     max-width: min(44rem, 88%);
     padding: 0.7rem 0.9rem 0.75rem;
-    background: #fff;
-    border: 1px solid var(--chat-line, #e3ecf8);
+    background: var(--ra-surface);
+    border: 1px solid var(--chat-line, var(--ra-border));
     border-radius: 16px 16px 16px 6px;
-    box-shadow: 0 4px 14px rgba(36, 59, 83, 0.05);
+    box-shadow: var(--ra-shadow-sm);
 }
 
 .is-user .chat-bubble {
     margin-inline-start: auto;
-    background: linear-gradient(105deg, #5b68eb 0%, #28e1fd 100%);
+    background: var(--ra-gradient);
     border-color: transparent;
     border-radius: 16px 16px 6px 16px;
-    color: #fff;
+    color: var(--ra-text-inverse);
     box-shadow: 0 8px 20px rgba(75, 142, 241, 0.24);
 }
 
@@ -61,43 +61,43 @@
 .chat-role {
     font-size: 0.74rem;
     font-weight: 700;
-    color: var(--chat-ink, #243b53);
+    color: var(--chat-ink, var(--ra-text));
 }
 
 .is-user .chat-role,
 .is-user .chat-time,
 .is-user .chat-message-body {
-    color: #fff;
+    color: var(--ra-text-inverse);
 }
 
 .chat-time {
     font-size: 0.7rem;
-    color: var(--chat-muted, #7b8798);
+    color: var(--chat-muted, var(--ra-text-muted));
 }
 
 .chat-badge {
     padding: 0.1rem 0.45rem;
     border-radius: 999px;
-    background: var(--chat-tint-strong, #e8f1ff);
-    color: var(--chat-blue-dark, #2f6fd0);
+    background: var(--chat-tint-strong, var(--ra-blue-tint));
+    color: var(--chat-blue-dark, var(--ra-blue-dark));
     font-size: 0.66rem;
     font-weight: 600;
 }
 
 .is-user .chat-badge {
     background: rgba(255, 255, 255, 0.22);
-    color: #fff;
+    color: var(--ra-text-inverse);
 }
 
 .chat-badge-warn {
-    background: #fdf0d5;
-    color: #8a5a10;
+    background: var(--ra-warning-bg);
+    color: var(--ra-warning-text);
 }
 
 .chat-message-body {
     font-size: 0.9rem;
     line-height: 1.95;
-    color: var(--chat-body, #33465e);
+    color: var(--chat-body, var(--ra-text-body));
     overflow-wrap: anywhere;
 }
 
@@ -125,7 +125,7 @@
     margin: 0.7rem 0 0.35rem;
     font-size: 0.98rem;
     font-weight: 700;
-    color: var(--chat-ink, #243b53);
+    color: var(--chat-ink, var(--ra-text));
 }
 
 .chat-markdown ul,
@@ -141,19 +141,19 @@
 .chat-markdown blockquote {
     margin: 0 0 0.6rem;
     padding: 0.4rem 0.8rem;
-    border-inline-start: 3px solid var(--chat-blue, #4b8ef1);
+    border-inline-start: 3px solid var(--chat-blue, var(--ra-blue));
     border-radius: 8px;
-    background: var(--chat-tint, #f4f8ff);
-    color: var(--chat-body, #33465e);
+    background: var(--chat-tint, var(--ra-surface-3));
+    color: var(--chat-body, var(--ra-text-body));
 }
 
 .chat-markdown hr {
     margin: 0.8rem 0;
-    border-color: var(--chat-line, #e3ecf8);
+    border-color: var(--chat-line, var(--ra-border));
 }
 
 .chat-markdown a {
-    color: var(--chat-blue-dark, #2f6fd0);
+    color: var(--chat-blue-dark, var(--ra-blue-dark));
     text-decoration: underline;
     text-underline-offset: 2px;
 }
@@ -161,8 +161,8 @@
 .chat-markdown code {
     padding: 0.05rem 0.32rem;
     border-radius: 6px;
-    background: var(--chat-tint-strong, #eef4ff);
-    color: #2f4f7a;
+    background: var(--chat-tint-strong, var(--ra-blue-tint));
+    color: var(--ra-code-inline-text);
     font-size: 0.85em;
     direction: ltr;
     unicode-bidi: embed;

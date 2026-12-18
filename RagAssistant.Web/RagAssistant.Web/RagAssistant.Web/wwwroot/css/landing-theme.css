@@ -1,0 +1,141 @@
+/*
+ * Dark-theme adjustments for the landing page's third-party template stylesheet.
+ * The template hard-codes light surfaces and text colors; these overrides map the
+ * major sections onto the shared tokens. Landing content is not translated yet.
+ */
+
+[data-theme="dark"] html,
+[data-theme="dark"] body {
+    background-color: var(--ra-bg);
+}
+
+[data-theme="dark"] .landing-page {
+    background: var(--ra-bg);
+    color: var(--ra-text-body);
+}
+
+[data-theme="dark"] .landing-page .main-banner,
+[data-theme="dark"] .landing-page .services,
+[data-theme="dark"] .landing-page .about-us,
+[data-theme="dark"] .landing-page .the-clients,
+[data-theme="dark"] .landing-page .pricing-tables {
+    background-color: transparent;
+}
+
+[data-theme="dark"] .landing-page .header-area {
+    background-color: var(--ra-header-bg);
+    border-bottom: 1px solid var(--ra-border);
+    box-shadow: none;
+}
+
+[data-theme="dark"] .landing-page .header-area .main-nav .nav li a {
+    color: var(--ra-text-body) !important;
+}
+
+[data-theme="dark"] .landing-page .header-area .main-nav .nav li a:hover,
+[data-theme="dark"] .landing-page .header-area .main-nav .nav li a.active {
+    color: var(--ra-blue-dark) !important;
+}
+
+[data-theme="dark"] .landing-page .main-banner .left-content h1,
+[data-theme="dark"] .landing-page .main-banner .left-content h2,
+[data-theme="dark"] .landing-page .section-heading h4,
+[data-theme="dark"] .landing-page .about-us .box-item h4 a,
+[data-theme="dark"] .landing-page .menu .thumb h4,
+[data-theme="dark"] .landing-page .pricing-item-regular h4,
+[data-theme="dark"] .landing-page .pricing-item-pro h4,
+[data-theme="dark"] .landing-page .the-clients .nacc .thumb .down-content .right-content h4 {
+    color: var(--ra-text-strong);
+}
+
+[data-theme="dark"] .landing-page .main-banner .left-content p,
+[data-theme="dark"] .landing-page .section-heading p,
+[data-theme="dark"] .landing-page .about-us p,
+[data-theme="dark"] .landing-page .about-us .box-item p,
+[data-theme="dark"] .landing-page .the-clients .section-heading p,
+[data-theme="dark"] .landing-page .pricing-tables .section-heading p {
+    color: var(--ra-text-muted);
+}
+
+[data-theme="dark"] .landing-page .service-item,
+[data-theme="dark"] .landing-page .about-us .box-item,
+[data-theme="dark"] .landing-page .pricing-item-regular,
+[data-theme="dark"] .landing-page .pricing-item-pro {
+    background-color: var(--ra-surface);
+    color: var(--ra-text-body);
+    box-shadow: var(--ra-shadow-md);
+}
+
+[data-theme="dark"] .landing-page .service-item h4,
+[data-theme="dark"] .landing-page .pricing-item-regular .price,
+[data-theme="dark"] .landing-page .pricing-item-pro .price,
+[data-theme="dark"] .landing-page .pricing-item-regular ul li,
+[data-theme="dark"] .landing-page .pricing-item-pro ul li {
+    color: var(--ra-text-body);
+}
+
+[data-theme="dark"] .landing-page .pricing-item-pro {
+    border: 1px solid var(--ra-border-strong);
+}
+
+[data-theme="dark"] .landing-page .pricing-item-regular ul li.non-function,
+[data-theme="dark"] .landing-page .pricing-item-pro ul li.non-function {
+    color: var(--ra-text-subtle);
+}
+
+[data-theme="dark"] .landing-page .menu .thumb span.date,
+[data-theme="dark"] .landing-page .menu .thumb span.category,
+[data-theme="dark"] .landing-page .menu .thumb span.rating,
+[data-theme="dark"] .landing-page .menu .thumb i,
+[data-theme="dark"] .landing-page .the-clients .nacc .thumb .down-content .right-content span {
+    color: var(--ra-text-muted);
+}
+
+[data-theme="dark"] .landing-page .the-clients .nacc .thumb .client-content p,
+[data-theme="dark"] .landing-page .the-clients ul.nacc li {
+    color: var(--ra-text-body);
+}
+
+[data-theme="dark"] .landing-page .rag-preview {
+    background: var(--ra-surface);
+    border-color: var(--ra-border);
+    box-shadow: var(--ra-shadow-lg);
+}
+
+[data-theme="dark"] .landing-page .rag-preview-top,
+[data-theme="dark"] .landing-page .rag-citations {
+    border-color: var(--ra-border);
+}
+
+[data-theme="dark"] .landing-page .rag-message-bot {
+    background: var(--ra-surface-3);
+}
+
+[data-theme="dark"] .landing-page .rag-chip,
+[data-theme="dark"] .landing-page .landing-eyebrow {
+    background: var(--ra-blue-soft);
+    color: var(--ra-blue-dark);
+}
+
+[data-theme="dark"] .landing-page footer #newsletter,
+[data-theme="dark"] .landing-page footer {
+    color: var(--ra-text-body);
+}
+
+[data-theme="dark"] .landing-page .header-area .main-nav .nav {
+    background: var(--ra-surface);
+}
+
+[data-theme="dark"] .landing-page .header-area .main-nav .nav li {
+    background: var(--ra-surface);
+    border-bottom-color: var(--ra-border);
+}
+
+[data-theme="dark"] .landing-page .header-area .main-nav .nav li a {
+    background: var(--ra-surface-3) !important;
+    color: var(--ra-text-body) !important;
+}
+
+[data-theme="dark"] .landing-page .header-area .main-nav .nav li a:hover {
+    background: var(--ra-surface-hover) !important;
+}

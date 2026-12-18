@@ -1,5 +1,6 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject LocalizationService Loc
 
 <div class="chat-composer">
     <ChatDocumentPicker Selected="SelectedDocuments"
@@ -8,21 +9,21 @@
 
     <div class="chat-operation-row" dir="@OperationDirection">
         <label class="chat-operation-label" for="chat-operation-select">
-            @ChatOperationText.SectionLabel(Language)
+            @ChatOperationText.SectionLabel(Loc)
         </label>
 
         <span class="chat-operation-field">
             <select id="chat-operation-select"
                     class="chat-operation-select"
                     value="@((int)Operation)"
-                    title="@ChatOperationText.Description(Operation, Language)"
+                    title="@ChatOperationText.Description(Operation, Loc)"
                     aria-describedby="chat-operation-hint"
                     disabled="@(Disabled || IsStreaming)"
                     @onchange="OnOperationChangedAsync">
                 @foreach (var choice in ChatOperations.All)
                 {
                     <option value="@((int)choice)" selected="@(choice == Operation)">
-                        @ChatOperationText.Label(choice, Language)
+                        @ChatOperationText.Label(choice, Loc)
                     </option>
                 }
             </select>
@@ -30,37 +31,37 @@
         </span>
 
         <span class="chat-operation-hint" id="chat-operation-hint">
-            @ChatOperationText.Description(Operation, Language)
+            @ChatOperationText.Description(Operation, Loc)
         </span>
 
         @if (ShowsDocumentRequirement)
         {
             <span class="chat-operation-warning" role="status">
-                @ChatOperationText.MissingDocumentsHint(Language)
+                @ChatOperationText.MissingDocumentsHint(Loc)
             </span>
         }
     </div>
 
     <div class="chat-input-shell">
-        <label class="visually-hidden" for="chat-input">پیام</label>
+        <label class="visually-hidden" for="chat-input">@Loc["Chat.UI.MessageLabel"]</label>
         <textarea id="chat-input"
                   class="chat-input"
                   rows="2"
                   maxlength="100000"
-                  placeholder="سؤال خود را درباره اسناد بنویسید…"
+                  placeholder="@Loc["Chat.UI.Placeholder"]"
                   @bind="_text"
                   @bind:event="oninput"
                   disabled="@Disabled"
                   @ref="_textarea"></textarea>
 
         <div class="chat-composer-actions">
-            <span class="chat-hint">Enter ارسال · Shift + Enter خط جدید</span>
+            <span class="chat-hint">@Loc["Chat.UI.ComposerHint"]</span>
 
             @if (IsStreaming)
             {
                 <button type="button" class="chat-stop-button" @onclick="OnStop">
                     <span class="chat-stop-icon" aria-hidden="true">&#9632;</span>
-                    توقف
+                    @Loc["Chat.UI.Stop"]
                 </button>
             }
             else
@@ -69,7 +70,7 @@
                         class="chat-send-button"
                         @onclick="SubmitAsync"
                         disabled="@(!CanSend || string.IsNullOrWhiteSpace(_text))">
-                    ارسال
+                    @Loc["Chat.UI.Send"]
                 </button>
             }
         </div>
@@ -128,7 +129,7 @@
     private string _text = string.Empty;
     private bool _focusRequested = true;
 
-    private string OperationDirection => ChatOperationText.Direction(Language);
+    private string OperationDirection => Loc.Direction;
 
     /// <summary>
     /// The document operations act on explicitly selected documents. The hint is advisory only:

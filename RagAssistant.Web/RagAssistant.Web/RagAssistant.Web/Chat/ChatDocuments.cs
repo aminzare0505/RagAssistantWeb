@@ -1,5 +1,6 @@
 using RagAssistant.Client.Generated;
 using RagAssistant.Web.Documents;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Chat;
 
@@ -28,17 +29,17 @@ public static class ChatDocuments
         => documents is null ? [] : documents.Where(IsRetrievable).ToList();
 
     /// <summary>Display name for a document, falling back to its id (locale of the chat page).</summary>
-    public static string DisplayName(DocumentDto document)
-        => string.IsNullOrWhiteSpace(document.FileName) ? $"سند #{document.Id}" : document.FileName!.Trim();
+    public static string DisplayName(DocumentDto document, LocalizationService loc)
+        => string.IsNullOrWhiteSpace(document.FileName) ? loc["Chat.DocumentFallback", document.Id] : document.FileName!.Trim();
 
     /// <summary>Short file type badge (PDF, DOC, …) taken from the existing projection.</summary>
     public static string TypeLabel(DocumentDto document) => DocumentTypeInfo.From(document.Type).ShortLabel;
 
     /// <summary>Status label for the statuses the picker can show.</summary>
-    public static string StatusLabel(DocumentDto document) => (int)document.Status switch
+    public static string StatusLabel(DocumentDto document, LocalizationService loc) => (int)document.Status switch
     {
-        IndexedStatus => "ایندکس‌شده",
-        ProcessedStatus => "پردازش‌شده",
-        _ => "قابل استفاده نیست",
+        IndexedStatus => loc["Chat.Status.Indexed"],
+        ProcessedStatus => loc["Chat.Status.Processed"],
+        _ => loc["Chat.Status.Unavailable"],
     };
 }

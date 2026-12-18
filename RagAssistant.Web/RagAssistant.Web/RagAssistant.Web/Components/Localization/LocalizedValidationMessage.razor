@@ -1,0 +1,68 @@
+@typeparam TValue
+@implements IDisposable
+@inject LocalizationService Loc
+
+@if (_messages.Count > 0)
+{
+    <div class="@CssClass">@string.Join(" ", _messages.Select(Translate))</div>
+}
+
+@code {
+    [CascadingParameter]
+    private EditContext? CurrentEditContext { get; set; }
+
+    [Parameter]
+    public Expression<Func<TValue>>? For { get; set; }
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    private readonly List<string> _messages = [];
+    private FieldIdentifier _fieldIdentifier;
+
+    protected override void OnInitialized()
+    {
+        if (CurrentEditContext is null)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(LocalizedValidationMessage<TValue>)} requires a cascading parameter of type {nameof(EditContext)}.");
+        }
+
+        if (For is null)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(LocalizedValidationMessage<TValue>)} requires a value for the {nameof(For)} parameter.");
+        }
+
+        _fieldIdentifier = FieldIdentifier.Create(For);
+        CurrentEditContext.OnValidationStateChanged += HandleValidationStateChanged;
+        UpdateMessages();
+    }
+
+    private void HandleValidationStateChanged(object? sender, ValidationStateChangedEventArgs args)
+    {
+        UpdateMessages();
+        StateHasChanged();
+    }
+
+    private void UpdateMessages()
+    {
+        _messages.Clear();
+
+        if (CurrentEditContext is not null)
+        {
+            _messages.AddRange(CurrentEditContext.GetValidationMessages(_fieldIdentifier));
+        }
+    }
+
+    private string Translate(string message)
+        => message.StartsWith("Validation.", StringComparison.Ordinal) ? Loc[message] : message;
+
+    public void Dispose()
+    {
+        if (CurrentEditContext is not null)
+        {
+            CurrentEditContext.OnValidationStateChanged -= HandleValidationStateChanged;
+        }
+    }
+}

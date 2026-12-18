@@ -1,0 +1,1308 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BrandTagline" xml:space="preserve">
+    <value>Intelligent Document Assistant</value>
+  </data>
+  <data name="NavHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="NavChat" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="NavDocuments" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="MainNavigationLabel" xml:space="preserve">
+    <value>Main navigation</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="SessionChecking" xml:space="preserve">
+    <value>Checking your session…</value>
+  </data>
+  <data name="UnexpectedError" xml:space="preserve">
+    <value>An unexpected error has occurred.</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="PreferencesLabel" xml:space="preserve">
+    <value>Display preferences</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeToggleToDark" xml:space="preserve">
+    <value>Switch to dark theme</value>
+  </data>
+  <data name="ThemeToggleToLight" xml:space="preserve">
+    <value>Switch to light theme</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="LanguagePersian" xml:space="preserve">
+    <value>فارسی</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="HomeTitle" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="HomeGreeting" xml:space="preserve">
+    <value>Hello, {0}.</value>
+  </data>
+  <data name="HomeSignedInNote" xml:space="preserve">
+    <value>You are signed in. The application uses your account permissions for every request to the API.</value>
+  </data>
+  <data name="HomeRoles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="HomePermissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="HomeNoRoles" xml:space="preserve">
+    <value>No roles were issued for this account.</value>
+  </data>
+  <data name="HomeNoPermissions" xml:space="preserve">
+    <value>No permissions were issued for this account.</value>
+  </data>
+  <data name="RedirectingToSignIn" xml:space="preserve">
+    <value>Redirecting to sign in…</value>
+  </data>
+  <data name="Validation.UsernameRequired" xml:space="preserve">
+    <value>Enter your username.</value>
+  </data>
+  <data name="Validation.UsernameTooLong" xml:space="preserve">
+    <value>The username is too long.</value>
+  </data>
+  <data name="Validation.PasswordRequired" xml:space="preserve">
+    <value>Enter your password.</value>
+  </data>
+  <data name="Validation.EmailRequired" xml:space="preserve">
+    <value>Enter your email address.</value>
+  </data>
+  <data name="Validation.EmailInvalid" xml:space="preserve">
+    <value>Enter a valid email address.</value>
+  </data>
+  <data name="Validation.EmailTooLong" xml:space="preserve">
+    <value>The email address is too long.</value>
+  </data>
+  <data name="Validation.PasswordConfirmationRequired" xml:space="preserve">
+    <value>Re-enter your password.</value>
+  </data>
+  <data name="Validation.PasswordMismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Auth.Msg.InvalidCredentials" xml:space="preserve">
+    <value>The username or password is incorrect.</value>
+  </data>
+  <data name="Auth.Msg.Forbidden" xml:space="preserve">
+    <value>This account is not allowed to sign in.</value>
+  </data>
+  <data name="Auth.Msg.BadRequest" xml:space="preserve">
+    <value>The sign-in request was rejected. Check your details and try again.</value>
+  </data>
+  <data name="Auth.Msg.TooManyRequests" xml:space="preserve">
+    <value>Too many sign-in attempts. Wait a moment and try again.</value>
+  </data>
+  <data name="Auth.Msg.ServerError" xml:space="preserve">
+    <value>The server could not complete the request. Please try again later.</value>
+  </data>
+  <data name="Auth.Msg.NetworkError" xml:space="preserve">
+    <value>The server is unreachable. Check your connection and try again.</value>
+  </data>
+  <data name="Auth.Msg.Timeout" xml:space="preserve">
+    <value>The server took too long to respond. Please try again.</value>
+  </data>
+  <data name="Auth.Msg.Cancelled" xml:space="preserve">
+    <value>The sign-in attempt was cancelled.</value>
+  </data>
+  <data name="Auth.Msg.Unexpected" xml:space="preserve">
+    <value>Sign-in failed unexpectedly. Please try again.</value>
+  </data>
+  <data name="Auth.Msg.RegistrationBadRequest" xml:space="preserve">
+    <value>The registration details were rejected. Check the username, email and password.</value>
+  </data>
+  <data name="Auth.Msg.AccountExists" xml:space="preserve">
+    <value>An account with this username or email address already exists.</value>
+  </data>
+  <data name="Auth.Msg.RegistrationCancelled" xml:space="preserve">
+    <value>The registration attempt was cancelled.</value>
+  </data>
+  <data name="Auth.Msg.RegistrationUnexpected" xml:space="preserve">
+    <value>Registration failed unexpectedly. Please try again.</value>
+  </data>
+  <data name="Auth.Msg.SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again.</value>
+  </data>
+  <data name="Auth.Msg.SignOutFailed" xml:space="preserve">
+    <value>Signing out locally. The server could not be notified.</value>
+  </data>
+  <data name="Auth.UI.StoryEyebrow" xml:space="preserve">
+    <value>Intelligent organizational document assistant</value>
+  </data>
+  <data name="Auth.Login.StoryTitleLine1" xml:space="preserve">
+    <value>Your organization's knowledge,</value>
+  </data>
+  <data name="Auth.Login.StoryTitleLine2" xml:space="preserve">
+    <value>one question away</value>
+  </data>
+  <data name="Auth.Login.StoryText" xml:space="preserve">
+    <value>Search your documents with RagAssistant, get sourced answers, and reach your organization's knowledge in a secure, unified workspace.</value>
+  </data>
+  <data name="Auth.Login.Point1" xml:space="preserve">
+    <value>Answers grounded in your documents</value>
+  </data>
+  <data name="Auth.Login.Point2" xml:space="preserve">
+    <value>Secure, role-based access</value>
+  </data>
+  <data name="Auth.Login.Point3" xml:space="preserve">
+    <value>Unified document and chat management</value>
+  </data>
+  <data name="Auth.Login.CardTitle" xml:space="preserve">
+    <value>Sign in to your account</value>
+  </data>
+  <data name="Auth.Login.CardSubtitle" xml:space="preserve">
+    <value>Enter your username and password to continue.</value>
+  </data>
+  <data name="Auth.Login.RegisteredSuccess" xml:space="preserve">
+    <value>Your account was created successfully. You can sign in now.</value>
+  </data>
+  <data name="Auth.UsernameLabel" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Auth.UsernamePlaceholder" xml:space="preserve">
+    <value>Enter your username</value>
+  </data>
+  <data name="Auth.PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Auth.PasswordPlaceholder" xml:space="preserve">
+    <value>Enter your password</value>
+  </data>
+  <data name="Auth.ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Auth.HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="Auth.ShowConfirmPassword" xml:space="preserve">
+    <value>Show password confirmation</value>
+  </data>
+  <data name="Auth.HideConfirmPassword" xml:space="preserve">
+    <value>Hide password confirmation</value>
+  </data>
+  <data name="Auth.SigningIn" xml:space="preserve">
+    <value>Signing in…</value>
+  </data>
+  <data name="Auth.SignInSubmit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Auth.SecurityNote" xml:space="preserve">
+    <value>Your session is kept with protected storage and a secure connection.</value>
+  </data>
+  <data name="Auth.NoAccount" xml:space="preserve">
+    <value>Don't have an account?</value>
+  </data>
+  <data name="Auth.CreateAccount" xml:space="preserve">
+    <value>Create an account</value>
+  </data>
+  <data name="Auth.Register.StoryEyebrow" xml:space="preserve">
+    <value>Get started with RagAssistant</value>
+  </data>
+  <data name="Auth.Register.StoryTitleLine1" xml:space="preserve">
+    <value>Welcome to your</value>
+  </data>
+  <data name="Auth.Register.StoryTitleLine2" xml:space="preserve">
+    <value>organizational knowledge workspace</value>
+  </data>
+  <data name="Auth.Register.StoryText" xml:space="preserve">
+    <value>Create an account to search organizational documents, receive sourced answers, and manage your conversations in a secure environment.</value>
+  </data>
+  <data name="Auth.Register.Point1" xml:space="preserve">
+    <value>Semantic search across organizational documents</value>
+  </data>
+  <data name="Auth.Register.Point2" xml:space="preserve">
+    <value>Answers with source references</value>
+  </data>
+  <data name="Auth.Register.Point3" xml:space="preserve">
+    <value>Managed, role-based access</value>
+  </data>
+  <data name="Auth.Register.CardTitle" xml:space="preserve">
+    <value>Create your account</value>
+  </data>
+  <data name="Auth.Register.CardSubtitle" xml:space="preserve">
+    <value>Enter your account details below to get started.</value>
+  </data>
+  <data name="Auth.Register.UsernamePlaceholder" xml:space="preserve">
+    <value>Choose a username</value>
+  </data>
+  <data name="Auth.EmailLabel" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Auth.ConfirmPasswordLabel" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Auth.ConfirmPasswordPlaceholder" xml:space="preserve">
+    <value>Re-enter your password</value>
+  </data>
+  <data name="Auth.CreatingAccount" xml:space="preserve">
+    <value>Creating account…</value>
+  </data>
+  <data name="Auth.RegisterSubmit" xml:space="preserve">
+    <value>Sign up</value>
+  </data>
+  <data name="Auth.TermsNote" xml:space="preserve">
+    <value>By creating an account, you accept the terms of use and privacy policy of the system.</value>
+  </data>
+  <data name="Auth.HaveAccount" xml:space="preserve">
+    <value>Already have an account?</value>
+  </data>
+  <data name="Auth.SignInLink" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Doc.Msg.ListFailed" xml:space="preserve">
+    <value>The document list could not be loaded.</value>
+  </data>
+  <data name="Doc.Msg.DetailsFailed" xml:space="preserve">
+    <value>The document details could not be loaded.</value>
+  </data>
+  <data name="Doc.Msg.UploadFailed" xml:space="preserve">
+    <value>The document upload failed.</value>
+  </data>
+  <data name="Doc.Msg.UpdateFailed" xml:space="preserve">
+    <value>The document update failed.</value>
+  </data>
+  <data name="Doc.Msg.DeleteFailed" xml:space="preserve">
+    <value>The document could not be deleted.</value>
+  </data>
+  <data name="Doc.Msg.UploadSucceeded" xml:space="preserve">
+    <value>The document was uploaded and is waiting to be processed.</value>
+  </data>
+  <data name="Doc.Msg.UpdateSucceeded" xml:space="preserve">
+    <value>The document information was updated.</value>
+  </data>
+  <data name="Doc.Msg.DeleteSucceeded" xml:space="preserve">
+    <value>The document was deleted.</value>
+  </data>
+  <data name="Doc.Msg.ValidationFailed" xml:space="preserve">
+    <value>Some values are not valid. Check the form and try again.</value>
+  </data>
+  <data name="Doc.Msg.NotFound" xml:space="preserve">
+    <value>This document no longer exists; it may have been deleted.</value>
+  </data>
+  <data name="Doc.Msg.Conflict" xml:space="preserve">
+    <value>This document is used in chat messages and cannot be deleted.</value>
+  </data>
+  <data name="Doc.Msg.SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again to continue.</value>
+  </data>
+  <data name="Doc.Msg.Forbidden" xml:space="preserve">
+    <value>Your account is not allowed to perform this action.</value>
+  </data>
+  <data name="Doc.Msg.ServerError" xml:space="preserve">
+    <value>The server could not complete the request. Please try again later.</value>
+  </data>
+  <data name="Doc.Msg.NetworkError" xml:space="preserve">
+    <value>The server is unreachable. Check your connection and try again.</value>
+  </data>
+  <data name="Doc.Msg.Timeout" xml:space="preserve">
+    <value>The server took too long to respond. Please try again.</value>
+  </data>
+  <data name="Doc.Msg.Cancelled" xml:space="preserve">
+    <value>The operation was cancelled.</value>
+  </data>
+  <data name="Doc.Msg.Unexpected" xml:space="preserve">
+    <value>The operation failed unexpectedly. Try again.</value>
+  </data>
+  <data name="Doc.Msg.FileRequired" xml:space="preserve">
+    <value>Select a file to upload.</value>
+  </data>
+  <data name="Doc.Msg.UnsupportedFileType" xml:space="preserve">
+    <value>Only PDF, Word, Excel, text and CSV files can be uploaded.</value>
+  </data>
+  <data name="Doc.Msg.FileTooLarge" xml:space="preserve">
+    <value>The selected file is too large to upload from this browser.</value>
+  </data>
+  <data name="Doc.UI.Eyebrow" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="Doc.UI.Title" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Doc.UI.Subtitle" xml:space="preserve">
+    <value>Upload files the assistant can search and keep their information up to date.</value>
+  </data>
+  <data name="Doc.UI.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Doc.UI.Upload" xml:space="preserve">
+    <value>Upload document</value>
+  </data>
+  <data name="Doc.UI.ToolbarAria" xml:space="preserve">
+    <value>Search and display documents</value>
+  </data>
+  <data name="Doc.UI.SearchLabel" xml:space="preserve">
+    <value>Search documents</value>
+  </data>
+  <data name="Doc.UI.SearchPlaceholder" xml:space="preserve">
+    <value>Search by file name or collection</value>
+  </data>
+  <data name="Doc.UI.ClearSearch" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Doc.UI.ClearSearchAria" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="Doc.UI.PageSizeLabel" xml:space="preserve">
+    <value>Documents per page</value>
+  </data>
+  <data name="Doc.UI.PerPage" xml:space="preserve">
+    <value>{0} per page</value>
+  </data>
+  <data name="Doc.UI.Count" xml:space="preserve">
+    <value>{0} documents</value>
+  </data>
+  <data name="Doc.UI.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Doc.UI.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Doc.UI.TableCaption" xml:space="preserve">
+    <value>Documents available to the assistant</value>
+  </data>
+  <data name="Doc.UI.ColDocument" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="Doc.UI.ColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Doc.UI.ColSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Doc.UI.ColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Doc.UI.ColDate" xml:space="preserve">
+    <value>Date added</value>
+  </data>
+  <data name="Doc.UI.ColActions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Doc.UI.EmptySearchTitle" xml:space="preserve">
+    <value>No documents match your search</value>
+  </data>
+  <data name="Doc.UI.EmptySearchText" xml:space="preserve">
+    <value>Try a different file name or collection.</value>
+  </data>
+  <data name="Doc.UI.EmptyTitle" xml:space="preserve">
+    <value>You have no documents yet</value>
+  </data>
+  <data name="Doc.UI.EmptyText" xml:space="preserve">
+    <value>Upload a PDF, Word, Excel, text or CSV file to get started.</value>
+  </data>
+  <data name="Doc.UI.NoCollection" xml:space="preserve">
+    <value>No collection</value>
+  </data>
+  <data name="Doc.UI.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Doc.UI.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Doc.UI.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Doc.UI.DetailsAria" xml:space="preserve">
+    <value>Details for {0}</value>
+  </data>
+  <data name="Doc.UI.EditAria" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="Doc.UI.DeleteAria" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <data name="Doc.UI.Range" xml:space="preserve">
+    <value>Showing {0}–{1} of {2}</value>
+  </data>
+  <data name="Doc.UI.First" xml:space="preserve">
+    <value>First</value>
+  </data>
+  <data name="Doc.UI.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Doc.UI.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Doc.UI.Last" xml:space="preserve">
+    <value>Last</value>
+  </data>
+  <data name="Doc.UI.PageIndicator" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="Doc.UI.UploadDialogTitle" xml:space="preserve">
+    <value>Upload document</value>
+  </data>
+  <data name="Doc.UI.UploadDialogHint" xml:space="preserve">
+    <value>The file is stored by the API and queued for processing. Supported formats: PDF, Word, Excel, text and CSV.</value>
+  </data>
+  <data name="Doc.UI.ChooseFile" xml:space="preserve">
+    <value>Choose file</value>
+  </data>
+  <data name="Doc.UI.NoFileSelected" xml:space="preserve">
+    <value>No file selected · Maximum {0}</value>
+  </data>
+  <data name="Doc.UI.DetectedType" xml:space="preserve">
+    <value>Detected type:</value>
+  </data>
+  <data name="Doc.UI.CollectionLabel" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Doc.UI.Optional" xml:space="preserve">
+    <value>(optional)</value>
+  </data>
+  <data name="Doc.UI.CollectionPlaceholder" xml:space="preserve">
+    <value>e.g. contracts-2026</value>
+  </data>
+  <data name="Doc.UI.CollectionHint" xml:space="preserve">
+    <value>Only letters, digits, underscore and hyphen are allowed.</value>
+  </data>
+  <data name="Doc.UI.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Doc.UI.Uploading" xml:space="preserve">
+    <value>Uploading…</value>
+  </data>
+  <data name="Doc.UI.UploadSubmit" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Doc.UI.DetailsDialogTitle" xml:space="preserve">
+    <value>Document details</value>
+  </data>
+  <data name="Doc.UI.DetailsLoading" xml:space="preserve">
+    <value>Refreshing details…</value>
+  </data>
+  <data name="Doc.UI.FieldId" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="Doc.UI.FieldType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Doc.UI.FieldCollection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Doc.UI.FieldSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Doc.UI.FieldDate" xml:space="preserve">
+    <value>Date added</value>
+  </data>
+  <data name="Doc.UI.FieldStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Doc.UI.EditDetails" xml:space="preserve">
+    <value>Edit metadata</value>
+  </data>
+  <data name="Doc.UI.EditDialogTitle" xml:space="preserve">
+    <value>Edit document</value>
+  </data>
+  <data name="Doc.UI.FileNameLabel" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="Doc.UI.FileNameHint" xml:space="preserve">
+    <value>The file extension must remain compatible with the document type.</value>
+  </data>
+  <data name="Doc.UI.ReadOnly" xml:space="preserve">
+    <value>(read-only)</value>
+  </data>
+  <data name="Doc.UI.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Doc.UI.SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Doc.UI.DeleteDialogTitle" xml:space="preserve">
+    <value>Delete document</value>
+  </data>
+  <data name="Doc.UI.DeleteConfirmBefore" xml:space="preserve">
+    <value>Delete </value>
+  </data>
+  <data name="Doc.UI.DeleteConfirmAfter" xml:space="preserve">
+    <value>?</value>
+  </data>
+  <data name="Doc.UI.DeleteHint" xml:space="preserve">
+    <value>The document and its indexed content will be deleted. Documents used in chat messages cannot be deleted.</value>
+  </data>
+  <data name="Doc.UI.Deleting" xml:space="preserve">
+    <value>Deleting…</value>
+  </data>
+  <data name="Doc.UI.DeleteSubmit" xml:space="preserve">
+    <value>Delete document</value>
+  </data>
+  <data name="Doc.UI.UploadNotice" xml:space="preserve">
+    <value>Document uploaded and queued for processing: «{0}»</value>
+  </data>
+  <data name="Doc.Type.Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Doc.Type.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Doc.Status.Uploaded" xml:space="preserve">
+    <value>Uploaded</value>
+  </data>
+  <data name="Doc.Status.Indexed" xml:space="preserve">
+    <value>Indexed</value>
+  </data>
+  <data name="Doc.Status.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Doc.Status.Processing" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Doc.Status.Processed" xml:space="preserve">
+    <value>Processed</value>
+  </data>
+  <data name="Doc.Status.Deleting" xml:space="preserve">
+    <value>Deleting</value>
+  </data>
+  <data name="Doc.Status.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Doc.Status.DescUploaded" xml:space="preserve">
+    <value>Stored and waiting to be processed.</value>
+  </data>
+  <data name="Doc.Status.DescIndexed" xml:space="preserve">
+    <value>Indexed and available to search.</value>
+  </data>
+  <data name="Doc.Status.DescFailed" xml:space="preserve">
+    <value>Processing failed and the document needs attention.</value>
+  </data>
+  <data name="Doc.Status.DescProcessing" xml:space="preserve">
+    <value>Being processed and indexed.</value>
+  </data>
+  <data name="Doc.Status.DescProcessed" xml:space="preserve">
+    <value>Processed successfully.</value>
+  </data>
+  <data name="Doc.Status.DescDeleting" xml:space="preserve">
+    <value>Queued for removal.</value>
+  </data>
+  <data name="Doc.Status.DescUnknown" xml:space="preserve">
+    <value>The status of this document is unknown.</value>
+  </data>
+  <data name="Doc.Format.DisplayFallback" xml:space="preserve">
+    <value>Document #{0}</value>
+  </data>
+  <data name="Doc.Validation.FileNameRequired" xml:space="preserve">
+    <value>File name is required.</value>
+  </data>
+  <data name="Doc.Validation.FileNameTooLong" xml:space="preserve">
+    <value>File name must not exceed {0} characters.</value>
+  </data>
+  <data name="Doc.Validation.FileNameInvalid" xml:space="preserve">
+    <value>File name must not contain a path or invalid characters.</value>
+  </data>
+  <data name="Doc.Validation.FileNameReserved" xml:space="preserve">
+    <value>File name must not be a reserved device name.</value>
+  </data>
+  <data name="Doc.Validation.FileNameExtensionRequired" xml:space="preserve">
+    <value>File name must have a supported extension.</value>
+  </data>
+  <data name="Doc.Validation.FileNameExtensionMismatch" xml:space="preserve">
+    <value>File extension must match the document type.</value>
+  </data>
+  <data name="Doc.Validation.CollectionTooLong" xml:space="preserve">
+    <value>Collection name must not exceed {0} characters.</value>
+  </data>
+  <data name="Doc.Validation.CollectionInvalid" xml:space="preserve">
+    <value>Collection name may only contain letters, digits, underscore and hyphen.</value>
+  </data>
+  <data name="Chat.Msg.ListFailed" xml:space="preserve">
+    <value>Your conversations could not be loaded.</value>
+  </data>
+  <data name="Chat.Msg.DetailsFailed" xml:space="preserve">
+    <value>The conversation could not be loaded.</value>
+  </data>
+  <data name="Chat.Msg.StreamFailed" xml:space="preserve">
+    <value>The assistant response was not completed.</value>
+  </data>
+  <data name="Chat.Msg.EmptyResponse" xml:space="preserve">
+    <value>The assistant returned an empty response.</value>
+  </data>
+  <data name="Chat.Msg.ConversationNotResolved" xml:space="preserve">
+    <value>The response was generated, but the new conversation was not found in your history yet. Start a new conversation to continue.</value>
+  </data>
+  <data name="Chat.Msg.ValidationFailed" xml:space="preserve">
+    <value>The request was not accepted. Check your message and try again.</value>
+  </data>
+  <data name="Chat.Msg.NotFound" xml:space="preserve">
+    <value>This conversation no longer exists.</value>
+  </data>
+  <data name="Chat.Msg.SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again to continue.</value>
+  </data>
+  <data name="Chat.Msg.Forbidden" xml:space="preserve">
+    <value>Your account is not allowed to use chat.</value>
+  </data>
+  <data name="Chat.Msg.ServerError" xml:space="preserve">
+    <value>The server could not complete the request. Please try again in a moment.</value>
+  </data>
+  <data name="Chat.Msg.OperationUnavailable" xml:space="preserve">
+    <value>This operation is not available on the server yet. Pick another operation or use Auto.</value>
+  </data>
+  <data name="Chat.Msg.NetworkError" xml:space="preserve">
+    <value>The server is unreachable. Check your connection and try again.</value>
+  </data>
+  <data name="Chat.Msg.Timeout" xml:space="preserve">
+    <value>The server took too long to respond. Please try again.</value>
+  </data>
+  <data name="Chat.Msg.Unexpected" xml:space="preserve">
+    <value>The request failed unexpectedly. Please try again.</value>
+  </data>
+  <data name="Chat.Msg.Cancelled" xml:space="preserve">
+    <value>The request was cancelled.</value>
+  </data>
+  <data name="Chat.Msg.Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="Chat.Msg.NotSaved" xml:space="preserve">
+    <value>Not saved in history</value>
+  </data>
+  <data name="Chat.Msg.NewConversation" xml:space="preserve">
+    <value>New conversation</value>
+  </data>
+  <data name="Chat.Msg.UntitledConversation" xml:space="preserve">
+    <value>Untitled conversation</value>
+  </data>
+  <data name="Chat.UI.MainAria" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="Chat.UI.ToggleSidebarAria" xml:space="preserve">
+    <value>Show conversation list</value>
+  </data>
+  <data name="Chat.UI.MessagesLoading" xml:space="preserve">
+    <value>Loading messages…</value>
+  </data>
+  <data name="Chat.UI.MessageCount" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="Chat.UI.SubtitleEmpty" xml:space="preserve">
+    <value>Ask about your library documents.</value>
+  </data>
+  <data name="Chat.UI.StreamingStatus" xml:space="preserve">
+    <value>Generating response…</value>
+  </data>
+  <data name="Chat.UI.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Chat.UI.LoadEarlier" xml:space="preserve">
+    <value>Show earlier messages</value>
+  </data>
+  <data name="Chat.UI.EmptyTitle" xml:space="preserve">
+    <value>Start a conversation</value>
+  </data>
+  <data name="Chat.UI.EmptyText" xml:space="preserve">
+    <value>Ask a question about your library documents. Answers are grounded in the sources the assistant retrieves from your documents.</value>
+  </data>
+  <data name="Chat.UI.EmptyHint1" xml:space="preserve">
+    <value>Without selecting a document, the message is sent as general chat.</value>
+  </data>
+  <data name="Chat.UI.EmptyHint2" xml:space="preserve">
+    <value>With one or more documents selected, their document IDs are sent with the request.</value>
+  </data>
+  <data name="Chat.UI.DocumentModeGeneral" xml:space="preserve">
+    <value>General chat</value>
+  </data>
+  <data name="Chat.UI.DocumentModeSelected" xml:space="preserve">
+    <value>{0} selected documents</value>
+  </data>
+  <data name="Chat.UI.SidebarAria" xml:space="preserve">
+    <value>Conversation list</value>
+  </data>
+  <data name="Chat.UI.SidebarTitle" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="Chat.UI.NewChat" xml:space="preserve">
+    <value>+ New chat</value>
+  </data>
+  <data name="Chat.UI.SidebarEmptyTitle" xml:space="preserve">
+    <value>You have no conversations yet.</value>
+  </data>
+  <data name="Chat.UI.SidebarEmptyText" xml:space="preserve">
+    <value>Start a new chat to see its history here.</value>
+  </data>
+  <data name="Chat.UI.LoadMore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Chat.UI.RoleYou" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Chat.UI.RoleAssistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Chat.UI.AvatarUser" xml:space="preserve">
+    <value>U</value>
+  </data>
+  <data name="Chat.UI.StreamingBadge" xml:space="preserve">
+    <value>Writing…</value>
+  </data>
+  <data name="Chat.UI.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Chat.UI.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Chat.UI.SourcesUsed" xml:space="preserve">
+    <value>{0} sources used</value>
+  </data>
+  <data name="Chat.UI.SourcePage" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="Chat.UI.SourceScore" xml:space="preserve">
+    <value>Score {0}</value>
+  </data>
+  <data name="Chat.UI.SourceUnknown" xml:space="preserve">
+    <value>Unknown document</value>
+  </data>
+  <data name="Chat.UI.SourceFallback" xml:space="preserve">
+    <value>Document #{0}</value>
+  </data>
+  <data name="Chat.UI.TypingAria" xml:space="preserve">
+    <value>Assistant is generating a response</value>
+  </data>
+  <data name="Chat.UI.MessageLabel" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Chat.UI.Placeholder" xml:space="preserve">
+    <value>Write your question about the documents…</value>
+  </data>
+  <data name="Chat.UI.ComposerHint" xml:space="preserve">
+    <value>Enter to send · Shift + Enter for a new line</value>
+  </data>
+  <data name="Chat.UI.Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Chat.UI.Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Chat.Operation.SectionLabel" xml:space="preserve">
+    <value>Operation</value>
+  </data>
+  <data name="Chat.Operation.QaLabel" xml:space="preserve">
+    <value>Question &amp; Answer</value>
+  </data>
+  <data name="Chat.Operation.SummarizationLabel" xml:space="preserve">
+    <value>Summarization</value>
+  </data>
+  <data name="Chat.Operation.DocumentAnalysisLabel" xml:space="preserve">
+    <value>Document Analysis</value>
+  </data>
+  <data name="Chat.Operation.KeyPointsLabel" xml:space="preserve">
+    <value>Key Points Extraction</value>
+  </data>
+  <data name="Chat.Operation.AutoLabel" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Chat.Operation.QaDesc" xml:space="preserve">
+    <value>Answer questions using the existing RAG pipeline</value>
+  </data>
+  <data name="Chat.Operation.SummarizationDesc" xml:space="preserve">
+    <value>Summarize selected documents</value>
+  </data>
+  <data name="Chat.Operation.DocumentAnalysisDesc" xml:space="preserve">
+    <value>Analyze the content and structure of selected documents</value>
+  </data>
+  <data name="Chat.Operation.KeyPointsDesc" xml:space="preserve">
+    <value>Extract important points from selected documents</value>
+  </data>
+  <data name="Chat.Operation.AutoDesc" xml:space="preserve">
+    <value>Backend automatically detects your intent</value>
+  </data>
+  <data name="Chat.Operation.MissingDocumentsHint" xml:space="preserve">
+    <value>Select at least one document for this operation.</value>
+  </data>
+  <data name="Chat.Picker.SelectedAria" xml:space="preserve">
+    <value>Selected documents</value>
+  </data>
+  <data name="Chat.Picker.RemoveTitle" xml:space="preserve">
+    <value>Remove document</value>
+  </data>
+  <data name="Chat.Picker.RemoveAria" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Chat.Picker.ClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="Chat.Picker.AddDocument" xml:space="preserve">
+    <value>Add document</value>
+  </data>
+  <data name="Chat.Picker.HintGeneral" xml:space="preserve">
+    <value>No document: general chat</value>
+  </data>
+  <data name="Chat.Picker.HintSelected" xml:space="preserve">
+    <value>{0} documents will be sent with the next message</value>
+  </data>
+  <data name="Chat.Picker.PanelAria" xml:space="preserve">
+    <value>Select document</value>
+  </data>
+  <data name="Chat.Picker.SearchLabel" xml:space="preserve">
+    <value>Search documents</value>
+  </data>
+  <data name="Chat.Picker.SearchPlaceholder" xml:space="preserve">
+    <value>Search your documents…</value>
+  </data>
+  <data name="Chat.Picker.EmptyNoIndexed" xml:space="preserve">
+    <value>There are no indexed documents available to select.</value>
+  </data>
+  <data name="Chat.Picker.EmptyNoMatch" xml:space="preserve">
+    <value>No document with this title was found.</value>
+  </data>
+  <data name="Chat.Picker.LoadMore" xml:space="preserve">
+    <value>Show more documents</value>
+  </data>
+  <data name="Chat.Picker.Note" xml:space="preserve">
+    <value>Only indexed documents in your account are shown in this list.</value>
+  </data>
+  <data name="Chat.Picker.LoadFailed" xml:space="preserve">
+    <value>The documents list could not be loaded.</value>
+  </data>
+  <data name="Chat.Status.Indexed" xml:space="preserve">
+    <value>Indexed</value>
+  </data>
+  <data name="Chat.Status.Processed" xml:space="preserve">
+    <value>Processed</value>
+  </data>
+  <data name="Chat.Status.Unavailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="Chat.DocumentFallback" xml:space="preserve">
+    <value>Document #{0}</value>
+  </data>
+  <data name="Landing.LogoAria" xml:space="preserve">
+    <value>RagAssistant — Home</value>
+  </data>
+  <data name="Landing.Nav.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Landing.Nav.Features" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="Landing.Nav.About" xml:space="preserve">
+    <value>About us</value>
+  </data>
+  <data name="Landing.Nav.Testimonials" xml:space="preserve">
+    <value>Testimonials</value>
+  </data>
+  <data name="Landing.Nav.Plans" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Landing.Nav.SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Landing.MenuToggleAria" xml:space="preserve">
+    <value>Open and close menu</value>
+  </data>
+  <data name="Landing.Hero.Eyebrow" xml:space="preserve">
+    <value>Intelligent organizational document assistant</value>
+  </data>
+  <data name="Landing.Hero.Title" xml:space="preserve">
+    <value>Turn your documents into precise, sourced answers</value>
+  </data>
+  <data name="Landing.Hero.Description" xml:space="preserve">
+    <value>RagAssistant uses retrieval-augmented generation (RAG) to search your documents, find the most reliable passages, and build answers that always reference their source.</value>
+  </data>
+  <data name="Landing.Hero.SignInCta" xml:space="preserve">
+    <value>Sign in to the system</value>
+  </data>
+  <data name="Landing.Hero.FeaturesCta" xml:space="preserve">
+    <value>Explore features</value>
+  </data>
+  <data name="Landing.Hero.PreviewAria" xml:space="preserve">
+    <value>Example conversation with RagAssistant: a contract summary with references to document clauses</value>
+  </data>
+  <data name="Landing.Hero.PreviewUserMessage" xml:space="preserve">
+    <value>Summarize the cooperation contract.</value>
+  </data>
+  <data name="Landing.Hero.PreviewBotMessage" xml:space="preserve">
+    <value>The contract term is 12 months and renewal is subject to agreement by both parties.</value>
+  </data>
+  <data name="Landing.Hero.PreviewSources" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="Landing.Hero.PreviewSource1" xml:space="preserve">
+    <value>Cooperation contract, clause 3</value>
+  </data>
+  <data name="Landing.Hero.PreviewSource2" xml:space="preserve">
+    <value>Appendix A</value>
+  </data>
+  <data name="Landing.Services.TitlePrefix" xml:space="preserve">
+    <value>Key </value>
+  </data>
+  <data name="Landing.Services.TitleEmphasis" xml:space="preserve">
+    <value>features of RagAssistant</value>
+  </data>
+  <data name="Landing.Services.Description" xml:space="preserve">
+    <value>Everything you need to turn your organization's document archive into a fast, accurate and trustworthy answer source, in one unified interface.</value>
+  </data>
+  <data name="Landing.Services.LearnMore" xml:space="preserve">
+    <value>Learn more</value>
+  </data>
+  <data name="Landing.Services.Item1Title" xml:space="preserve">
+    <value>Semantic search</value>
+  </data>
+  <data name="Landing.Services.Item1Desc" xml:space="preserve">
+    <value>Connects your everyday questions to the most relevant passages of your documents, not just exact keywords.</value>
+  </data>
+  <data name="Landing.Services.Item2Title" xml:space="preserve">
+    <value>Sourced answers</value>
+  </data>
+  <data name="Landing.Services.Item2Desc" xml:space="preserve">
+    <value>Every answer is presented with references to the relevant document and section so the result is verifiable and trustworthy.</value>
+  </data>
+  <data name="Landing.Services.Item3Title" xml:space="preserve">
+    <value>Process multiple document types</value>
+  </data>
+  <data name="Landing.Services.Item3Desc" xml:space="preserve">
+    <value>Search PDF, Word and plain-text content in one place and leave information silos behind.</value>
+  </data>
+  <data name="Landing.Services.Item4Title" xml:space="preserve">
+    <value>Access control</value>
+  </data>
+  <data name="Landing.Services.Item4Desc" xml:space="preserve">
+    <value>Access to documents and answers is managed according to the roles and permissions of your organization's users.</value>
+  </data>
+  <data name="Landing.About.TitlePrefix" xml:space="preserve">
+    <value>About </value>
+  </data>
+  <data name="Landing.About.TitleEmphasis" xml:space="preserve">
+    <value>RagAssistant</value>
+  </data>
+  <data name="Landing.About.Description" xml:space="preserve">
+    <value>RagAssistant is an organizational knowledge assistant: it reads your documents, understands questions and presents answers with references to the original source so decisions are faster and more confident.</value>
+  </data>
+  <data name="Landing.About.Box1Title" xml:space="preserve">
+    <value>Answers from your documents</value>
+  </data>
+  <data name="Landing.About.Box1Desc" xml:space="preserve">
+    <value>No guessing; results come from the actual content of your documents.</value>
+  </data>
+  <data name="Landing.About.Box2Title" xml:space="preserve">
+    <value>Transparent sources</value>
+  </data>
+  <data name="Landing.About.Box2Desc" xml:space="preserve">
+    <value>Precise references to the relevant document, page and section.</value>
+  </data>
+  <data name="Landing.About.Box3Title" xml:space="preserve">
+    <value>Persian and English</value>
+  </data>
+  <data name="Landing.About.Box3Desc" xml:space="preserve">
+    <value>A right-to-left and left-to-right interface with questions in both languages.</value>
+  </data>
+  <data name="Landing.About.Box4Title" xml:space="preserve">
+    <value>Privacy and control</value>
+  </data>
+  <data name="Landing.About.Box4Desc" xml:space="preserve">
+    <value>Role-based access aligned with your organization's policy.</value>
+  </data>
+  <data name="Landing.About.Goal" xml:space="preserve">
+    <value>Our goal is to make your organization's scattered knowledge available to every team member through a simple conversational experience, without searching through dozens of folders and files.</value>
+  </data>
+  <data name="Landing.About.SignInCta" xml:space="preserve">
+    <value>Sign in to the system</value>
+  </data>
+  <data name="Landing.About.AccessNote" xml:space="preserve">
+    <value>*Access is based on organizational user roles.</value>
+  </data>
+  <data name="Landing.About.ImageAlt" xml:space="preserve">
+    <value>Schematic of the document analysis dashboard</value>
+  </data>
+  <data name="Landing.Clients.TitlePrefix" xml:space="preserve">
+    <value>What </value>
+  </data>
+  <data name="Landing.Clients.TitleEmphasis" xml:space="preserve">
+    <value>users</value>
+  </data>
+  <data name="Landing.Clients.TitleSuffix" xml:space="preserve">
+    <value> say about RagAssistant</value>
+  </data>
+  <data name="Landing.Clients.Description" xml:space="preserve">
+    <value>Experiences from teams that have entrusted organizational document search to RagAssistant.</value>
+  </data>
+  <data name="Landing.Testimonial.1.Name" xml:space="preserve">
+    <value>Dr. Sara Mohammadi</value>
+  </data>
+  <data name="Landing.Testimonial.1.Date" xml:space="preserve">
+    <value>November 30, 2025</value>
+  </data>
+  <data name="Landing.Testimonial.1.Category" xml:space="preserve">
+    <value>Legal documents</value>
+  </data>
+  <data name="Landing.Testimonial.1.Rating" xml:space="preserve">
+    <value>4.8</value>
+  </data>
+  <data name="Landing.Testimonial.1.Quote" xml:space="preserve">
+    <value>«Searching the contract archive went from hours to seconds, and every answer has a clear source.»</value>
+  </data>
+  <data name="Landing.Testimonial.1.Role" xml:space="preserve">
+    <value>Legal Director, Pars Group</value>
+  </data>
+  <data name="Landing.Testimonial.1.Avatar" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="Landing.Testimonial.2.Name" xml:space="preserve">
+    <value>Mehdi Rezaei</value>
+  </data>
+  <data name="Landing.Testimonial.2.Date" xml:space="preserve">
+    <value>November 29, 2025</value>
+  </data>
+  <data name="Landing.Testimonial.2.Category" xml:space="preserve">
+    <value>Knowledge management</value>
+  </data>
+  <data name="Landing.Testimonial.2.Rating" xml:space="preserve">
+    <value>4.5</value>
+  </data>
+  <data name="Landing.Testimonial.2.Quote" xml:space="preserve">
+    <value>«The accuracy of the answers is clearly better than keyword search; we review answers faster.»</value>
+  </data>
+  <data name="Landing.Testimonial.2.Role" xml:space="preserve">
+    <value>Knowledge Manager, Fanavaran</value>
+  </data>
+  <data name="Landing.Testimonial.2.Avatar" xml:space="preserve">
+    <value>M</value>
+  </data>
+  <data name="Landing.Testimonial.3.Name" xml:space="preserve">
+    <value>Negar Kazemi</value>
+  </data>
+  <data name="Landing.Testimonial.3.Date" xml:space="preserve">
+    <value>November 27, 2025</value>
+  </data>
+  <data name="Landing.Testimonial.3.Category" xml:space="preserve">
+    <value>Human resources</value>
+  </data>
+  <data name="Landing.Testimonial.3.Rating" xml:space="preserve">
+    <value>4.7</value>
+  </data>
+  <data name="Landing.Testimonial.3.Quote" xml:space="preserve">
+    <value>«It is easy to use and our team answered HR questions without any special training.»</value>
+  </data>
+  <data name="Landing.Testimonial.3.Role" xml:space="preserve">
+    <value>Senior HR Specialist</value>
+  </data>
+  <data name="Landing.Testimonial.3.Avatar" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="Landing.Testimonial.4.Name" xml:space="preserve">
+    <value>Amirhossein Tavakoli</value>
+  </data>
+  <data name="Landing.Testimonial.4.Date" xml:space="preserve">
+    <value>November 24, 2025</value>
+  </data>
+  <data name="Landing.Testimonial.4.Category" xml:space="preserve">
+    <value>Customer support</value>
+  </data>
+  <data name="Landing.Testimonial.4.Rating" xml:space="preserve">
+    <value>3.9</value>
+  </data>
+  <data name="Landing.Testimonial.4.Quote" xml:space="preserve">
+    <value>«Source references increased the support team's trust in the answers and reduced manual review.»</value>
+  </data>
+  <data name="Landing.Testimonial.4.Role" xml:space="preserve">
+    <value>Customer Support Lead</value>
+  </data>
+  <data name="Landing.Testimonial.4.Avatar" xml:space="preserve">
+    <value>A</value>
+  </data>
+  <data name="Landing.Testimonial.5.Name" xml:space="preserve">
+    <value>Parisa Akbari</value>
+  </data>
+  <data name="Landing.Testimonial.5.Date" xml:space="preserve">
+    <value>November 21, 2025</value>
+  </data>
+  <data name="Landing.Testimonial.5.Category" xml:space="preserve">
+    <value>Research and development</value>
+  </data>
+  <data name="Landing.Testimonial.5.Rating" xml:space="preserve">
+    <value>4.3</value>
+  </data>
+  <data name="Landing.Testimonial.5.Quote" xml:space="preserve">
+    <value>«Integrating technical knowledge across teams has been the main value of this tool for us.»</value>
+  </data>
+  <data name="Landing.Testimonial.5.Role" xml:space="preserve">
+    <value>R&amp;D Manager</value>
+  </data>
+  <data name="Landing.Testimonial.5.Avatar" xml:space="preserve">
+    <value>P</value>
+  </data>
+  <data name="Landing.Pricing.TitlePrefix" xml:space="preserve">
+    <value>Suggested </value>
+  </data>
+  <data name="Landing.Pricing.TitleEmphasis" xml:space="preserve">
+    <value>plans</value>
+  </data>
+  <data name="Landing.Pricing.Description" xml:space="preserve">
+    <value>The plans and prices below are examples for this section; online purchase is not available in this version.</value>
+  </data>
+  <data name="Landing.Pricing.Plan1.Price" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Landing.Pricing.Plan1.Title" xml:space="preserve">
+    <value>Personal plan</value>
+  </data>
+  <data name="Landing.Pricing.Plan1.Cta" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Landing.Pricing.Plan2.Price" xml:space="preserve">
+    <value>Professional</value>
+  </data>
+  <data name="Landing.Pricing.Plan2.Title" xml:space="preserve">
+    <value>Team plan</value>
+  </data>
+  <data name="Landing.Pricing.Plan2.Cta" xml:space="preserve">
+    <value>Request a demo</value>
+  </data>
+  <data name="Landing.Pricing.Plan3.Price" xml:space="preserve">
+    <value>Enterprise</value>
+  </data>
+  <data name="Landing.Pricing.Plan3.Title" xml:space="preserve">
+    <value>Enterprise plan</value>
+  </data>
+  <data name="Landing.Pricing.Plan3.Cta" xml:space="preserve">
+    <value>Contact us</value>
+  </data>
+  <data name="Landing.Pricing.Feature.UpTo50" xml:space="preserve">
+    <value>Up to 50 documents</value>
+  </data>
+  <data name="Landing.Pricing.Feature.UpTo5000" xml:space="preserve">
+    <value>Up to 5,000 documents</value>
+  </data>
+  <data name="Landing.Pricing.Feature.Unlimited" xml:space="preserve">
+    <value>Unlimited documents</value>
+  </data>
+  <data name="Landing.Pricing.Feature.BasicSearch" xml:space="preserve">
+    <value>Basic search</value>
+  </data>
+  <data name="Landing.Pricing.Feature.AdvancedSearch" xml:space="preserve">
+    <value>Advanced search</value>
+  </data>
+  <data name="Landing.Pricing.Feature.SourceRefs" xml:space="preserve">
+    <value>Answer source references</value>
+  </data>
+  <data name="Landing.Pricing.Feature.RoleManagement" xml:space="preserve">
+    <value>Role management</value>
+  </data>
+  <data name="Landing.Pricing.Feature.DedicatedDeployment" xml:space="preserve">
+    <value>Dedicated deployment</value>
+  </data>
+  <data name="Landing.Pricing.Feature.DedicatedSupport" xml:space="preserve">
+    <value>Dedicated support</value>
+  </data>
+  <data name="Landing.Footer.NewsletterTitle" xml:space="preserve">
+    <value>Subscribe to the newsletter for news and updates</value>
+  </data>
+  <data name="Landing.Footer.EmailPlaceholder" xml:space="preserve">
+    <value>Email address…</value>
+  </data>
+  <data name="Landing.Footer.EmailAria" xml:space="preserve">
+    <value>Email address for the newsletter</value>
+  </data>
+  <data name="Landing.Footer.Subscribe" xml:space="preserve">
+    <value>Subscribe</value>
+  </data>
+  <data name="Landing.Footer.DemoNote" xml:space="preserve">
+    <value>This form is a demo and does not send email.</value>
+  </data>
+  <data name="Landing.Footer.ContactTitle" xml:space="preserve">
+    <value>Contact us</value>
+  </data>
+  <data name="Landing.Footer.ContactLine1" xml:space="preserve">
+    <value>This version is a user interface preview.</value>
+  </data>
+  <data name="Landing.Footer.ContactLine2" xml:space="preserve">
+    <value>It does not have an active support channel.</value>
+  </data>
+  <data name="Landing.Footer.QuickLinksTitle" xml:space="preserve">
+    <value>Quick access</value>
+  </data>
+  <data name="Landing.Footer.AccountTitle" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Landing.Footer.SignIn" xml:space="preserve">
+    <value>Sign in to the system</value>
+  </data>
+  <data name="Landing.Footer.Home" xml:space="preserve">
+    <value>Home page</value>
+  </data>
+  <data name="Landing.Footer.FeaturesGuide" xml:space="preserve">
+    <value>Feature guide</value>
+  </data>
+  <data name="Landing.Footer.AboutTitle" xml:space="preserve">
+    <value>About RagAssistant</value>
+  </data>
+  <data name="Landing.Footer.AboutText" xml:space="preserve">
+    <value>Intelligent organizational knowledge assistant; precise, sourced and traceable answers from your documents.</value>
+  </data>
+  <data name="Landing.Footer.Copyright" xml:space="preserve">
+    <value>© 2026 RagAssistant. All rights reserved.</value>
+  </data>
+  <data name="Landing.Footer.PreviewDisclaimer" xml:space="preserve">
+    <value>This page is a user interface preview and AI services are not active on it.</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Not Found</value>
+  </data>
+  <data name="NotFound.Text" xml:space="preserve">
+    <value>Sorry, the content you are looking for does not exist.</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Error.</value>
+  </data>
+  <data name="Error.Subtitle" xml:space="preserve">
+    <value>An error occurred while processing your request.</value>
+  </data>
+  <data name="Error.RequestId" xml:space="preserve">
+    <value>Request ID:</value>
+  </data>
+  <data name="Error.DevHeading" xml:space="preserve">
+    <value>Development Mode</value>
+  </data>
+  <data name="Error.DevIntro" xml:space="preserve">
+    <value>Swapping to Development environment will display more detailed information about the error that occurred.</value>
+  </data>
+  <data name="Error.DevWarning" xml:space="preserve">
+    <value>The Development environment shouldn't be enabled for deployed applications.</value>
+  </data>
+  <data name="Error.DevDetails" xml:space="preserve">
+    <value>It can result in displaying sensitive information from exceptions to end users. For local debugging, enable the Development environment by setting the ASPNETCORE_ENVIRONMENT environment variable to Development and restarting the app.</value>
+  </data>
+  <data name="Auth.BrandHomeAria" xml:space="preserve">
+    <value>RagAssistant — Home</value>
+  </data>
+</root>

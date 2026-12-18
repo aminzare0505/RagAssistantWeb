@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using RagAssistant.Client.Generated;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Authentication;
 
@@ -25,18 +26,21 @@ public sealed class AuthenticationService : IAuthenticationService
     private readonly IAccessTokenReader _accessTokenReader;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AuthenticationService> _logger;
+    private readonly LocalizationService _loc;
 
     public AuthenticationService(
         IClient client,
         ITokenStore tokenStore,
         IAccessTokenReader accessTokenReader,
         TimeProvider timeProvider,
+        LocalizationService loc,
         ILogger<AuthenticationService>? logger = null)
     {
         _client = client;
         _tokenStore = tokenStore;
         _accessTokenReader = accessTokenReader;
         _timeProvider = timeProvider;
+        _loc = loc;
         _logger = logger ?? NullLogger<AuthenticationService>.Instance;
     }
 
@@ -49,12 +53,12 @@ public sealed class AuthenticationService : IAuthenticationService
     {
         if (string.IsNullOrWhiteSpace(username))
         {
-            return LoginResult.Failure(AuthenticationMessages.UsernameRequired);
+            return LoginResult.Failure(_loc["Validation.UsernameRequired"]);
         }
 
         if (string.IsNullOrEmpty(password))
         {
-            return LoginResult.Failure(AuthenticationMessages.PasswordRequired);
+            return LoginResult.Failure(_loc["Validation.PasswordRequired"]);
         }
 
         try
@@ -67,7 +71,7 @@ public sealed class AuthenticationService : IAuthenticationService
             if (response is null)
             {
                 _logger.LogWarning("The sign-in endpoint returned an empty response.");
-                return LoginResult.Failure(AuthenticationMessages.Unexpected);
+                return LoginResult.Failure(_loc["Auth.Msg.Unexpected"]);
             }
 
             if (!response.IsSuccess)
@@ -84,7 +88,7 @@ public sealed class AuthenticationService : IAuthenticationService
             if (result is null || string.IsNullOrWhiteSpace(result.AccessToken))
             {
                 _logger.LogWarning("The sign-in endpoint reported success without an access token.");
-                return LoginResult.Failure(AuthenticationMessages.Unexpected);
+                return LoginResult.Failure(_loc["Auth.Msg.Unexpected"]);
             }
 
             var tokens = TokenSet.FromResult(result, _timeProvider.GetUtcNow());
@@ -105,23 +109,23 @@ public sealed class AuthenticationService : IAuthenticationService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return LoginResult.Failure(AuthenticationMessages.Cancelled);
+            return LoginResult.Failure(_loc["Auth.Msg.Cancelled"]);
         }
         catch (TaskCanceledException)
         {
             // HttpClient timeout (the caller did not cancel).
             _logger.LogWarning("The sign-in request timed out.");
-            return LoginResult.Failure(AuthenticationMessages.Timeout);
+            return LoginResult.Failure(_loc["Auth.Msg.Timeout"]);
         }
         catch (HttpRequestException ex)
         {
             _logger.LogWarning("The sign-in request failed at the transport level: {Error}.", ex.HttpRequestError);
-            return LoginResult.Failure(AuthenticationMessages.NetworkError);
+            return LoginResult.Failure(_loc["Auth.Msg.NetworkError"]);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "The sign-in request failed unexpectedly.");
-            return LoginResult.Failure(AuthenticationMessages.Unexpected);
+            return LoginResult.Failure(_loc["Auth.Msg.Unexpected"]);
         }
     }
 
@@ -184,15 +188,15 @@ public sealed class AuthenticationService : IAuthenticationService
     /// <summary>
     /// Maps an HTTP status code returned by the API onto a user-facing message.
     /// </summary>
-    private static string MapStatusCode(int statusCode) => statusCode switch
+    private string MapStatusCode(int statusCode) => statusCode switch
     {
         // The API returns 204 No Content when the credentials are rejected.
-        204 => AuthenticationMessages.InvalidCredentials,
-        (int)HttpStatusCode.BadRequest => AuthenticationMessages.BadRequest,
-        (int)HttpStatusCode.Unauthorized => AuthenticationMessages.InvalidCredentials,
-        (int)HttpStatusCode.Forbidden => AuthenticationMessages.Forbidden,
-        (int)HttpStatusCode.TooManyRequests => AuthenticationMessages.TooManyRequests,
-        >= 500 => AuthenticationMessages.ServerError,
-        _ => AuthenticationMessages.Unexpected,
+        204 => _loc["Auth.Msg.InvalidCredentials"],
+        (int)HttpStatusCode.BadRequest => _loc["Auth.Msg.BadRequest"],
+        (int)HttpStatusCode.Unauthorized => _loc["Auth.Msg.InvalidCredentials"],
+        (int)HttpStatusCode.Forbidden => _loc["Auth.Msg.Forbidden"],
+        (int)HttpStatusCode.TooManyRequests => _loc["Auth.Msg.TooManyRequests"],
+        >= 500 => _loc["Auth.Msg.ServerError"],
+        _ => _loc["Auth.Msg.Unexpected"],
     };
 }

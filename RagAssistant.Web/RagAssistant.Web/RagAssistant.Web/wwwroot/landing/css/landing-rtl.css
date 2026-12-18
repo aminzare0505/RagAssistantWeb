@@ -5,19 +5,18 @@
  */
 
 .landing-page {
-    --landing-blue: #4b8ef1;
-    --landing-blue-dark: #2f6fd0;
-    --landing-purple: #5b68eb;
-    --landing-cyan: #28e1fd;
-    --landing-ink: #243b53;
-    --landing-body: #33465e;
-    --landing-muted: #7b8798;
+    --landing-blue: var(--ra-blue);
+    --landing-blue-dark: var(--ra-blue-dark);
+    --landing-purple: var(--ra-purple);
+    --landing-cyan: var(--ra-cyan);
+    --landing-ink: var(--ra-text);
+    --landing-body: var(--ra-text-body);
+    --landing-muted: var(--ra-text-muted);
 
-    direction: rtl;
-    color: #2a2a2a;
-    background: #fff;
+    color: var(--ra-text-body);
+    background: var(--ra-bg);
     overflow-x: hidden;
-    font-family: Vazirmatn, "IRANSansX", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
+    font-family: var(--ra-font-sans);
 }
 
 .landing-page h1,
@@ -123,8 +122,8 @@
     margin-bottom: 16px;
     padding: 6px 16px;
     border-radius: 999px;
-    background: #eef4ff;
-    border: 1px solid rgba(75, 142, 241, 0.25);
+    background: var(--ra-blue-soft);
+    border: 1px solid var(--ra-border);
     color: var(--landing-blue-dark);
     font-size: 0.85rem;
     font-weight: 700;
@@ -147,11 +146,15 @@
     margin-left: 15px;
 }
 
+.landing-page .main-banner .left-content h1,
 .landing-page .main-banner .left-content h2 {
+    position: relative;
+    z-index: 2;
     font-size: 46px;
     line-height: 1.55;
     font-weight: 800;
-    color: #1f2f45;
+    color: var(--ra-text-strong);
+    margin-top: 0;
     margin-bottom: 18px;
 }
 
@@ -194,12 +197,11 @@
     max-width: 460px;
     margin: 0 auto;
     padding: 22px;
-    background: #fff;
-    border: 1px solid rgba(75, 142, 241, 0.16);
+    background: var(--ra-surface);
+    border: 1px solid var(--ra-border);
     border-radius: 28px;
-    box-shadow: 0 30px 80px rgba(30, 70, 140, 0.18);
+    box-shadow: var(--ra-shadow-lg);
     text-align: start;
-    direction: rtl;
 }
 
 .rag-preview-top {
@@ -208,7 +210,7 @@
     gap: 8px;
     margin-bottom: 16px;
     padding-bottom: 14px;
-    border-bottom: 1px solid #eef2f8;
+    border-bottom: 1px solid var(--ra-border-soft);
 }
 
 .rag-dot {
@@ -263,7 +265,7 @@
     margin-top: 12px;
     padding: 12px 16px;
     border-radius: 18px;
-    background: #f4f7fc;
+    background: var(--ra-surface-3);
 }
 
 .rag-message-bot p {
@@ -293,7 +295,7 @@
     gap: 8px;
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px dashed #e3e9f3;
+    border-top: 1px dashed var(--ra-border);
 }
 
 .rag-citations-label {
@@ -308,8 +310,8 @@
     gap: 6px;
     padding: 6px 11px;
     border-radius: 999px;
-    background: #eef4ff;
-    color: #3a63a8;
+    background: var(--ra-blue-soft);
+    color: var(--ra-blue-dark);
     font-size: 0.78rem;
     font-weight: 600;
 }
@@ -390,7 +392,7 @@
    --------------------------------------------- */
 
 .landing-page .the-clients .naccs .menu div {
-    text-align: right;
+    text-align: start;
 }
 
 .landing-page .the-clients ul.nacc li {
@@ -585,6 +587,7 @@
    --------------------------------------------- */
 
 @media (max-width: 1200px) {
+    .landing-page .main-banner .left-content h1,
     .landing-page .main-banner .left-content h2 {
         font-size: 40px;
         line-height: 1.55;
@@ -592,6 +595,7 @@
 }
 
 @media (max-width: 992px) {
+    .landing-page .main-banner .left-content h1,
     .landing-page .main-banner .left-content h2 {
         font-size: 34px;
     }
@@ -601,13 +605,13 @@
     }
 
     .landing-page .main-banner .left-content {
-        margin-left: 0;
+        margin-inline: 0;
     }
 }
 
 @media (max-width: 767px) {
     .landing-page .header-area {
-        text-align: right;
+        text-align: start;
     }
 
     .landing-page .header-area .container {
@@ -621,13 +625,13 @@
 
     .landing-page .header-area .main-nav .nav {
         float: none;
-        text-align: right;
+        text-align: start;
         width: calc(100% + 60px);
         margin-left: -30px;
         margin-right: -30px;
         padding-bottom: 12px;
-        background: #fff;
-        box-shadow: 0 18px 28px rgba(16, 42, 80, 0.14);
+        background: var(--ra-surface);
+        box-shadow: var(--ra-shadow-lg);
     }
 
     .landing-page .header-area .main-nav .nav.landing-nav-open {
@@ -636,7 +640,7 @@
 
     .landing-page .header-area .main-nav .nav li {
         padding: 0 !important;
-        text-align: right;
+        text-align: start;
     }
 
     .landing-page .header-area .main-nav .nav li a {
@@ -665,6 +669,7 @@
 }
 
 @media (max-width: 576px) {
+    .landing-page .main-banner .left-content h1,
     .landing-page .main-banner .left-content h2 {
         font-size: 28px;
     }
@@ -688,5 +693,23 @@
     .landing-page .pricing-item-regular span.price,
     .landing-page .pricing-item-pro span.price {
         font-size: 26px;
+    }
+}
+
+/* Theme / language controls placed in the landing navigation. */
+.landing-preferences-item {
+    display: flex;
+    align-items: center;
+    padding-inline-start: 10px;
+}
+
+.landing-page .header-area .main-nav .nav li.landing-preferences-item {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+@media (max-width: 767px) {
+    .landing-page .header-area .main-nav .nav li.landing-preferences-item {
+        padding: 10px 20px !important;
     }
 }

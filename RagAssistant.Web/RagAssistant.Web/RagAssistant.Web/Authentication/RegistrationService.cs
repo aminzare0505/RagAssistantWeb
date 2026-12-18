@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using RagAssistant.Client.Generated;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Authentication;
 
@@ -22,10 +23,12 @@ public sealed class RegistrationService : IRegistrationService
 {
     private readonly IClient _client;
     private readonly ILogger<RegistrationService> _logger;
+    private readonly LocalizationService _loc;
 
-    public RegistrationService(IClient client, ILogger<RegistrationService>? logger = null)
+    public RegistrationService(IClient client, LocalizationService loc, ILogger<RegistrationService>? logger = null)
     {
         _client = client;
+        _loc = loc;
         _logger = logger ?? NullLogger<RegistrationService>.Instance;
     }
 
@@ -37,17 +40,17 @@ public sealed class RegistrationService : IRegistrationService
     {
         if (string.IsNullOrWhiteSpace(userName))
         {
-            return RegistrationResult.Failure(AuthenticationMessages.UsernameRequired);
+            return RegistrationResult.Failure(_loc["Validation.UsernameRequired"]);
         }
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            return RegistrationResult.Failure(AuthenticationMessages.EmailRequired);
+            return RegistrationResult.Failure(_loc["Validation.EmailRequired"]);
         }
 
         if (string.IsNullOrEmpty(password))
         {
-            return RegistrationResult.Failure(AuthenticationMessages.PasswordRequired);
+            return RegistrationResult.Failure(_loc["Validation.PasswordRequired"]);
         }
 
         try
@@ -65,7 +68,7 @@ public sealed class RegistrationService : IRegistrationService
             if (response is null)
             {
                 _logger.LogWarning("The registration endpoint returned an empty response.");
-                return RegistrationResult.Failure(AuthenticationMessages.RegistrationUnexpected);
+                return RegistrationResult.Failure(_loc["Auth.Msg.RegistrationUnexpected"]);
             }
 
             if (!response.IsSuccess || response.Value is null)
@@ -88,35 +91,35 @@ public sealed class RegistrationService : IRegistrationService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return RegistrationResult.Failure(AuthenticationMessages.RegistrationCancelled);
+            return RegistrationResult.Failure(_loc["Auth.Msg.RegistrationCancelled"]);
         }
         catch (TaskCanceledException)
         {
             // HttpClient timeout (the caller did not cancel).
             _logger.LogWarning("The registration request timed out.");
-            return RegistrationResult.Failure(AuthenticationMessages.Timeout);
+            return RegistrationResult.Failure(_loc["Auth.Msg.Timeout"]);
         }
         catch (HttpRequestException ex)
         {
             _logger.LogWarning("The registration request failed at the transport level: {Error}.", ex.HttpRequestError);
-            return RegistrationResult.Failure(AuthenticationMessages.NetworkError);
+            return RegistrationResult.Failure(_loc["Auth.Msg.NetworkError"]);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "The registration request failed unexpectedly.");
-            return RegistrationResult.Failure(AuthenticationMessages.RegistrationUnexpected);
+            return RegistrationResult.Failure(_loc["Auth.Msg.RegistrationUnexpected"]);
         }
     }
 
     /// <summary>
     /// Maps an HTTP status code returned by the API onto a user-facing message.
     /// </summary>
-    private static string MapStatusCode(int statusCode) => statusCode switch
+    private string MapStatusCode(int statusCode) => statusCode switch
     {
-        (int)HttpStatusCode.BadRequest => AuthenticationMessages.RegistrationBadRequest,
-        (int)HttpStatusCode.Conflict => AuthenticationMessages.AccountExists,
-        (int)HttpStatusCode.TooManyRequests => AuthenticationMessages.TooManyRequests,
-        >= 500 => AuthenticationMessages.ServerError,
-        _ => AuthenticationMessages.RegistrationUnexpected,
+        (int)HttpStatusCode.BadRequest => _loc["Auth.Msg.RegistrationBadRequest"],
+        (int)HttpStatusCode.Conflict => _loc["Auth.Msg.AccountExists"],
+        (int)HttpStatusCode.TooManyRequests => _loc["Auth.Msg.TooManyRequests"],
+        >= 500 => _loc["Auth.Msg.ServerError"],
+        _ => _loc["Auth.Msg.RegistrationUnexpected"],
     };
 }

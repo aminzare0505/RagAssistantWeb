@@ -7,10 +7,9 @@
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
 @inject IJSRuntime JS
+@inject LocalizationService Loc
 
-<PageTitle>گفتگو با اسناد | RagAssistant</PageTitle>
-
-<div class="chat-page @(_showSidebar ? "show-sidebar" : string.Empty)" dir="@ChatOperationText.Direction(Language)" lang="@Language">
+<div class="chat-page @(_showSidebar ? "show-sidebar" : string.Empty)" dir="@Loc.Direction" lang="@Loc.Language">
     <ChatSidebar Conversations="_conversations"
                  SelectedId="_selectedConversationId"
                  IsLoading="_conversationsLoading"
@@ -23,39 +22,39 @@
                  OnLoadMore="LoadMoreConversationsAsync"
                  OnRetry="RefreshConversationsAsync" />
 
-    <section class="chat-main" aria-label="گفتگو">
+    <section class="chat-main" aria-label="@Loc["Chat.UI.MainAria"]">
         <header class="chat-main-header">
             <button type="button"
                     class="chat-sidebar-toggle"
                     @onclick="ToggleSidebar"
                     aria-expanded="@(_showSidebar ? "true" : "false")"
-                    aria-label="نمایش فهرست گفتگوها">
+                    aria-label="@Loc["Chat.UI.ToggleSidebarAria"]">
                 <span aria-hidden="true">&#9776;</span>
             </button>
 
             <div class="chat-main-heading">
-                <h1 class="chat-title">@_conversationTitle</h1>
+                <h1 class="chat-title">@(string.IsNullOrWhiteSpace(_conversationTitle) ? Loc["Chat.Msg.NewConversation"] : _conversationTitle)</h1>
                 <p class="chat-subtitle">
                     @if (_messagesLoading)
                     {
-                        <span>در حال بارگذاری پیام‌ها…</span>
+                        <span>@Loc["Chat.UI.MessagesLoading"]</span>
                     }
                     else if (_totalMessages > 0)
                     {
-                        <span>@_totalMessages پیام</span>
+                        <span>@Loc["Chat.UI.MessageCount", _totalMessages]</span>
                     }
                     else
                     {
-                        <span>درباره اسناد کتابخانه خود بپرسید.</span>
+                        <span>@Loc["Chat.UI.SubtitleEmpty"]</span>
                     }
                 </p>
             </div>
 
             <div class="chat-header-meta">
                 <span class="chat-operation-pill @(_operation == ChatOperationChoice.Auto ? "is-auto" : "is-explicit")"
-                      title="@ChatOperationText.Description(_operation, Language)">
+                      title="@ChatOperationText.Description(_operation, Loc)">
                     <span class="chat-operation-pill-icon" aria-hidden="true">&#9881;</span>
-                    @ChatOperationText.Label(_operation, Language)
+                    @ChatOperationText.Label(_operation, Loc)
                 </span>
 
                 <span class="chat-mode-pill @(SelectedDocumentCount > 0 ? "is-documents" : string.Empty)">
@@ -66,7 +65,7 @@
                 {
                     <span class="chat-streaming-pill" role="status">
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        در حال تولید پاسخ…
+                        @Loc["Chat.UI.StreamingStatus"]
                     </span>
                 }
             </div>
@@ -75,7 +74,7 @@
         @if (!_canRead)
         {
             <div class="chat-notice" role="alert">
-                @ChatMessages.Forbidden
+                @Loc["Chat.Msg.Forbidden"]
             </div>
         }
 
@@ -86,7 +85,7 @@
                 @if (_selectedConversationId is not null)
                 {
                     <button type="button" class="chat-notice-action" @onclick="RetryMessagesAsync">
-                        تلاش دوباره
+                        @Loc["Chat.UI.Retry"]
                     </button>
                 }
             </div>
@@ -99,7 +98,7 @@
                         class="chat-load-earlier"
                         @onclick="LoadEarlierAsync"
                         disabled="@_messagesLoading">
-                    نمایش پیام‌های پیشین
+                    @Loc["Chat.UI.LoadEarlier"]
                 </button>
             }
 
@@ -115,14 +114,13 @@
             {
                 <div class="chat-empty">
                     <span class="chat-empty-icon" aria-hidden="true">&#128172;</span>
-                    <h2 class="chat-empty-title">گفتگو را شروع کنید</h2>
+                    <h2 class="chat-empty-title">@Loc["Chat.UI.EmptyTitle"]</h2>
                     <p class="chat-empty-text">
-                        سؤال خود را درباره اسناد کتابخانه بپرسید. پاسخ‌ها بر پایه منابعی است که
-                        دستیار از اسناد شما بازیابی می‌کند.
+                        @Loc["Chat.UI.EmptyText"]
                     </p>
                     <ul class="chat-empty-hints">
-                        <li>بدون انتخاب سند، پیام در حالت گفتگوی عمومی ارسال می‌شود.</li>
-                        <li>با انتخاب یک یا چند سند، شناسه سند همراه همان درخواست ارسال می‌شود.</li>
+                        <li>@Loc["Chat.UI.EmptyHint1"]</li>
+                        <li>@Loc["Chat.UI.EmptyHint2"]</li>
                     </ul>
                 </div>
             }
@@ -171,7 +169,7 @@
     private string? _conversationsError;
 
     private long? _selectedConversationId;
-    private string _conversationTitle = ChatMessages.NewConversation;
+    private string _conversationTitle = string.Empty;
     private bool _messagesLoading;
     private string? _messagesError;
     private int _loadedPage = 1;
@@ -201,8 +199,8 @@
     private int SelectedDocumentCount => _selectedDocuments.Count;
 
     private string DocumentModeLabel => _selectedDocuments.Count == 0
-        ? "گفتگوی عمومی"
-        : $"{_selectedDocuments.Count} سند انتخاب‌شده";
+        ? Loc["Chat.UI.DocumentModeGeneral"]
+        : Loc["Chat.UI.DocumentModeSelected", _selectedDocuments.Count];
 
     /// <summary>
     /// Every selected document id, in selection order and without duplicates, sent once per turn
@@ -218,6 +216,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Language = Loc.Language;
+        Loc.Changed += HandleLanguageChanged;
+
         var user = await AuthenticationService.GetCurrentUserAsync();
 
         // UI gating only; the API remains authoritative. When the token carries no permission
@@ -228,7 +229,7 @@
 
         if (!_canRead)
         {
-            _conversationsError = ChatMessages.Forbidden;
+            _conversationsError = Loc["Chat.Msg.Forbidden"];
             return;
         }
 
@@ -239,6 +240,14 @@
     {
         if (firstRender)
         {
+            await Loc.EnsureInitializedAsync();
+
+            if (!string.Equals(Language, Loc.Language, StringComparison.Ordinal))
+            {
+                Language = Loc.Language;
+                SafeStateHasChanged();
+            }
+
             try
             {
                 _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/chat.js");
@@ -284,7 +293,7 @@
 
         if (!result.IsSuccess || result.Value is null)
         {
-            _conversationsError = result.Message ?? ChatMessages.ListFailed;
+            _conversationsError = result.Message ?? Loc["Chat.Msg.ListFailed"];
             return;
         }
 
@@ -322,7 +331,7 @@
         _showSidebar = false;
         _selectedConversationId = conversationId;
         _conversationTitle = _conversations.FirstOrDefault(c => c.Id == conversationId)?.Title
-            ?? ChatMessages.UntitledConversation;
+            ?? Loc["Chat.Msg.UntitledConversation"];
         _conversationUnresolved = false;
         _streamError = null;
         _messagesError = null;
@@ -343,7 +352,7 @@
 
         _showSidebar = false;
         _selectedConversationId = null;
-        _conversationTitle = ChatMessages.NewConversation;
+        _conversationTitle = string.Empty;
         _conversationUnresolved = false;
         _streamError = null;
         _messagesError = null;
@@ -388,7 +397,7 @@
         if (!result.IsSuccess || result.Value is null)
         {
             _messagesLoading = false;
-            _messagesError = result.Message ?? ChatMessages.DetailsFailed;
+            _messagesError = result.Message ?? Loc["Chat.Msg.DetailsFailed"];
             return;
         }
 
@@ -410,7 +419,7 @@
             if (!latest.IsSuccess || latest.Value is null)
             {
                 _messagesLoading = false;
-                _messagesError = latest.Message ?? ChatMessages.DetailsFailed;
+                _messagesError = latest.Message ?? Loc["Chat.Msg.DetailsFailed"];
                 return;
             }
 
@@ -431,7 +440,7 @@
         _totalMessages = details.TotalMessages;
         _hasEarlier = details.Page > 1;
         _conversationTitle = string.IsNullOrWhiteSpace(details.Conversation.Title)
-            ? ChatMessages.UntitledConversation
+            ? Loc["Chat.Msg.UntitledConversation"]
             : details.Conversation.Title;
     }
 
@@ -453,7 +462,7 @@
 
         if (!result.IsSuccess || result.Value is null)
         {
-            _messagesError = result.Message ?? ChatMessages.DetailsFailed;
+            _messagesError = result.Message ?? Loc["Chat.Msg.DetailsFailed"];
             return;
         }
 
@@ -586,7 +595,7 @@
             if (!receivedAny)
             {
                 assistantMessage.IsPersisted = false;
-                _streamError = ChatMessages.EmptyResponse;
+                _streamError = Loc["Chat.Msg.EmptyResponse"];
                 return;
             }
 
@@ -603,7 +612,7 @@
             assistantMessage.IsStreaming = false;
             assistantMessage.IsPersisted = false;
             _streamError = exception.StatusCode == (int)HttpStatusCode.NotImplemented
-                ? ChatOperationText.Unavailable(Language)
+                ? ChatOperationText.Unavailable(Loc)
                 : exception.Message;
         }
         finally
@@ -638,7 +647,7 @@
         }
 
         _conversationUnresolved = true;
-        _streamError = ChatMessages.ConversationNotResolved;
+        _streamError = Loc["Chat.Msg.ConversationNotResolved"];
 
         var lastAssistant = _messages.LastOrDefault(message => message.IsAssistant);
 
@@ -691,6 +700,12 @@
         return null;
     }
 
+    private void HandleLanguageChanged()
+    {
+        Language = Loc.Language;
+        SafeStateHasChanged();
+    }
+
     private void StopStreaming() => _streamCts?.Cancel();
 
     private void SafeStateHasChanged()
@@ -704,6 +719,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        Loc.Changed -= HandleLanguageChanged;
         _streamCts?.Cancel();
         _streamCts?.Dispose();
 

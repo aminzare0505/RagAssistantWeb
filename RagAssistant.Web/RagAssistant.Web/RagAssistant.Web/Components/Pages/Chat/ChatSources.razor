@@ -1,9 +1,11 @@
+@inject LocalizationService Loc
+
 @if (Sources.Count > 0)
 {
     <details class="chat-sources">
         <summary>
             <span class="chat-sources-icon" aria-hidden="true">&#128220;</span>
-            @Sources.Count منابع استفاده‌شده
+            @Loc["Chat.UI.SourcesUsed", Sources.Count]
         </summary>
 
         <ul class="chat-source-list">
@@ -13,12 +15,12 @@
                     <span class="chat-source-name">@NameFor(source)</span>
                     @if (source.PageNumber is int page)
                     {
-                        <span class="chat-source-meta">صفحه @(page)</span>
+                        <span class="chat-source-meta">@Loc["Chat.UI.SourcePage", page]</span>
                     }
                     @if (source.Score is double score)
                     {
                         <span class="chat-source-meta">
-                            امتیاز @score.ToString("0.###", CultureInfo.InvariantCulture)
+                            @Loc["Chat.UI.SourceScore", score.ToString("0.###", CultureInfo.InvariantCulture)]
                         </span>
                     }
                 </li>
@@ -42,11 +44,11 @@
     {
         if (source.DocumentId is not int documentId)
         {
-            return "سند نامشخص";
+            return Loc["Chat.UI.SourceUnknown"];
         }
 
         return DocumentNames.TryGetValue(documentId, out var name) && !string.IsNullOrWhiteSpace(name)
             ? name!
-            : $"سند #{documentId}";
+            : Loc["Chat.UI.SourceFallback", documentId];
     }
 }

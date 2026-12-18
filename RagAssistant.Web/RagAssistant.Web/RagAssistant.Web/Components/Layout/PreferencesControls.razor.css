@@ -1,0 +1,81 @@
+/* Theme toggle and language selector shared across layouts. */
+.preferences-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+}
+
+.pref-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.15rem;
+    height: 2.15rem;
+    padding: 0;
+    border: 1px solid var(--ra-border);
+    border-radius: 999px;
+    background: var(--ra-surface);
+    color: var(--ra-text-body);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.pref-button:hover {
+    border-color: var(--ra-blue);
+    background: var(--ra-blue-softer);
+    color: var(--ra-blue-dark);
+}
+
+.pref-button:focus-visible,
+.pref-select:focus-visible {
+    outline: 2px solid var(--ra-blue);
+    outline-offset: 2px;
+}
+
+.pref-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.pref-language {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+}
+
+.pref-select {
+    height: 2.15rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--ra-border);
+    border-radius: 999px;
+    background: var(--ra-surface);
+    color: var(--ra-text-body);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.pref-select:hover {
+    border-color: var(--ra-blue);
+    background: var(--ra-blue-softer);
+    color: var(--ra-blue-dark);
+}
+
+.pref-select option {
+    background: var(--ra-surface);
+    color: var(--ra-text);
+}
+
+@media (max-width: 575.98px) {
+    .pref-button,
+    .pref-select {
+        height: 1.95rem;
+    }
+
+    .pref-button {
+        width: 1.95rem;
+    }
+}

@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging;
 using RagAssistant.Client.Generated;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Documents;
 
@@ -16,11 +17,13 @@ public sealed class DocumentService : IDocumentService
 {
     private readonly IClient _client;
     private readonly ILogger<DocumentService> _logger;
+    private readonly LocalizationService _loc;
 
-    public DocumentService(IClient client, ILogger<DocumentService> logger)
+    public DocumentService(IClient client, ILogger<DocumentService> logger, LocalizationService loc)
     {
         _client = client;
         _logger = logger;
+        _loc = loc;
     }
 
     public Task<DocumentResult<DocumentDtoPagedResult>> GetDocumentsAsync(
@@ -40,12 +43,12 @@ public sealed class DocumentService : IDocumentService
                         response?.IsSuccess == false ? response.Message : null,
                         response?.Errors,
                         response?.StatusCode,
-                        DocumentMessages.ListFailed);
+                        _loc["Doc.Msg.ListFailed"]);
                 }
 
                 return DocumentResult<DocumentDtoPagedResult>.Success(response.Value);
             },
-            DocumentMessages.ListFailed,
+            _loc["Doc.Msg.ListFailed"],
             cancellationToken);
     }
 
@@ -64,12 +67,12 @@ public sealed class DocumentService : IDocumentService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        DocumentMessages.DetailsFailed);
+                        _loc["Doc.Msg.DetailsFailed"]);
                 }
 
                 return DocumentResult<DocumentDto>.Success(response.Value);
             },
-            DocumentMessages.DetailsFailed,
+            _loc["Doc.Msg.DetailsFailed"],
             cancellationToken);
     }
 
@@ -88,14 +91,13 @@ public sealed class DocumentService : IDocumentService
                     upload.Type,
                     upload.FileName,
                     upload.CollectionName ?? string.Empty,
-                    upload.SizeInBytes,
-                    file,
-                    token);
+                    upload.SizeInBytes,null,null, cancellationToken
+                   );
                  
 
                 return DocumentResult<bool>.Success(true);
             },
-            DocumentMessages.UploadFailed,
+            _loc["Doc.Msg.UploadFailed"],
             cancellationToken);
     }
 
@@ -126,12 +128,12 @@ public sealed class DocumentService : IDocumentService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        DocumentMessages.UpdateFailed);
+                        _loc["Doc.Msg.UpdateFailed"]);
                 }
 
                 return DocumentResult<DocumentDto>.Success(response.Value);
             },
-            DocumentMessages.UpdateFailed,
+            _loc["Doc.Msg.UpdateFailed"],
             cancellationToken);
     }
 
@@ -150,12 +152,12 @@ public sealed class DocumentService : IDocumentService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        DocumentMessages.DeleteFailed);
+                        _loc["Doc.Msg.DeleteFailed"]);
                 }
 
                 return DocumentResult<bool>.Success(response.Value);
             },
-            DocumentMessages.DeleteFailed,
+            _loc["Doc.Msg.DeleteFailed"],
             cancellationToken);
     }
 
@@ -178,56 +180,56 @@ public sealed class DocumentService : IDocumentService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return DocumentResult<T>.Failure(DocumentMessages.Cancelled);
+            return DocumentResult<T>.Failure(_loc["Doc.Msg.Cancelled"]);
         }
         catch (TaskCanceledException)
         {
             // HttpClient timeout (the caller did not cancel).
             _logger.LogWarning("A documents request timed out.");
-            return DocumentResult<T>.Failure(DocumentMessages.Timeout);
+            return DocumentResult<T>.Failure(_loc["Doc.Msg.Timeout"]);
         }
         catch (HttpRequestException ex)
         {
             _logger.LogWarning(
                 "A documents request failed at the transport level: {Error}.",
                 ex.HttpRequestError);
-            return DocumentResult<T>.Failure(DocumentMessages.NetworkError);
+            return DocumentResult<T>.Failure(_loc["Doc.Msg.NetworkError"]);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "A documents request failed unexpectedly.");
-            return DocumentResult<T>.Failure(DocumentMessages.Unexpected);
+            return DocumentResult<T>.Failure(_loc["Doc.Msg.Unexpected"]);
         }
     }
 
-    private static DocumentResult<T> ApiFailure<T>(ApiException exception, string fallbackMessage)
+    private DocumentResult<T> ApiFailure<T>(ApiException exception, string fallbackMessage)
     {
         var (message, errors) = ExtractEnvelope(exception);
 
         return exception.StatusCode switch
         {
             (int)HttpStatusCode.BadRequest => DocumentResult<T>.Failure(
-                FirstMessage(message, DocumentMessages.ValidationFailed),
+                FirstMessage(message, _loc["Doc.Msg.ValidationFailed"]),
                 errors,
                 exception.StatusCode),
             (int)HttpStatusCode.Unauthorized => DocumentResult<T>.Failure(
-                DocumentMessages.SessionExpired,
+                _loc["Doc.Msg.SessionExpired"],
                 null,
                 exception.StatusCode),
             (int)HttpStatusCode.Forbidden => DocumentResult<T>.Failure(
-                DocumentMessages.Forbidden,
+                _loc["Doc.Msg.Forbidden"],
                 null,
                 exception.StatusCode),
             (int)HttpStatusCode.NotFound => DocumentResult<T>.Failure(
-                FirstMessage(message, DocumentMessages.NotFound),
+                FirstMessage(message, _loc["Doc.Msg.NotFound"]),
                 null,
                 exception.StatusCode),
             (int)HttpStatusCode.Conflict => DocumentResult<T>.Failure(
-                FirstMessage(message, DocumentMessages.Conflict),
+                FirstMessage(message, _loc["Doc.Msg.Conflict"]),
                 null,
                 exception.StatusCode),
             >= 500 => DocumentResult<T>.Failure(
-                DocumentMessages.ServerError,
+                _loc["Doc.Msg.ServerError"],
                 null,
                 exception.StatusCode),
             _ => DocumentResult<T>.Failure(
@@ -254,7 +256,7 @@ public sealed class DocumentService : IDocumentService
     private static IReadOnlyList<string> ToErrors(ICollection<string>? errors)
         => errors is null ? [] : errors.Where(error => !string.IsNullOrWhiteSpace(error)).ToArray();
 
-    private static DocumentResult<T> EnvelopeFailure<T>(
+    private DocumentResult<T> EnvelopeFailure<T>(
         string? message,
         ICollection<string>? errors,
         int? statusCode,
@@ -264,11 +266,11 @@ public sealed class DocumentService : IDocumentService
 
         var mappedMessage = mappedStatusCode switch
         {
-            (int)HttpStatusCode.Unauthorized => DocumentMessages.SessionExpired,
-            (int)HttpStatusCode.Forbidden => DocumentMessages.Forbidden,
-            (int)HttpStatusCode.NotFound => FirstMessage(message, DocumentMessages.NotFound),
-            (int)HttpStatusCode.Conflict => FirstMessage(message, DocumentMessages.Conflict),
-            >= 500 => DocumentMessages.ServerError,
+            (int)HttpStatusCode.Unauthorized => _loc["Doc.Msg.SessionExpired"],
+            (int)HttpStatusCode.Forbidden => _loc["Doc.Msg.Forbidden"],
+            (int)HttpStatusCode.NotFound => FirstMessage(message, _loc["Doc.Msg.NotFound"]),
+            (int)HttpStatusCode.Conflict => FirstMessage(message, _loc["Doc.Msg.Conflict"]),
+            >= 500 => _loc["Doc.Msg.ServerError"],
             _ => FirstMessage(message, fallbackMessage),
         };
 

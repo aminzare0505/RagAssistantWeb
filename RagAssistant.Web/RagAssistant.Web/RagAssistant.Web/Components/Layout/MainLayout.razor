@@ -1,19 +1,23 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject IAuthenticationService AuthenticationService
 @inject NavigationManager NavigationManager
+@inject LocalizationService Loc
 
-<div class="app-shell" dir="rtl" lang="fa">
+<div class="app-shell">
     <header class="app-header">
         <div class="app-header-inner">
             <a class="app-brand" href="home" aria-label="RagAssistant">
                 <span class="app-brand-mark" aria-hidden="true">R</span>
                 <span class="app-brand-text">
                     <span class="app-brand-name">RagAssistant</span>
-                    <span class="app-brand-tagline">دستیار هوشمند اسناد</span>
+                    <span class="app-brand-tagline">@Loc["BrandTagline"]</span>
                 </span>
             </a>
 
             <NavMenu />
+
+            <PreferencesControls />
 
             <AuthorizeView>
                 <Authorized>
@@ -23,12 +27,12 @@
                             <span class="app-user-name">@ToUser(context.User).DisplayName</span>
                         </span>
                         <button type="button" class="app-signout" @onclick="SignOutAsync">
-                            خروج
+                            @Loc["SignOut"]
                         </button>
                     </div>
                 </Authorized>
                 <NotAuthorized>
-                    <a class="app-signin" href="login">ورود</a>
+                    <a class="app-signin" href="login">@Loc["SignIn"]</a>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -42,12 +46,35 @@
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
-    خطای پیش‌بینی‌نشده‌ای رخ داد.
-    <a href="." class="reload">بارگذاری دوباره</a>
-    <span class="dismiss" role="button" aria-label="بستن">&#10005;</span>
+    @Loc["UnexpectedError"]
+    <a href="." class="reload">@Loc["Reload"]</a>
+    <span class="dismiss" role="button" aria-label="@Loc["Dismiss"]">&#10005;</span>
 </div>
 
 @code {
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        Loc.Changed += HandleLanguageChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Loc.EnsureInitializedAsync();
+        }
+    }
+
+    private void HandleLanguageChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
     private static AuthenticationUser ToUser(System.Security.Claims.ClaimsPrincipal principal)
         => AuthenticationUser.FromPrincipal(principal);
 
@@ -57,5 +84,11 @@
 
         // The authentication state is already anonymous; send the user to a page that can render.
         NavigationManager.NavigateTo("login", replace: true);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleLanguageChanged;
     }
 }

@@ -1,21 +1,22 @@
 @implements IAsyncDisposable
 @inject IDocumentService DocumentService
+@inject LocalizationService Loc
 
 <div class="doc-picker">
     @if (Selected.Count > 0)
     {
-        <div class="doc-chips" role="list" aria-label="اسناد انتخاب‌شده">
+        <div class="doc-chips" role="list" aria-label="@Loc["Chat.Picker.SelectedAria"]">
             @foreach (var document in Selected)
             {
                 <span class="doc-chip" role="listitem">
                     <span class="doc-chip-type" aria-hidden="true">@ChatDocuments.TypeLabel(document)</span>
-                    <span class="doc-chip-name" title="@ChatDocuments.DisplayName(document)">
-                        @ChatDocuments.DisplayName(document)
+                    <span class="doc-chip-name" title="@ChatDocuments.DisplayName(document, Loc)">
+                        @ChatDocuments.DisplayName(document, Loc)
                     </span>
                     <button type="button"
                             class="doc-chip-remove"
-                            title="حذف سند"
-                            aria-label="حذف @ChatDocuments.DisplayName(document)"
+                            title="@Loc["Chat.Picker.RemoveTitle"]"
+                            aria-label="@(Loc["Chat.Picker.RemoveAria", ChatDocuments.DisplayName(document, Loc)])"
                             @onclick="() => RemoveAsync(document)"
                             disabled="@Disabled">
                         &#10005;
@@ -24,7 +25,7 @@
             }
 
             <button type="button" class="doc-clear" @onclick="ClearAsync" disabled="@Disabled">
-                پاک کردن همه
+                @Loc["Chat.Picker.ClearAll"]
             </button>
         </div>
     }
@@ -37,7 +38,7 @@
                 @onclick="TogglePanelAsync"
                 disabled="@Disabled">
             <span class="doc-picker-icon" aria-hidden="true">&#128206;</span>
-            <span>افزودن سند</span>
+            <span>@Loc["Chat.Picker.AddDocument"]</span>
             @if (Selected.Count > 0)
             {
                 <span class="doc-picker-count">@Selected.Count</span>
@@ -46,20 +47,20 @@
 
         <span class="doc-picker-hint">
             @(Selected.Count == 0
-                ? "بدون سند: گفتگوی عمومی"
-                : $"{Selected.Count} سند همراه پیام بعدی ارسال می‌شود")
+                ? Loc["Chat.Picker.HintGeneral"]
+                : Loc["Chat.Picker.HintSelected", Selected.Count])
         </span>
     </div>
 
     @if (_open)
     {
-        <section class="doc-picker-panel" id="chat-document-panel" aria-label="انتخاب سند">
+        <section class="doc-picker-panel" id="chat-document-panel" aria-label="@Loc["Chat.Picker.PanelAria"]">
             <div class="doc-picker-search">
-                <label class="visually-hidden" for="chat-document-search">جستجوی سند</label>
+                <label class="visually-hidden" for="chat-document-search">@Loc["Chat.Picker.SearchLabel"]</label>
                 <input id="chat-document-search"
                        type="search"
                        class="doc-search-input"
-                       placeholder="جستجو در اسناد شما…"
+                       placeholder="@Loc["Chat.Picker.SearchPlaceholder"]"
                        @bind="_search"
                        @bind:event="oninput"
                        @bind:after="OnSearchChangedAsync" />
@@ -79,7 +80,7 @@
                 <div class="doc-picker-error" role="alert">
                     <span>@_error</span>
                     <button type="button" class="doc-picker-retry" @onclick="() => LoadAsync(1, append: false)">
-                        تلاش دوباره
+                        @Loc["Chat.UI.Retry"]
                     </button>
                 </div>
             }
@@ -87,8 +88,8 @@
             {
                 <p class="doc-picker-empty">
                     @(string.IsNullOrWhiteSpace(_search)
-                        ? "هیچ سند ایندکس‌شده‌ای برای انتخاب وجود ندارد."
-                        : "سندی با این عنوان پیدا نشد.")
+                        ? Loc["Chat.Picker.EmptyNoIndexed"]
+                        : Loc["Chat.Picker.EmptyNoMatch"])
                 </p>
             }
             else
@@ -106,11 +107,11 @@
                                     disabled="@Disabled">
                                 <span class="doc-item-check" aria-hidden="true">@(isSelected ? "✓" : string.Empty)</span>
                                 <span class="doc-item-body">
-                                    <span class="doc-item-name">@ChatDocuments.DisplayName(document)</span>
+                                    <span class="doc-item-name">@ChatDocuments.DisplayName(document, Loc)</span>
                                     <span class="doc-item-meta">
                                         @ChatDocuments.TypeLabel(document)
                                         ·
-                                        @ChatDocuments.StatusLabel(document)
+                                        @ChatDocuments.StatusLabel(document, Loc)
                                     </span>
                                 </span>
                             </button>
@@ -124,13 +125,13 @@
                             class="doc-load-more"
                             @onclick="() => LoadAsync(_page + 1, append: true)"
                             disabled="@_loading">
-                        نمایش اسناد بیشتر
+                        @Loc["Chat.Picker.LoadMore"]
                     </button>
                 }
             }
 
             <p class="doc-picker-note">
-                فقط اسناد ایندکس‌شده حساب شما در این فهرست نمایش داده می‌شوند.
+                @Loc["Chat.Picker.Note"]
             </p>
         </section>
     }
@@ -197,7 +198,7 @@
 
         if (!result.IsSuccess || result.Value is null)
         {
-            _error = result.Message ?? "فهرست اسناد بارگذاری نشد.";
+            _error = result.Message ?? Loc["Chat.Picker.LoadFailed"];
             return;
         }
 

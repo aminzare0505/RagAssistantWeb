@@ -3,6 +3,9 @@ using RagAssistant.Web.Authentication;
 using RagAssistant.Web.Chat;
 using RagAssistant.Web.Components;
 using RagAssistant.Web.Documents;
+using RagAssistant.Web.Localization;
+using RagAssistant.Web.Preferences;
+using RagAssistant.Web.Seo;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +20,14 @@ builder.Services.AddRagAssistantApiClient(builder.Configuration);
 // Must run after AddInteractiveServerComponents() so the framework's authentication state
 // provider can be replaced.
 builder.Services.AddRagAssistantAuthentication();
+
+// Circuit-scoped theme and language preferences (persisted in browser localStorage).
+builder.Services.AddRagAssistantTheme();
+builder.Services.AddRagAssistantLocalization();
+
+// Request path for server-rendered document head metadata and configurable public base URL.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddRagAssistantSeo(builder.Configuration);
 
 // Document use cases: wrap the circuit-scoped generated client; no HTTP in components.
 builder.Services.AddScoped<IDocumentService, DocumentService>();
@@ -49,5 +60,21 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AllowAnonymous();
+
+// Published only when a verified public base URL is configured; avoids emitting invented URLs.
+app.MapGet("/sitemap.xml", (SeoService seo) =>
+{
+    var xml = seo.BuildSitemapXml();
+
+    if (xml is null)
+    {
+        return Results.Text(
+            "Sitemap not published: configure Seo:PublicBaseUrl with the absolute public base URL.",
+            "text/plain; charset=utf-8",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    return Results.Text(xml, "application/xml; charset=utf-8");
+});
 
 app.Run();

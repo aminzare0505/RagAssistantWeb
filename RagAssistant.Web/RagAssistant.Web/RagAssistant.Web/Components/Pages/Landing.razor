@@ -1,18 +1,18 @@
 @page "/"
 @layout LandingLayout
 @inject IJSRuntime JS
+@inject LocalizationService Loc
 @implements IAsyncDisposable
 
-<PageTitle>RagAssistant | دستیار هوشمند اسناد</PageTitle>
-
 <HeadContent>
-    @* These are attached only while this page is mounted, so the theme cannot leak into other routes. *@
+    @* These are attached only while this page is mounted, so the theme cannot leak into other routes.
+       Title, description, canonical and Open Graph metadata are handled by the shared SEO catalog
+       (server-rendered in App.razor and kept in sync by SeoHeadUpdater). *@
     <link rel="stylesheet" href="/landing/css/fontawesome.css" />
     <link rel="stylesheet" href="/landing/css/templatemo-chain-app-dev.css" />
     <link rel="stylesheet" href="/landing/css/animated.css" />
     <link rel="stylesheet" href="/landing/css/landing-rtl.css" />
-    <meta name="description"
-          content="RagAssistant یک دستیار هوشمند مبتنی بر تولید افزوده بازیابی (RAG) است که اسناد سازمانی را جست‌وجو می‌کند و پاسخ‌های مستند ارائه می‌دهد." />
+    <link rel="stylesheet" href="/landing/css/landing-ltr.css" />
 </HeadContent>
 
 <!-- ***** Preloader Start ***** -->
@@ -35,7 +35,7 @@
             <div class="col-12">
                 <nav class="main-nav">
                     <!-- ***** Logo Start ***** -->
-                    <a href="#top" class="logo landing-logo" aria-label="RagAssistant — خانه">
+                    <a href="#top" class="logo landing-logo" aria-label="@Loc["Landing.LogoAria"]">
                         <span class="landing-logo-mark" aria-hidden="true">
                             <svg viewBox="0 0 48 48" role="presentation" focusable="false">
                                 <defs>
@@ -56,18 +56,21 @@
                     <!-- ***** Logo End ***** -->
                     <!-- ***** Menu Start ***** -->
                     <ul class="nav">
-                        <li class="scroll-to-section"><a href="#top" class="active">خانه</a></li>
-                        <li class="scroll-to-section"><a href="#services">امکانات</a></li>
-                        <li class="scroll-to-section"><a href="#about">درباره ما</a></li>
-                        <li class="scroll-to-section"><a href="#clients">نظرات</a></li>
-                        <li class="scroll-to-section"><a href="#pricing">طرح‌ها</a></li>
+                        <li class="scroll-to-section"><a href="#top" class="active">@Loc["Landing.Nav.Home"]</a></li>
+                        <li class="scroll-to-section"><a href="#services">@Loc["Landing.Nav.Features"]</a></li>
+                        <li class="scroll-to-section"><a href="#about">@Loc["Landing.Nav.About"]</a></li>
+                        <li class="scroll-to-section"><a href="#clients">@Loc["Landing.Nav.Testimonials"]</a></li>
+                        <li class="scroll-to-section"><a href="#pricing">@Loc["Landing.Nav.Plans"]</a></li>
                         <li>
                             <div class="gradient-button">
-                                <a href="login"><i class="fa fa-sign-in"></i> ورود</a>
+                                <a href="login" data-enhance-nav="false"><i class="fa fa-sign-in"></i> @Loc["Landing.Nav.SignIn"]</a>
                             </div>
                         </li>
+                        <li class="landing-preferences-item">
+                            <PreferencesControls />
+                        </li>
                     </ul>
-                    <a class="menu-trigger" role="button" tabindex="0" aria-label="باز و بسته کردن منو" aria-expanded="false">
+                    <a class="menu-trigger" role="button" tabindex="0" aria-label="@Loc["Landing.MenuToggleAria"]" aria-expanded="false">
                         <span aria-hidden="true"></span>
                     </a>
                     <!-- ***** Menu End ***** -->
@@ -88,20 +91,18 @@
                         <div class="left-content show-up header-text wow fadeInLeft" data-wow-duration="1s" data-wow-delay="0.4s">
                             <div class="row">
                                 <div class="col-lg-12">
-                                    <span class="landing-eyebrow">دستیار هوشمند اسناد سازمانی</span>
-                                    <h2>اسناد خود را به پاسخ‌های دقیق و مستند تبدیل کنید</h2>
+                                    <span class="landing-eyebrow">@Loc["Landing.Hero.Eyebrow"]</span>
+                                    <h1 class="landing-hero-title">@Loc["Landing.Hero.Title"]</h1>
                                     <p>
-                                        RagAssistant با تکیه بر تولید افزوده بازیابی (RAG)، محتوای اسناد شما را جست‌وجو
-                                        می‌کند، معتبرترین بخش‌ها را پیدا می‌کند و پاسخی می‌سازد که همیشه به منبع آن ارجاع
-                                        داده می‌شود.
+                                        @Loc["Landing.Hero.Description"]
                                     </p>
                                 </div>
                                 <div class="col-lg-12">
                                     <div class="white-button first-button scroll-to-section">
-                                        <a href="login">ورود به سامانه <i class="fa fa-sign-in"></i></a>
+                                        <a href="login" data-enhance-nav="false">@Loc["Landing.Hero.SignInCta"] <i class="fa fa-sign-in"></i></a>
                                     </div>
                                     <div class="white-button scroll-to-section">
-                                        <a href="#services">مشاهده امکانات <i class="fa fa-angle-double-down"></i></a>
+                                        <a href="#services">@Loc["Landing.Hero.FeaturesCta"] <i class="fa fa-angle-double-down"></i></a>
                                     </div>
                                 </div>
                             </div>
@@ -110,22 +111,22 @@
                     <div class="col-lg-6">
                         <div class="right-image wow fadeInRight" data-wow-duration="1s" data-wow-delay="0.3s">
                             <div class="rag-preview" role="img"
-                                 aria-label="نمونه‌ای از گفت‌وگو با RagAssistant: پاسخ خلاصه قرارداد همراه با ارجاع به بندهای سند">
+                                 aria-label="@Loc["Landing.Hero.PreviewAria"]">
                                 <div class="rag-preview-top">
                                     <span class="rag-dot"></span>
                                     <span class="rag-dot"></span>
                                     <span class="rag-dot"></span>
                                     <span class="rag-preview-title">RagAssistant</span>
                                 </div>
-                                <div class="rag-message rag-message-user">خلاصه‌ای از قرارداد همکاری را بگو.</div>
+                                <div class="rag-message rag-message-user">@Loc["Landing.Hero.PreviewUserMessage"]</div>
                                 <div class="rag-message rag-message-bot">
                                     <span class="rag-avatar" aria-hidden="true">R</span>
-                                    <p>مدت قرارداد ۱۲ ماه است و تمدید آن منوط به توافق طرفین خواهد بود.</p>
+                                    <p>@Loc["Landing.Hero.PreviewBotMessage"]</p>
                                 </div>
                                 <div class="rag-citations">
-                                    <span class="rag-citations-label">منابع</span>
-                                    <span class="rag-chip"><i class="fa fa-file-text-o"></i> قرارداد همکاری، بند ۳</span>
-                                    <span class="rag-chip"><i class="fa fa-file-text-o"></i> پیوست الف</span>
+                                    <span class="rag-citations-label">@Loc["Landing.Hero.PreviewSources"]</span>
+                                    <span class="rag-chip"><i class="fa fa-file-text-o"></i> @Loc["Landing.Hero.PreviewSource1"]</span>
+                                    <span class="rag-chip"><i class="fa fa-file-text-o"></i> @Loc["Landing.Hero.PreviewSource2"]</span>
                                 </div>
                             </div>
                         </div>
@@ -143,11 +144,10 @@
         <div class="row">
             <div class="col-lg-8 offset-lg-2">
                 <div class="section-heading wow fadeInDown" data-wow-duration="1s" data-wow-delay="0.2s">
-                    <h4>امکانات <em>کلیدی RagAssistant</em></h4>
+                    <h4>@Loc["Landing.Services.TitlePrefix"]<em>@Loc["Landing.Services.TitleEmphasis"]</em></h4>
                     <img src="landing/images/heading-line-dec.png" alt="" />
                     <p>
-                        هر آنچه برای تبدیل آرشیو اسناد سازمان به یک منبع پاسخ‌گویی سریع، دقیق و قابل اعتماد لازم
-                        دارید، در یک رابط کاربری یکپارچه.
+                        @Loc["Landing.Services.Description"]
                     </p>
                 </div>
             </div>
@@ -158,40 +158,40 @@
             <div class="col-lg-3">
                 <div class="service-item first-service">
                     <div class="icon"></div>
-                    <h4>جست‌وجوی معنایی</h4>
-                    <p>پرسش‌های روزمره شما را به مرتبط‌ترین بخش‌های اسناد متصل می‌کند، نه فقط کلیدواژه‌های دقیق.</p>
+                    <h4>@Loc["Landing.Services.Item1Title"]</h4>
+                    <p>@Loc["Landing.Services.Item1Desc"]</p>
                     <div class="text-button">
-                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                        <a href="#about">@Loc["Landing.Services.LearnMore"] <i class="fa @(Loc.IsRightToLeft ? "fa-arrow-left" : "fa-arrow-right")"></i></a>
                     </div>
                 </div>
             </div>
             <div class="col-lg-3">
                 <div class="service-item second-service">
                     <div class="icon"></div>
-                    <h4>پاسخ‌های مستند</h4>
-                    <p>هر پاسخ همراه با ارجاع به سند و بخش مرتبط ارائه می‌شود تا نتیجه قابل بررسی و اعتماد باشد.</p>
+                    <h4>@Loc["Landing.Services.Item2Title"]</h4>
+                    <p>@Loc["Landing.Services.Item2Desc"]</p>
                     <div class="text-button">
-                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                        <a href="#about">@Loc["Landing.Services.LearnMore"] <i class="fa @(Loc.IsRightToLeft ? "fa-arrow-left" : "fa-arrow-right")"></i></a>
                     </div>
                 </div>
             </div>
             <div class="col-lg-3">
                 <div class="service-item third-service">
                     <div class="icon"></div>
-                    <h4>پردازش انواع اسناد</h4>
-                    <p>محتوای PDF، Word و متن‌های ساده را یکپارچه جست‌وجو کنید و از پراکندگی اطلاعات رها شوید.</p>
+                    <h4>@Loc["Landing.Services.Item3Title"]</h4>
+                    <p>@Loc["Landing.Services.Item3Desc"]</p>
                     <div class="text-button">
-                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                        <a href="#about">@Loc["Landing.Services.LearnMore"] <i class="fa @(Loc.IsRightToLeft ? "fa-arrow-left" : "fa-arrow-right")"></i></a>
                     </div>
                 </div>
             </div>
             <div class="col-lg-3">
                 <div class="service-item fourth-service">
                     <div class="icon"></div>
-                    <h4>کنترل دسترسی</h4>
-                    <p>دسترسی به اسناد و پاسخ‌ها بر اساس نقش و مجوز کاربران سازمان شما مدیریت می‌شود.</p>
+                    <h4>@Loc["Landing.Services.Item4Title"]</h4>
+                    <p>@Loc["Landing.Services.Item4Desc"]</p>
                     <div class="text-button">
-                        <a href="#about">بیشتر بدانید <i class="fa fa-arrow-left"></i></a>
+                        <a href="#about">@Loc["Landing.Services.LearnMore"] <i class="fa @(Loc.IsRightToLeft ? "fa-arrow-left" : "fa-arrow-right")"></i></a>
                     </div>
                 </div>
             </div>
@@ -206,53 +206,51 @@
         <div class="row">
             <div class="col-lg-6 align-self-center">
                 <div class="section-heading">
-                    <h4>درباره <em>RagAssistant</em></h4>
+                    <h4>@Loc["Landing.About.TitlePrefix"]<em>@Loc["Landing.About.TitleEmphasis"]</em></h4>
                     <img src="landing/images/heading-line-dec.png" alt="" />
                     <p>
-                        RagAssistant یک دستیار دانش سازمانی است: اسناد شما را می‌خواند، پرسش‌ها را می‌فهمد و پاسخ
-                        را با ارجاع به منبع اصلی ارائه می‌دهد تا تصمیم‌گیری سریع‌تر و مطمئن‌تر شود.
+                        @Loc["Landing.About.Description"]
                     </p>
                 </div>
                 <div class="row">
                     <div class="col-lg-6">
                         <div class="box-item">
-                            <h4><a href="#services">پاسخ از دل اسناد</a></h4>
-                            <p>بدون حدس و گمان؛ نتیجه از محتوای واقعی اسناد شما</p>
+                            <h4><a href="#services">@Loc["Landing.About.Box1Title"]</a></h4>
+                            <p>@Loc["Landing.About.Box1Desc"]</p>
                         </div>
                     </div>
                     <div class="col-lg-6">
                         <div class="box-item">
-                            <h4><a href="#services">منابع شفاف</a></h4>
-                            <p>ارجاع دقیق به سند، صفحه و بخش مرتبط</p>
+                            <h4><a href="#services">@Loc["Landing.About.Box2Title"]</a></h4>
+                            <p>@Loc["Landing.About.Box2Desc"]</p>
                         </div>
                     </div>
                     <div class="col-lg-6">
                         <div class="box-item">
-                            <h4><a href="#services">فارسی و انگلیسی</a></h4>
-                            <p>رابط کاربری راست‌به‌چپ و پرسش در هر دو زبان</p>
+                            <h4><a href="#services">@Loc["Landing.About.Box3Title"]</a></h4>
+                            <p>@Loc["Landing.About.Box3Desc"]</p>
                         </div>
                     </div>
                     <div class="col-lg-6">
                         <div class="box-item">
-                            <h4><a href="#services">محرمانگی و کنترل</a></h4>
-                            <p>دسترسی مبتنی بر نقش، هم‌راستا با سیاست سازمان</p>
+                            <h4><a href="#services">@Loc["Landing.About.Box4Title"]</a></h4>
+                            <p>@Loc["Landing.About.Box4Desc"]</p>
                         </div>
                     </div>
                     <div class="col-lg-12">
                         <p>
-                            هدف ما این است که دانش پراکنده سازمان در قالب یک تجربه گفت‌وگویی ساده در اختیار همه
-                            اعضای تیم قرار بگیرد؛ بدون نیاز به جست‌وجو در ده‌ها پوشه و فایل.
+                            @Loc["Landing.About.Goal"]
                         </p>
                         <div class="gradient-button">
-                            <a href="login">ورود به سامانه</a>
+                            <a href="login" data-enhance-nav="false">@Loc["Landing.About.SignInCta"]</a>
                         </div>
-                        <span>*دسترسی بر اساس نقش کاربران سازمانی</span>
+                        <span>@Loc["Landing.About.AccessNote"]</span>
                     </div>
                 </div>
             </div>
             <div class="col-lg-6">
                 <div class="right-image">
-                    <img src="landing/images/about-right-dec.png" alt="نمایش شماتیک داشبورد تحلیل اسناد" />
+                    <img src="landing/images/about-right-dec.png" alt="@Loc["Landing.About.ImageAlt"]" />
                 </div>
             </div>
         </div>
@@ -266,9 +264,9 @@
         <div class="row">
             <div class="col-lg-8 offset-lg-2">
                 <div class="section-heading">
-                    <h4>آنچه <em>کاربران</em> درباره RagAssistant می‌گویند</h4>
+                    <h4>@Loc["Landing.Clients.TitlePrefix"]<em>@Loc["Landing.Clients.TitleEmphasis"]</em>@Loc["Landing.Clients.TitleSuffix"]</h4>
                     <img src="landing/images/heading-line-dec.png" alt="" />
-                    <p>تجربه تیم‌هایی که جست‌وجو در اسناد سازمانی را به RagAssistant سپرده‌اند.</p>
+                    <p>@Loc["Landing.Clients.Description"]</p>
                 </div>
             </div>
             <div class="col-lg-12">
@@ -281,11 +279,11 @@
                                         <div class="thumb">
                                             <div class="row">
                                                 <div class="col-lg-4 col-sm-4 col-12">
-                                                    <h4>دکتر سارا محمدی</h4>
-                                                    <span class="date">۳۰ آبان ۱۴۰۴</span>
+                                                    <h4>@Loc["Landing.Testimonial.1.Name"]</h4>
+                                                    <span class="date">@Loc["Landing.Testimonial.1.Date"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 d-none d-sm-block">
-                                                    <span class="category">اسناد حقوقی</span>
+                                                    <span class="category">@Loc["Landing.Testimonial.1.Category"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 col-12">
                                                     <i class="fa fa-star"></i>
@@ -293,7 +291,7 @@
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
-                                                    <span class="rating">۴٫۸</span>
+                                                    <span class="rating">@Loc["Landing.Testimonial.1.Rating"]</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -302,11 +300,11 @@
                                         <div class="thumb">
                                             <div class="row">
                                                 <div class="col-lg-4 col-sm-4 col-12">
-                                                    <h4>مهدی رضایی</h4>
-                                                    <span class="date">۲۹ آبان ۱۴۰۴</span>
+                                                    <h4>@Loc["Landing.Testimonial.2.Name"]</h4>
+                                                    <span class="date">@Loc["Landing.Testimonial.2.Date"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 d-none d-sm-block">
-                                                    <span class="category">مدیریت دانش</span>
+                                                    <span class="category">@Loc["Landing.Testimonial.2.Category"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 col-12">
                                                     <i class="fa fa-star"></i>
@@ -314,7 +312,7 @@
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
-                                                    <span class="rating">۴٫۵</span>
+                                                    <span class="rating">@Loc["Landing.Testimonial.2.Rating"]</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -323,11 +321,11 @@
                                         <div class="thumb">
                                             <div class="row">
                                                 <div class="col-lg-4 col-sm-4 col-12">
-                                                    <h4>نگار کاظمی</h4>
-                                                    <span class="date">۲۷ آبان ۱۴۰۴</span>
+                                                    <h4>@Loc["Landing.Testimonial.3.Name"]</h4>
+                                                    <span class="date">@Loc["Landing.Testimonial.3.Date"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 d-none d-sm-block">
-                                                    <span class="category">منابع انسانی</span>
+                                                    <span class="category">@Loc["Landing.Testimonial.3.Category"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 col-12">
                                                     <i class="fa fa-star"></i>
@@ -335,7 +333,7 @@
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
-                                                    <span class="rating">۴٫۷</span>
+                                                    <span class="rating">@Loc["Landing.Testimonial.3.Rating"]</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -344,11 +342,11 @@
                                         <div class="thumb">
                                             <div class="row">
                                                 <div class="col-lg-4 col-sm-4 col-12">
-                                                    <h4>امیرحسین توکلی</h4>
-                                                    <span class="date">۲۴ آبان ۱۴۰۴</span>
+                                                    <h4>@Loc["Landing.Testimonial.4.Name"]</h4>
+                                                    <span class="date">@Loc["Landing.Testimonial.4.Date"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 d-none d-sm-block">
-                                                    <span class="category">پشتیبانی مشتری</span>
+                                                    <span class="category">@Loc["Landing.Testimonial.4.Category"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 col-12">
                                                     <i class="fa fa-star"></i>
@@ -356,7 +354,7 @@
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
-                                                    <span class="rating">۳٫۹</span>
+                                                    <span class="rating">@Loc["Landing.Testimonial.4.Rating"]</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -365,11 +363,11 @@
                                         <div class="thumb">
                                             <div class="row">
                                                 <div class="col-lg-4 col-sm-4 col-12">
-                                                    <h4>پریسا اکبری</h4>
-                                                    <span class="date">۲۱ آبان ۱۴۰۴</span>
+                                                    <h4>@Loc["Landing.Testimonial.5.Name"]</h4>
+                                                    <span class="date">@Loc["Landing.Testimonial.5.Date"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 d-none d-sm-block">
-                                                    <span class="category">تحقیق و توسعه</span>
+                                                    <span class="category">@Loc["Landing.Testimonial.5.Category"]</span>
                                                 </div>
                                                 <div class="col-lg-4 col-sm-4 col-12">
                                                     <i class="fa fa-star"></i>
@@ -377,7 +375,7 @@
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
                                                     <i class="fa fa-star"></i>
-                                                    <span class="rating">۴٫۳</span>
+                                                    <span class="rating">@Loc["Landing.Testimonial.5.Rating"]</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -394,15 +392,14 @@
                                                         <div class="client-content">
                                                             <img src="landing/images/quote.png" alt="" />
                                                             <p>
-                                                                «جست‌وجو در آرشیو قراردادها از چند ساعت به چند ثانیه
-                                                                رسید و هر پاسخ، منبع مشخصی دارد.»
+                                                                @Loc["Landing.Testimonial.1.Quote"]
                                                             </p>
                                                         </div>
                                                         <div class="down-content">
-                                                            <span class="client-avatar" aria-hidden="true">س</span>
+                                                            <span class="client-avatar" aria-hidden="true">@Loc["Landing.Testimonial.1.Avatar"]</span>
                                                             <div class="right-content">
-                                                                <h4>دکتر سارا محمدی</h4>
-                                                                <span>مدیر حقوقی، گروه پارس</span>
+                                                                <h4>@Loc["Landing.Testimonial.1.Name"]</h4>
+                                                                <span>@Loc["Landing.Testimonial.1.Role"]</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -418,15 +415,14 @@
                                                         <div class="client-content">
                                                             <img src="landing/images/quote.png" alt="" />
                                                             <p>
-                                                                «دقت پاسخ‌ها در مقایسه با جست‌وجوی کلیدواژه‌ای کاملاً
-                                                                محسوس است؛ پاسخ‌ها را سریع‌تر بررسی می‌کنیم.»
+                                                                @Loc["Landing.Testimonial.2.Quote"]
                                                             </p>
                                                         </div>
                                                         <div class="down-content">
-                                                            <span class="client-avatar" aria-hidden="true">م</span>
+                                                            <span class="client-avatar" aria-hidden="true">@Loc["Landing.Testimonial.2.Avatar"]</span>
                                                             <div class="right-content">
-                                                                <h4>مهدی رضایی</h4>
-                                                                <span>مدیر دانش سازمانی، فناوران</span>
+                                                                <h4>@Loc["Landing.Testimonial.2.Name"]</h4>
+                                                                <span>@Loc["Landing.Testimonial.2.Role"]</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -442,15 +438,14 @@
                                                         <div class="client-content">
                                                             <img src="landing/images/quote.png" alt="" />
                                                             <p>
-                                                                «استفاده از آن ساده است و تیم ما بدون آموزش خاصی
-                                                                توانست پرسش‌های منابع انسانی را پاسخ دهد.»
+                                                                @Loc["Landing.Testimonial.3.Quote"]
                                                             </p>
                                                         </div>
                                                         <div class="down-content">
-                                                            <span class="client-avatar" aria-hidden="true">ن</span>
+                                                            <span class="client-avatar" aria-hidden="true">@Loc["Landing.Testimonial.3.Avatar"]</span>
                                                             <div class="right-content">
-                                                                <h4>نگار کاظمی</h4>
-                                                                <span>کارشناس ارشد منابع انسانی</span>
+                                                                <h4>@Loc["Landing.Testimonial.3.Name"]</h4>
+                                                                <span>@Loc["Landing.Testimonial.3.Role"]</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -466,15 +461,14 @@
                                                         <div class="client-content">
                                                             <img src="landing/images/quote.png" alt="" />
                                                             <p>
-                                                                «ارجاع به منبع، اعتماد تیم پشتیبانی به پاسخ‌ها را
-                                                                بیشتر کرده و بازبینی دستی را کم کرده است.»
+                                                                @Loc["Landing.Testimonial.4.Quote"]
                                                             </p>
                                                         </div>
                                                         <div class="down-content">
-                                                            <span class="client-avatar" aria-hidden="true">ا</span>
+                                                            <span class="client-avatar" aria-hidden="true">@Loc["Landing.Testimonial.4.Avatar"]</span>
                                                             <div class="right-content">
-                                                                <h4>امیرحسین توکلی</h4>
-                                                                <span>سرپرست پشتیبانی مشتری</span>
+                                                                <h4>@Loc["Landing.Testimonial.4.Name"]</h4>
+                                                                <span>@Loc["Landing.Testimonial.4.Role"]</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -490,15 +484,14 @@
                                                         <div class="client-content">
                                                             <img src="landing/images/quote.png" alt="" />
                                                             <p>
-                                                                «یکپارچگی دانش فنی میان تیم‌ها، ارزش اصلی این ابزار
-                                                                برای ما بوده است.»
+                                                                @Loc["Landing.Testimonial.5.Quote"]
                                                             </p>
                                                         </div>
                                                         <div class="down-content">
-                                                            <span class="client-avatar" aria-hidden="true">پ</span>
+                                                            <span class="client-avatar" aria-hidden="true">@Loc["Landing.Testimonial.5.Avatar"]</span>
                                                             <div class="right-content">
-                                                                <h4>پریسا اکبری</h4>
-                                                                <span>مدیر تحقیق و توسعه</span>
+                                                                <h4>@Loc["Landing.Testimonial.5.Name"]</h4>
+                                                                <span>@Loc["Landing.Testimonial.5.Role"]</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -523,71 +516,70 @@
         <div class="row">
             <div class="col-lg-8 offset-lg-2">
                 <div class="section-heading">
-                    <h4>طرح‌های <em>پیشنهادی</em></h4>
+                    <h4>@Loc["Landing.Pricing.TitlePrefix"]<em>@Loc["Landing.Pricing.TitleEmphasis"]</em></h4>
                     <img src="landing/images/heading-line-dec.png" alt="" />
                     <p>
-                        طرح‌ها و قیمت‌های زیر نمونه‌ای برای نمایش این بخش هستند؛ در این نسخه امکان خرید آنلاین
-                        وجود ندارد.
+                        @Loc["Landing.Pricing.Description"]
                     </p>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="pricing-item-regular">
-                    <span class="price">رایگان</span>
-                    <h4>طرح شخصی</h4>
+                    <span class="price">@Loc["Landing.Pricing.Plan1.Price"]</span>
+                    <h4>@Loc["Landing.Pricing.Plan1.Title"]</h4>
                     <div class="icon">
                         <img src="landing/images/pricing-table-01.png" alt="" />
                     </div>
                     <ul>
-                        <li>تا ۵۰ سند</li>
-                        <li>جست‌وجوی پایه</li>
-                        <li>ارجاع به منبع پاسخ</li>
-                        <li class="non-function">جست‌وجوی پیشرفته</li>
-                        <li class="non-function">مدیریت نقش‌ها</li>
-                        <li class="non-function">پشتیبانی اختصاصی</li>
+                        <li>@Loc["Landing.Pricing.Feature.UpTo50"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.BasicSearch"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.SourceRefs"]</li>
+                        <li class="non-function">@Loc["Landing.Pricing.Feature.AdvancedSearch"]</li>
+                        <li class="non-function">@Loc["Landing.Pricing.Feature.RoleManagement"]</li>
+                        <li class="non-function">@Loc["Landing.Pricing.Feature.DedicatedSupport"]</li>
                     </ul>
                     <div class="border-button">
-                        <a href="login">شروع کنید</a>
+                        <a href="login" data-enhance-nav="false">@Loc["Landing.Pricing.Plan1.Cta"]</a>
                     </div>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="pricing-item-pro">
-                    <span class="price">حرفه‌ای</span>
-                    <h4>طرح تیمی</h4>
+                    <span class="price">@Loc["Landing.Pricing.Plan2.Price"]</span>
+                    <h4>@Loc["Landing.Pricing.Plan2.Title"]</h4>
                     <div class="icon">
                         <img src="landing/images/pricing-table-01.png" alt="" />
                     </div>
                     <ul>
-                        <li>تا ۵٬۰۰۰ سند</li>
-                        <li>جست‌وجوی پیشرفته</li>
-                        <li>ارجاع به منبع پاسخ</li>
-                        <li>مدیریت نقش‌ها</li>
-                        <li class="non-function">استقرار اختصاصی</li>
-                        <li class="non-function">پشتیبانی اختصاصی</li>
+                        <li>@Loc["Landing.Pricing.Feature.UpTo5000"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.AdvancedSearch"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.SourceRefs"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.RoleManagement"]</li>
+                        <li class="non-function">@Loc["Landing.Pricing.Feature.DedicatedDeployment"]</li>
+                        <li class="non-function">@Loc["Landing.Pricing.Feature.DedicatedSupport"]</li>
                     </ul>
                     <div class="border-button">
-                        <a href="login">درخواست دمو</a>
+                        <a href="login" data-enhance-nav="false">@Loc["Landing.Pricing.Plan2.Cta"]</a>
                     </div>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="pricing-item-regular">
-                    <span class="price">سازمانی</span>
-                    <h4>طرح سازمانی</h4>
+                    <span class="price">@Loc["Landing.Pricing.Plan3.Price"]</span>
+                    <h4>@Loc["Landing.Pricing.Plan3.Title"]</h4>
                     <div class="icon">
                         <img src="landing/images/pricing-table-01.png" alt="" />
                     </div>
                     <ul>
-                        <li>اسناد نامحدود</li>
-                        <li>جست‌وجوی پیشرفته</li>
-                        <li>ارجاع به منبع پاسخ</li>
-                        <li>مدیریت نقش‌ها</li>
-                        <li>استقرار اختصاصی</li>
-                        <li>پشتیبانی اختصاصی</li>
+                        <li>@Loc["Landing.Pricing.Feature.Unlimited"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.AdvancedSearch"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.SourceRefs"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.RoleManagement"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.DedicatedDeployment"]</li>
+                        <li>@Loc["Landing.Pricing.Feature.DedicatedSupport"]</li>
                     </ul>
                     <div class="border-button">
-                        <a href="login">تماس با ما</a>
+                        <a href="login" data-enhance-nav="false">@Loc["Landing.Pricing.Plan3.Cta"]</a>
                     </div>
                 </div>
             </div>
@@ -602,7 +594,7 @@
         <div class="row">
             <div class="col-lg-8 offset-lg-2">
                 <div class="section-heading">
-                    <h4>برای دریافت تازه‌ها و به‌روزرسانی‌ها در خبرنامه عضو شوید</h4>
+                    <h4>@Loc["Landing.Footer.NewsletterTitle"]</h4>
                 </div>
             </div>
             <div class="col-lg-6 offset-lg-3">
@@ -610,55 +602,55 @@
                     <div class="row">
                         <div class="col-lg-6 col-sm-6">
                             <fieldset>
-                                <input type="email" name="address" class="email" placeholder="نشانی ایمیل…"
-                                       autocomplete="email" aria-label="نشانی ایمیل برای خبرنامه" />
+                                <input type="email" name="address" class="email" placeholder="@Loc["Landing.Footer.EmailPlaceholder"]"
+                                       autocomplete="email" aria-label="@Loc["Landing.Footer.EmailAria"]" />
                             </fieldset>
                         </div>
                         <div class="col-lg-6 col-sm-6">
                             <fieldset>
                                 <button type="button" class="main-button">
-                                    عضویت <i class="fa fa-angle-left"></i>
+                                    @Loc["Landing.Footer.Subscribe"] <i class="fa @(Loc.IsRightToLeft ? "fa-angle-left" : "fa-angle-right")"></i>
                                 </button>
                             </fieldset>
                         </div>
                     </div>
                 </div>
-                <p class="landing-preview-note">این فرم نمایشی است و ایمیلی ارسال نمی‌شود.</p>
+                <p class="landing-preview-note">@Loc["Landing.Footer.DemoNote"]</p>
             </div>
         </div>
         <div class="row">
             <div class="col-lg-3">
                 <div class="footer-widget">
-                    <h4>تماس با ما</h4>
-                    <p>این نسخه پیش‌نمایش رابط کاربری است.</p>
-                    <p>کانال پشتیبانی فعالی ندارد.</p>
+                    <h4>@Loc["Landing.Footer.ContactTitle"]</h4>
+                    <p>@Loc["Landing.Footer.ContactLine1"]</p>
+                    <p>@Loc["Landing.Footer.ContactLine2"]</p>
                 </div>
             </div>
             <div class="col-lg-3">
                 <div class="footer-widget">
-                    <h4>دسترسی سریع</h4>
+                    <h4>@Loc["Landing.Footer.QuickLinksTitle"]</h4>
                     <ul>
-                        <li><a href="#top">خانه</a></li>
-                        <li><a href="#services">امکانات</a></li>
-                        <li><a href="#about">درباره ما</a></li>
-                        <li><a href="#clients">نظرات</a></li>
-                        <li><a href="#pricing">طرح‌ها</a></li>
+                        <li><a href="#top">@Loc["Landing.Footer.Home"]</a></li>
+                        <li><a href="#services">@Loc["Landing.Nav.Features"]</a></li>
+                        <li><a href="#about">@Loc["Landing.Nav.About"]</a></li>
+                        <li><a href="#clients">@Loc["Landing.Nav.Testimonials"]</a></li>
+                        <li><a href="#pricing">@Loc["Landing.Nav.Plans"]</a></li>
                     </ul>
                 </div>
             </div>
             <div class="col-lg-3">
                 <div class="footer-widget">
-                    <h4>حساب کاربری</h4>
+                    <h4>@Loc["Landing.Footer.AccountTitle"]</h4>
                     <ul>
-                        <li><a href="login">ورود به سامانه</a></li>
-                        <li><a href="#top">صفحه اصلی</a></li>
-                        <li><a href="#services">راهنمای امکانات</a></li>
+                        <li><a href="login" data-enhance-nav="false">@Loc["Landing.Footer.SignIn"]</a></li>
+                        <li><a href="#top">@Loc["Landing.Footer.Home"]</a></li>
+                        <li><a href="#services">@Loc["Landing.Footer.FeaturesGuide"]</a></li>
                     </ul>
                 </div>
             </div>
             <div class="col-lg-3">
                 <div class="footer-widget">
-                    <h4>درباره RagAssistant</h4>
+                    <h4>@Loc["Landing.Footer.AboutTitle"]</h4>
                     <div class="logo landing-logo landing-logo-footer">
                         <span class="landing-logo-mark" aria-hidden="true">
                             <svg viewBox="0 0 48 48" role="presentation" focusable="false">
@@ -672,16 +664,16 @@
                         <span class="landing-logo-text">RagAssistant</span>
                     </div>
                     <p>
-                        دستیار هوشمند دانش سازمانی؛ پاسخ‌های دقیق، مستند و قابل پیگیری از دل اسناد شما.
+                        @Loc["Landing.Footer.AboutText"]
                     </p>
                 </div>
             </div>
             <div class="col-lg-12">
                 <div class="copyright-text">
                     <p>
-                        © ۲۰۲۶ RagAssistant. تمامی حقوق محفوظ است.
+                        @Loc["Landing.Footer.Copyright"]
                         <br />
-                        این صفحه پیش‌نمایش رابط کاربری است و سرویس‌های هوش مصنوعی در آن فعال نیستند.
+                        @Loc["Landing.Footer.PreviewDisclaimer"]
                     </p>
                 </div>
             </div>
@@ -693,6 +685,16 @@
 @code {
     private IJSObjectReference? module;
     private bool initialized;
+
+    protected override void OnInitialized()
+    {
+        Loc.Changed += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -715,6 +717,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        Loc.Changed -= HandleLanguageChanged;
+
         if (module is null)
         {
             return;

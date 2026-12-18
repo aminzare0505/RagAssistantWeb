@@ -1,30 +1,118 @@
 <!DOCTYPE html>
-<html lang="en">
+@inject SeoService Seo
+@inject IHttpContextAccessor HttpContextAccessor
+<html lang="fa" dir="rtl" data-theme="light" data-bs-theme="light">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    @{
+        // Server-rendered head metadata for the initial document. The interactive head updater
+        // applies the same catalog values during client-side navigation (see SeoHeadUpdater).
+        var seoPage = Seo.GetMetadataForPath(HttpContextAccessor.HttpContext?.Request.Path);
+        var canonicalUrl = Seo.GetCanonicalUrl(seoPage);
+        RenderFragment landingContent = @<Landing @rendermode="LandingMode" />;
+    }
+    <title>@seoPage.Title</title>
+    @if (!string.IsNullOrWhiteSpace(seoPage.Description))
+    {
+        <meta name="description" content="@seoPage.Description" />
+    }
+    @if (!string.IsNullOrWhiteSpace(seoPage.Robots))
+    {
+        <meta name="robots" content="@seoPage.Robots" />
+    }
+    @if (canonicalUrl is not null)
+    {
+        <link rel="canonical" href="@canonicalUrl" />
+    }
+    @if (seoPage.IncludeOpenGraph)
+    {
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="@SeoCatalog.SiteName" />
+        <meta property="og:title" content="@seoPage.Title" />
+        @if (!string.IsNullOrWhiteSpace(seoPage.Description))
+        {
+            <meta property="og:description" content="@seoPage.Description" />
+        }
+        <meta property="og:locale" content="@SeoCatalog.OpenGraphLocale" />
+        @if (canonicalUrl is not null)
+        {
+            <meta property="og:url" content="@canonicalUrl" />
+        }
+    }
     <base href="/" />
+    <script>
+        (function () {
+            try {
+                var root = document.documentElement;
+
+                var theme = null;
+                try { theme = window.localStorage.getItem("ragassistant.theme"); } catch (e) { }
+                if (theme !== "light" && theme !== "dark") {
+                    theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                        ? "dark"
+                        : "light";
+                }
+                root.setAttribute("data-theme", theme);
+                root.setAttribute("data-bs-theme", theme);
+
+                var lang = null;
+                try { lang = window.localStorage.getItem("ragassistant.lang"); } catch (e) { }
+                if (lang !== "fa" && lang !== "en") {
+                    lang = "fa";
+                }
+                root.setAttribute("lang", lang);
+                root.setAttribute("dir", lang === "fa" ? "rtl" : "ltr");
+            } catch (e) {
+                // Keep the server-rendered defaults when script execution is restricted.
+            }
+        })();
+    </script>
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+    <link rel="stylesheet" href="@Assets["css/theme.css"]" />
+    <link rel="stylesheet" href="@Assets["css/landing-theme.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["RagAssistant.Web.styles.css"]" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet @rendermode="InteractiveMode" />
+    <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveMode" />
+    @if (IsLandingRequest)
+    {
+        <LandingLayout Body="@landingContent" />
+    }
+    else
+    {
+        <Routes @rendermode="InteractiveMode" />
+    }
     <ReconnectModal />
+    <script src="@Assets["js/preferences.js"]"></script>
+    <script src="@Assets["js/seo.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>
 
 @code {
-    // Prerendering is disabled: the authentication state can only be restored from
-    // ProtectedSessionStorage (JavaScript interop) once the circuit is running. Prerendering would
-    // briefly render protected pages as anonymous and bounce users to the sign-in page.
+    // Prerendering is disabled for routed pages: authentication state can only be restored from
+    // ProtectedSessionStorage (JavaScript interop) once the circuit is running.
     private static readonly InteractiveServerRenderMode InteractiveMode = new(prerender: false);
+
+    // Only the public landing page is prerendered so its content is in the initial HTML. It is
+    // rendered outside the interactive Router on the initial "/" request so prerendering never
+    // mounts AuthorizeRouteView/token restoration; other routes keep the existing behavior.
+    private static readonly InteractiveServerRenderMode LandingMode = new(prerender: true);
+
+    private bool IsLandingRequest
+        => string.Equals(
+            HttpContextAccessor.HttpContext?.Request.Path.Value ?? "/",
+            "/",
+            StringComparison.OrdinalIgnoreCase);
+
+    private InteractiveServerRenderMode PageRenderMode => IsLandingRequest ? LandingMode : InteractiveMode;
 }

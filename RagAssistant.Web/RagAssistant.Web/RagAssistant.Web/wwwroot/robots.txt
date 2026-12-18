@@ -1,0 +1,19 @@
+# RagAssistant robots.txt
+User-agent: *
+Allow: /
+
+# Authenticated areas are not public content. This file is not an access-control mechanism;
+# those routes are protected inside the application and also emit noindex directives.
+Disallow: /home
+Disallow: /chat
+Disallow: /documents
+Disallow: /counter
+Disallow: /weather
+Disallow: /not-found
+Disallow: /Error
+
+# /login and /register are intentionally crawlable so crawlers can read their
+# "noindex, follow" meta robots directives.
+
+# After configuring Seo:PublicBaseUrl, add the absolute sitemap URL, for example:
+# Sitemap: https://your-domain.example/sitemap.xml

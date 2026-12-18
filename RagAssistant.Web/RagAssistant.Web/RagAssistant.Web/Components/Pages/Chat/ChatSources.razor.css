@@ -1,9 +1,9 @@
 .chat-sources {
     margin-top: 0.7rem;
     padding-top: 0.5rem;
-    border-top: 1px dashed var(--chat-line, #e3ecf8);
+    border-top: 1px dashed var(--chat-line, var(--ra-border));
     font-size: 0.78rem;
-    color: var(--chat-muted, #7b8798);
+    color: var(--chat-muted, var(--ra-text-muted));
 }
 
 .is-user .chat-sources {
@@ -17,8 +17,8 @@
     gap: 0.35rem;
     padding: 0.12rem 0.45rem;
     border-radius: 999px;
-    background: var(--chat-tint, #f4f8ff);
-    color: var(--chat-blue-dark, #2f6fd0);
+    background: var(--chat-tint, var(--ra-surface-3));
+    color: var(--chat-blue-dark, var(--ra-blue-dark));
     font-size: 0.74rem;
     font-weight: 600;
     cursor: pointer;
@@ -40,7 +40,7 @@
 }
 
 .chat-sources summary:hover {
-    background: var(--chat-tint-strong, #e8f1ff);
+    background: var(--chat-tint-strong, var(--ra-blue-tint));
 }
 
 .chat-sources-icon {
@@ -62,8 +62,8 @@
     gap: 0.4rem;
     padding: 0.35rem 0.55rem;
     border-radius: 9px;
-    background: #fbfdff;
-    border: 1px solid var(--chat-line, #e3ecf8);
+    background: var(--ra-surface-2);
+    border: 1px solid var(--chat-line, var(--ra-border));
 }
 
 .is-user .chat-source {
@@ -73,23 +73,23 @@
 
 .chat-source-name {
     font-weight: 600;
-    color: var(--chat-ink, #243b53);
+    color: var(--chat-ink, var(--ra-text));
     overflow-wrap: anywhere;
 }
 
 .is-user .chat-source-name {
-    color: #fff;
+    color: var(--ra-text-inverse);
 }
 
 .chat-source-meta {
     padding: 0.05rem 0.4rem;
     border-radius: 999px;
-    background: var(--chat-tint-strong, #e8f1ff);
-    color: var(--chat-blue-dark, #2f6fd0);
+    background: var(--chat-tint-strong, var(--ra-blue-tint));
+    color: var(--chat-blue-dark, var(--ra-blue-dark));
     font-size: 0.7rem;
 }
 
 .is-user .chat-source-meta {
     background: rgba(255, 255, 255, 0.22);
-    color: #fff;
+    color: var(--ra-text-inverse);
 }

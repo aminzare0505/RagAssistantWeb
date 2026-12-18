@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using RagAssistant.Client.Generated;
 using RagAssistant.Client.Streaming;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Chat;
 
@@ -19,15 +20,18 @@ public sealed class ChatService : IChatService
     private readonly IClient _client;
     private readonly IChatStreamingClient _streamingClient;
     private readonly ILogger<ChatService> _logger;
+    private readonly LocalizationService _loc;
 
     public ChatService(
         IClient client,
         IChatStreamingClient streamingClient,
-        ILogger<ChatService> logger)
+        ILogger<ChatService> logger,
+        LocalizationService loc)
     {
         _client = client;
         _streamingClient = streamingClient;
         _logger = logger;
+        _loc = loc;
     }
 
     public Task<ChatResult<ChatConversationDtoPagedResult>> GetConversationsAsync(
@@ -46,12 +50,12 @@ public sealed class ChatService : IChatService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        ChatMessages.ListFailed);
+                        _loc["Chat.Msg.ListFailed"]);
                 }
 
                 return ChatResult<ChatConversationDtoPagedResult>.Success(response.Value);
             },
-            ChatMessages.ListFailed,
+            _loc["Chat.Msg.ListFailed"],
             cancellationToken);
     }
 
@@ -72,12 +76,12 @@ public sealed class ChatService : IChatService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        ChatMessages.DetailsFailed);
+                        _loc["Chat.Msg.DetailsFailed"]);
                 }
 
                 return ChatResult<ChatDetailsDto>.Success(response.Value);
             },
-            ChatMessages.DetailsFailed,
+            _loc["Chat.Msg.DetailsFailed"],
             cancellationToken);
     }
 
@@ -138,14 +142,14 @@ public sealed class ChatService : IChatService
                 streaming.StatusCode,
                 streaming),
             HttpRequestException transport => new ChatServiceException(
-                ChatMessages.NetworkError,
+                _loc["Chat.Msg.NetworkError"],
                 null,
                 transport),
             TaskCanceledException timeout => new ChatServiceException(
-                ChatMessages.Timeout,
+                _loc["Chat.Msg.Timeout"],
                 null,
                 timeout),
-            _ => new ChatServiceException(ChatMessages.Unexpected, null, exception),
+            _ => new ChatServiceException(_loc["Chat.Msg.Unexpected"], null, exception),
         };
     }
 
@@ -168,51 +172,51 @@ public sealed class ChatService : IChatService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return ChatResult<T>.Failure("The request was cancelled.");
+            return ChatResult<T>.Failure(_loc["Chat.Msg.Cancelled"]);
         }
         catch (TaskCanceledException)
         {
             _logger.LogWarning("A chat request timed out.");
-            return ChatResult<T>.Failure(ChatMessages.Timeout);
+            return ChatResult<T>.Failure(_loc["Chat.Msg.Timeout"]);
         }
         catch (HttpRequestException exception)
         {
             _logger.LogWarning(
                 "A chat request failed at the transport level: {Error}.",
                 exception.HttpRequestError);
-            return ChatResult<T>.Failure(ChatMessages.NetworkError);
+            return ChatResult<T>.Failure(_loc["Chat.Msg.NetworkError"]);
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "A chat request failed unexpectedly.");
-            return ChatResult<T>.Failure(ChatMessages.Unexpected);
+            return ChatResult<T>.Failure(_loc["Chat.Msg.Unexpected"]);
         }
     }
 
-    private static ChatResult<T> ApiFailure<T>(ApiException exception, string fallbackMessage)
+    private ChatResult<T> ApiFailure<T>(ApiException exception, string fallbackMessage)
     {
         var (message, errors) = ExtractEnvelope(exception);
 
         return exception.StatusCode switch
         {
             (int)HttpStatusCode.BadRequest => ChatResult<T>.Failure(
-                FirstMessage(message, ChatMessages.ValidationFailed),
+                FirstMessage(message, _loc["Chat.Msg.ValidationFailed"]),
                 errors,
                 exception.StatusCode),
             (int)HttpStatusCode.Unauthorized => ChatResult<T>.Failure(
-                ChatMessages.SessionExpired,
+                _loc["Chat.Msg.SessionExpired"],
                 null,
                 exception.StatusCode),
             (int)HttpStatusCode.Forbidden => ChatResult<T>.Failure(
-                ChatMessages.Forbidden,
+                _loc["Chat.Msg.Forbidden"],
                 null,
                 exception.StatusCode),
             (int)HttpStatusCode.NotFound => ChatResult<T>.Failure(
-                FirstMessage(message, ChatMessages.NotFound),
+                FirstMessage(message, _loc["Chat.Msg.NotFound"]),
                 null,
                 exception.StatusCode),
             >= 500 => ChatResult<T>.Failure(
-                ChatMessages.ServerError,
+                _loc["Chat.Msg.ServerError"],
                 null,
                 exception.StatusCode),
             _ => ChatResult<T>.Failure(
@@ -237,7 +241,7 @@ public sealed class ChatService : IChatService
     private static IReadOnlyList<string> ToErrors(ICollection<string>? errors)
         => errors is null ? [] : errors.Where(error => !string.IsNullOrWhiteSpace(error)).ToArray();
 
-    private static ChatResult<T> EnvelopeFailure<T>(
+    private ChatResult<T> EnvelopeFailure<T>(
         string? message,
         ICollection<string>? errors,
         int? statusCode,
@@ -249,18 +253,20 @@ public sealed class ChatService : IChatService
             statusCode);
     }
 
-    private static string MapStatus(int? statusCode, string? message, string fallbackMessage = ChatMessages.StreamFailed)
+    private string MapStatus(int? statusCode, string? message, string? fallbackMessage = null)
     {
+        var fallback = fallbackMessage ?? _loc["Chat.Msg.StreamFailed"];
+
         return statusCode switch
         {
-            (int)HttpStatusCode.BadRequest => FirstMessage(message, ChatMessages.ValidationFailed),
-            (int)HttpStatusCode.Unauthorized => ChatMessages.SessionExpired,
-            (int)HttpStatusCode.Forbidden => ChatMessages.Forbidden,
-            (int)HttpStatusCode.NotFound => FirstMessage(message, ChatMessages.NotFound),
-            (int)HttpStatusCode.NotImplemented => ChatMessages.OperationUnavailable,
-            >= 500 => ChatMessages.ServerError,
-            null => FirstMessage(message, fallbackMessage),
-            _ => FirstMessage(message, fallbackMessage),
+            (int)HttpStatusCode.BadRequest => FirstMessage(message, _loc["Chat.Msg.ValidationFailed"]),
+            (int)HttpStatusCode.Unauthorized => _loc["Chat.Msg.SessionExpired"],
+            (int)HttpStatusCode.Forbidden => _loc["Chat.Msg.Forbidden"],
+            (int)HttpStatusCode.NotFound => FirstMessage(message, _loc["Chat.Msg.NotFound"]),
+            (int)HttpStatusCode.NotImplemented => _loc["Chat.Msg.OperationUnavailable"],
+            >= 500 => _loc["Chat.Msg.ServerError"],
+            null => FirstMessage(message, fallback),
+            _ => FirstMessage(message, fallback),
         };
     }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using RagAssistant.Web.Localization;
 
 namespace RagAssistant.Web.Documents;
 
@@ -49,6 +50,6 @@ public static class DocumentFormat
             : value.Value.ToLocalTime().ToString("O", CultureInfo.InvariantCulture);
 
     /// <summary>Display name for a document, falling back to its id.</summary>
-    public static string DisplayName(string? fileName, int id)
-        => string.IsNullOrWhiteSpace(fileName) ? $"سند #{id}" : fileName.Trim();
+    public static string DisplayName(string? fileName, int id, LocalizationService loc)
+        => string.IsNullOrWhiteSpace(fileName) ? loc["Doc.Format.DisplayFallback", id] : fileName.Trim();
 }

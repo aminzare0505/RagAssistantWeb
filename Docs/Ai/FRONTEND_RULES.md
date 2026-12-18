@@ -52,11 +52,17 @@ contradicts these rules, stop and ask before proceeding. These rules are mandato
   `wwwroot/app.css`, `wwwroot/css/auth.css`, and the landing theme.
 - Keep the interface simple, modern, professional, and responsive. Avoid unnecessary
   dashboard-style complexity.
-- Support **Persian and English**, including correct RTL/LTR behavior. Persian text uses
-  `dir="rtl"`; mixed content uses `dir="auto"` where appropriate. Do not break RTL layout.
-- Support **light and dark themes**. (Baseline note: a theme switcher does not exist yet — see
-  `FRONTEND_PROGRESS.md`. When adding theming, use a CSS custom-property layer and a single
-  toggle; do not fork component styles per theme.)
+- Support **Persian and English**, including correct RTL/LTR behavior. The document root
+  (`lang`/`dir`) is managed by the localization infrastructure; mixed content uses `dir="auto"`
+  where appropriate. Do not hard-code `dir`/`lang` on page wrappers. Do not break RTL layout.
+- All user-facing UI text must live in `Resources/SharedResources*.resx` and be resolved through
+  `LocalizationService` (`Loc["Key"]`), including validation messages, service error messages and
+  accessibility labels. Use `LocalizedValidationMessage` for DataAnnotations token keys
+  (`Validation.*`). Directional icons and layouts must be mirrored with direction-aware CSS or
+  `Loc.IsRightToLeft`; the landing LTR overrides live in `wwwroot/landing/css/landing-ltr.css`.
+- Support **light and dark themes**. Use the shared CSS custom-property layer in
+  `wwwroot/css/theme.css`, the `ThemeService`, and the single `PreferencesControls` toggle; do not
+  fork component styles per theme or hard-code new color literals (Task 0.2).
 - Maintain consistent typography, spacing, buttons, forms, and navigation across pages.
 - Preserve existing completed pages and components unless the task explicitly requires changes.
 - Accessibility is part of design: labels, focus visibility, keyboard navigation, and sufficient
@@ -143,8 +149,9 @@ Re-verify this classification whenever routes change.
 
 ### 5.4 Indexing and crawling
 
-- Review `robots.txt` and sitemap requirements. (Baseline: neither exists yet — see
-  `FRONTEND_PROGRESS.md`.)
+- Review `robots.txt` and sitemap requirements. `wwwroot/robots.txt` exists (Task 0.3); the
+  `/sitemap.xml` endpoint publishes only when `Seo:PublicBaseUrl` is configured — see
+  `FRONTEND_ARCHITECTURE.md` §9.
 - Provide a sitemap for eligible public pages when appropriate.
 - Prevent private pages, authenticated content, user documents, chat history, and account
   information from being indexed.
@@ -162,10 +169,16 @@ Re-verify this classification whenever routes change.
   limitations, and required changes.
 - Do not claim a page is fully SEO-friendly without verifying its rendered HTML and metadata.
 
-> **Baseline constraint:** the app runs as Interactive Server with **prerendering disabled**, so the
-> HTTP response contains only the application shell. `<PageTitle>` and `<HeadContent>` are applied by
-> the running circuit, not in the initial static HTML. Any SEO improvement that requires
-> server-rendered HTML must explicitly address this constraint and be approved.
+> **Rendering constraint (Task 0.4):** the app runs as Interactive Server. Routed pages keep
+> `prerender: false` because authentication state is restored from `ProtectedSessionStorage`
+> (JavaScript interop) inside the circuit. **Only the public Landing page (`/`) is prerendered** on
+> the initial request via a landing-only interactive island in `App.razor` (outside the Router, so
+> auth/token restoration is never mounted during prerender); its content and `<HeadContent>` are in
+> the initial HTML. All other routes render only after the circuit starts. Route metadata (title,
+> description, robots, canonical, Open Graph) is rendered server-side for every route by `App.razor`
+> from `SeoCatalog` (Task 0.3) and kept in sync client-side by `SeoHeadUpdater`. Extending
+> prerendering to other routes must explicitly address the auth/JS-interop constraint and be
+> approved.
 
 ### 5.6 Performance and accessibility
 

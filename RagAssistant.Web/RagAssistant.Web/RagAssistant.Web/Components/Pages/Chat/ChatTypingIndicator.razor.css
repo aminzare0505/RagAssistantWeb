@@ -5,14 +5,14 @@
     margin-top: 0.35rem;
     padding: 0.3rem 0.55rem;
     border-radius: 999px;
-    background: var(--chat-tint, #f4f8ff);
+    background: var(--chat-tint, var(--ra-surface-3));
 }
 
 .chat-typing-dot {
     width: 0.38rem;
     height: 0.38rem;
     border-radius: 50%;
-    background: var(--chat-blue, #4b8ef1);
+    background: var(--chat-blue, var(--ra-blue));
     animation: chat-typing-bounce 1.1s infinite ease-in-out;
 }
 

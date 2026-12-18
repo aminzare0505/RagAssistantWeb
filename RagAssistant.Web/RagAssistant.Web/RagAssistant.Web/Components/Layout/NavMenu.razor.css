@@ -11,7 +11,7 @@
     gap: 0.45rem;
     padding: 0.5rem 1rem;
     border-radius: 999px;
-    color: var(--app-body, #33465e);
+    color: var(--ra-text-body);
     font-size: 0.9rem;
     font-weight: 500;
     text-decoration: none;
@@ -20,15 +20,20 @@
 }
 
 .app-nav-link:hover {
-    background: var(--app-tint, #f4f8ff);
-    color: var(--app-blue-dark, #2f6fd0);
+    background: var(--ra-blue-softer);
+    color: var(--ra-blue-dark);
 }
 
 .app-nav-link.active {
-    background: var(--app-gradient, linear-gradient(105deg, #5b68eb 0%, #28e1fd 100%));
-    color: #fff;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
     font-weight: 600;
     box-shadow: 0 8px 18px rgba(75, 142, 241, 0.28);
+}
+
+.app-nav-link:focus-visible {
+    outline: 2px solid var(--ra-blue);
+    outline-offset: 2px;
 }
 
 .app-nav-icon {

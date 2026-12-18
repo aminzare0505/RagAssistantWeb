@@ -1,0 +1,220 @@
+/*
+ * RagAssistant shared theme tokens.
+ * Light is the default (:root); dark overrides live under [data-theme="dark"].
+ * Component styles (global and Razor-scoped) consume these variables instead of
+ * duplicating color literals. The theme is applied to the document root by the
+ * pre-paint script in App.razor and kept in sync by ThemeService.
+ */
+
+:root {
+    color-scheme: light;
+
+    --ra-font-sans: Vazirmatn, "IRANSansX", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
+
+    /* Brand */
+    --ra-blue: #4b8ef1;
+    --ra-blue-dark: #2f6fd0;
+    --ra-purple: #5b68eb;
+    --ra-cyan: #28e1fd;
+    --ra-gradient: linear-gradient(105deg, #5b68eb 0%, #28e1fd 100%);
+    --ra-gradient-auth: linear-gradient(135deg, #4b8ef1, #5b68eb);
+    --ra-primary-solid: #2f6fd0;
+    --ra-blue-soft: #eef4ff;
+    --ra-blue-softer: #f4f8ff;
+    --ra-blue-tint: #e8f1ff;
+
+    /* Surfaces */
+    --ra-bg: #f7faff;
+    --ra-bg-gradient: linear-gradient(180deg, #f7faff 0%, #ffffff 22rem);
+    --ra-surface: #ffffff;
+    --ra-surface-2: #fafcff;
+    --ra-surface-3: #f4f8ff;
+    --ra-surface-hover: #f9fbff;
+    --ra-surface-elevated: #ffffff;
+    --ra-header-bg: rgba(255, 255, 255, 0.94);
+
+    /* Text */
+    --ra-text: #243b53;
+    --ra-text-strong: #1f2f45;
+    --ra-text-body: #33465e;
+    --ra-text-muted: #7b8798;
+    --ra-text-subtle: #a6b2c2;
+    --ra-text-placeholder: #9aa9bc;
+    --ra-text-inverse: #ffffff;
+    --ra-link: #006bb7;
+
+    /* Borders and lines */
+    --ra-border: #e3ecf8;
+    --ra-border-soft: #f0f5fd;
+    --ra-border-strong: #c7d8ef;
+    --ra-border-hover: #c9d8eb;
+
+    /* Status and notices */
+    --ra-success-bg: #f2fbf6;
+    --ra-success-border: rgba(40, 167, 106, 0.28);
+    --ra-success-text: #1c6b43;
+
+    --ra-danger: #dc3545;
+    --ra-danger-hover: #c92d3c;
+    --ra-danger-bg: #fff6f7;
+    --ra-danger-bg-strong: #fff2f2;
+    --ra-danger-border: rgba(220, 53, 69, 0.26);
+    --ra-danger-text: #90202b;
+    --ra-danger-text-strong: #c02a37;
+
+    --ra-warning-bg: #fff8e8;
+    --ra-warning-bg-soft: #fff7e6;
+    --ra-warning-border: #f6e0b0;
+    --ra-warning-text: #8a5a10;
+
+    --ra-info-bg: #e6f6ff;
+    --ra-info-text: #0b6e91;
+
+    --ra-status-uploaded-bg: #eef4ff;
+    --ra-status-uploaded-text: #2f6fd0;
+    --ra-status-ready-bg: #e9f9f0;
+    --ra-status-ready-text: #1c7a4a;
+    --ra-status-failed-bg: #fdecee;
+    --ra-status-failed-text: #b02a37;
+    --ra-status-busy-bg: #fff6e5;
+    --ra-status-busy-text: #a9691a;
+    --ra-status-unknown-bg: #f1f4f9;
+    --ra-status-unknown-text: #64748b;
+
+    /* Inline code and inputs */
+    --ra-code-inline-bg: #eef4ff;
+    --ra-code-inline-text: #2f4f7a;
+    --ra-disabled-bg: #d5e3f6;
+    --ra-input-bg: #ffffff;
+
+    /* Auth page backdrop */
+    --ra-auth-bg:
+        radial-gradient(1000px 540px at 2% -8%, rgba(75, 142, 241, 0.2), transparent 62%),
+        radial-gradient(880px 520px at 100% 104%, rgba(91, 104, 235, 0.15), transparent 62%),
+        linear-gradient(180deg, #f9fbff 0%, #edf3fb 100%);
+
+    /* Elevation and focus */
+    --ra-shadow-sm: 0 4px 14px rgba(36, 59, 83, 0.05);
+    --ra-shadow-md: 0 12px 32px rgba(36, 59, 83, 0.08);
+    --ra-shadow-lg: 0 18px 40px rgba(36, 59, 83, 0.16);
+    --ra-shadow-xl: 0 30px 70px -18px rgba(24, 44, 71, 0.45);
+    --ra-backdrop: rgba(24, 44, 71, 0.45);
+    --ra-focus-ring: rgba(75, 142, 241, 0.16);
+    --ra-focus-shadow: 0 0 0 0.1rem #ffffff, 0 0 0 0.25rem #258cfb;
+
+    /* Misc */
+    --ra-skeleton-a: #eef3fb;
+    --ra-skeleton-b: #e2ebf7;
+    --ra-scrollbar: #cfdff5;
+    --ra-error-ui-bg: #fff8dd;
+    --ra-error-ui-text: #243b53;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --ra-blue: #6aa6ff;
+    --ra-blue-dark: #8ab8ff;
+    --ra-purple: #8b93ff;
+    --ra-cyan: #4ee3ff;
+    --ra-gradient: linear-gradient(105deg, #4f5cd8 0%, #1c92c4 100%);
+    --ra-gradient-auth: linear-gradient(135deg, #3f73d8, #5a58d8);
+    --ra-primary-solid: #2f6fd0;
+    --ra-blue-soft: #14243c;
+    --ra-blue-softer: #12203a;
+    --ra-blue-tint: #1a2e4d;
+
+    --ra-bg: #0a1220;
+    --ra-bg-gradient: linear-gradient(180deg, #0a1220 0%, #0f1a2c 22rem);
+    --ra-surface: #111c2e;
+    --ra-surface-2: #0f1929;
+    --ra-surface-3: #16233a;
+    --ra-surface-hover: #1a2a42;
+    --ra-surface-elevated: #152238;
+    --ra-header-bg: rgba(12, 20, 34, 0.92);
+
+    --ra-text: #eaf1fb;
+    --ra-text-strong: #f3f7ff;
+    --ra-text-body: #c3d1e4;
+    --ra-text-muted: #93a6c0;
+    --ra-text-subtle: #6f839e;
+    --ra-text-placeholder: #7e91ac;
+    --ra-text-inverse: #ffffff;
+    --ra-link: #7fb4ff;
+
+    --ra-border: #22324a;
+    --ra-border-soft: #1a2840;
+    --ra-border-strong: #33496a;
+    --ra-border-hover: #3a547a;
+
+    --ra-success-bg: #10271e;
+    --ra-success-border: rgba(72, 200, 140, 0.35);
+    --ra-success-text: #7ee0ac;
+
+    --ra-danger: #f0616d;
+    --ra-danger-hover: #f77b85;
+    --ra-danger-bg: #2a1418;
+    --ra-danger-bg-strong: #32161b;
+    --ra-danger-border: rgba(240, 97, 109, 0.35);
+    --ra-danger-text: #ffb3ba;
+    --ra-danger-text-strong: #ff9aa4;
+
+    --ra-warning-bg: #2b2110;
+    --ra-warning-bg-soft: #2a200e;
+    --ra-warning-border: rgba(240, 190, 90, 0.35);
+    --ra-warning-text: #f2cf8a;
+
+    --ra-info-bg: #102a3a;
+    --ra-info-text: #7fd8f2;
+
+    --ra-status-uploaded-bg: #172a45;
+    --ra-status-uploaded-text: #8ab8ff;
+    --ra-status-ready-bg: #10271e;
+    --ra-status-ready-text: #7ee0ac;
+    --ra-status-failed-bg: #2a1418;
+    --ra-status-failed-text: #ffb3ba;
+    --ra-status-busy-bg: #2b2110;
+    --ra-status-busy-text: #f2cf8a;
+    --ra-status-unknown-bg: #1a2433;
+    --ra-status-unknown-text: #a5b6cc;
+
+    --ra-code-inline-bg: #1a2b45;
+    --ra-code-inline-text: #bcd6ff;
+    --ra-disabled-bg: #263a58;
+    --ra-input-bg: #0f1929;
+
+    --ra-auth-bg:
+        radial-gradient(1000px 540px at 2% -8%, rgba(75, 142, 241, 0.22), transparent 62%),
+        radial-gradient(880px 520px at 100% 104%, rgba(91, 104, 235, 0.18), transparent 62%),
+        linear-gradient(180deg, #0a1220 0%, #0d1626 100%);
+
+    --ra-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.35);
+    --ra-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.4);
+    --ra-shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.45);
+    --ra-shadow-xl: 0 30px 70px -18px rgba(0, 0, 0, 0.6);
+    --ra-backdrop: rgba(2, 6, 14, 0.65);
+    --ra-focus-ring: rgba(106, 166, 255, 0.28);
+    --ra-focus-shadow: 0 0 0 0.1rem var(--ra-surface), 0 0 0 0.25rem var(--ra-blue);
+
+    --ra-skeleton-a: #16233a;
+    --ra-skeleton-b: #1e3050;
+    --ra-scrollbar: #2a3e5c;
+    --ra-error-ui-bg: #2b2110;
+    --ra-error-ui-text: #f2cf8a;
+}
+
+html,
+body {
+    background-color: var(--ra-bg);
+    color: var(--ra-text-body);
+}
+
+body {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body {
+        transition: none;
+    }
+}

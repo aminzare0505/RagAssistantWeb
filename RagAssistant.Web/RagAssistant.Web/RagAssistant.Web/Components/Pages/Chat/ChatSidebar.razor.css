@@ -4,10 +4,10 @@
     min-height: 0;
     max-height: 100%;
     padding: 0.85rem;
-    background: #fff;
-    border: 1px solid var(--chat-line, #e3ecf8);
+    background: var(--ra-surface);
+    border: 1px solid var(--chat-line, var(--ra-border));
     border-radius: 18px;
-    box-shadow: 0 12px 32px rgba(36, 59, 83, 0.06);
+    box-shadow: var(--ra-shadow-md);
     overflow-y: auto;
 }
 
@@ -18,7 +18,7 @@
     gap: 0.5rem;
     padding-bottom: 0.7rem;
     margin-bottom: 0.6rem;
-    border-bottom: 1px solid var(--chat-line, #e3ecf8);
+    border-bottom: 1px solid var(--chat-line, var(--ra-border));
 }
 
 .chat-sidebar-heading {
@@ -35,8 +35,8 @@
     width: 1.6rem;
     height: 1.6rem;
     border-radius: 9px;
-    background: linear-gradient(105deg, #5b68eb 0%, #28e1fd 100%);
-    color: #fff;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
     font-size: 0.72rem;
     font-weight: 700;
 }
@@ -45,7 +45,7 @@
     margin: 0;
     font-size: 0.9rem;
     font-weight: 700;
-    color: var(--chat-ink, #243b53);
+    color: var(--chat-ink, var(--ra-text));
     white-space: nowrap;
 }
 
@@ -54,8 +54,8 @@
     padding: 0.28rem 0.7rem;
     border: 0;
     border-radius: 999px;
-    background: linear-gradient(105deg, #5b68eb 0%, #28e1fd 100%);
-    color: #fff;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
     font-family: inherit;
     font-size: 0.74rem;
     font-weight: 600;
@@ -69,7 +69,7 @@
 }
 
 .chat-new-button:disabled {
-    background: #d5e3f6;
+    background: var(--ra-disabled-bg);
     box-shadow: none;
     transform: none;
 }
@@ -97,13 +97,13 @@
 }
 
 .chat-conversation:hover:not(:disabled) {
-    background: var(--chat-tint, #f4f8ff);
+    background: var(--chat-tint, var(--ra-surface-3));
 }
 
 .chat-conversation.is-active {
-    background: var(--chat-tint-strong, #e8f1ff);
+    background: var(--chat-tint-strong, var(--ra-blue-tint));
     border-color: rgba(75, 142, 241, 0.35);
-    box-shadow: inset -3px 0 0 0 var(--chat-blue, #4b8ef1);
+    box-shadow: inset -3px 0 0 0 var(--chat-blue, var(--ra-blue));
 }
 
 .chat-conversation:disabled {
@@ -113,7 +113,7 @@
 .chat-conversation-title {
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--chat-ink, #243b53);
+    color: var(--chat-ink, var(--ra-text));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -121,23 +121,23 @@
 
 .chat-conversation-date {
     font-size: 0.68rem;
-    color: var(--chat-muted, #7b8798);
+    color: var(--chat-muted, var(--ra-text-muted));
 }
 
 .chat-load-more {
     margin-top: 0.6rem;
     padding: 0.32rem;
-    border: 1px dashed var(--chat-line, #e3ecf8);
+    border: 1px dashed var(--chat-line, var(--ra-border));
     border-radius: 10px;
-    background: #fbfdff;
-    color: var(--chat-blue-dark, #2f6fd0);
+    background: var(--ra-surface-2);
+    color: var(--chat-blue-dark, var(--ra-blue-dark));
     font-family: inherit;
     font-size: 0.74rem;
     font-weight: 600;
 }
 
 .chat-load-more:hover:not(:disabled) {
-    background: var(--chat-tint, #f4f8ff);
+    background: var(--chat-tint, var(--ra-surface-3));
 }
 
 .chat-sidebar-empty {
@@ -149,22 +149,22 @@
     margin: 0 0 0.3rem;
     font-size: 0.82rem;
     font-weight: 600;
-    color: var(--chat-ink, #243b53);
+    color: var(--chat-ink, var(--ra-text));
 }
 
 .chat-sidebar-empty-text {
     margin: 0;
     font-size: 0.74rem;
     line-height: 1.9;
-    color: var(--chat-muted, #7b8798);
+    color: var(--chat-muted, var(--ra-text-muted));
 }
 
 .chat-sidebar-error {
     padding: 0.7rem;
     border-radius: 10px;
-    background: #fff6e5;
-    border: 1px solid #f6e0b0;
-    color: #8a5a10;
+    background: var(--ra-warning-bg-soft);
+    border: 1px solid var(--ra-warning-border);
+    color: var(--ra-warning-text);
 }
 
 .chat-sidebar-error-text {
@@ -192,7 +192,7 @@
 .chat-sidebar-skeleton-row {
     height: 2.4rem;
     border-radius: 10px;
-    background: linear-gradient(90deg, #eef4ff 25%, #e2ecfb 37%, #eef4ff 63%);
+    background: linear-gradient(90deg, var(--ra-skeleton-a) 25%, var(--ra-skeleton-b) 37%, var(--ra-skeleton-a) 63%);
     background-size: 400% 100%;
     animation: chat-sidebar-skeleton 1.4s ease infinite;
 }
@@ -211,6 +211,6 @@
 .chat-conversation:focus-visible,
 .chat-load-more:focus-visible,
 .chat-sidebar-retry:focus-visible {
-    outline: 2px solid var(--chat-blue-dark, #2f6fd0);
+    outline: 2px solid var(--chat-blue-dark, var(--ra-blue-dark));
     outline-offset: 2px;
 }
