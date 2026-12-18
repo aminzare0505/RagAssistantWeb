@@ -708,6 +708,9 @@
   <data name="Chat.UI.ToggleSidebarAria" xml:space="preserve">
     <value>نمایش فهرست گفتگوها</value>
   </data>
+  <data name="Chat.UI.HideSidebarAria" xml:space="preserve">
+    <value>بستن فهرست گفتگوها</value>
+  </data>
   <data name="Chat.UI.MessagesLoading" xml:space="preserve">
     <value>در حال بارگذاری پیام‌ها…</value>
   </data>
@@ -736,7 +739,7 @@
     <value>بدون انتخاب سند، پیام در حالت گفتگوی عمومی ارسال می‌شود.</value>
   </data>
   <data name="Chat.UI.EmptyHint2" xml:space="preserve">
-    <value>با انتخاب یک یا چند سند، شناسه سند همراه همان درخواست ارسال می‌شود.</value>
+    <value>با انتخاب سند، عملیات سندی مانند خلاصه‌سازی از آن‌ها استفاده می‌کند؛ پرسش و پاسخ همچنان در دانش فضای کاری جست‌وجو می‌کند.</value>
   </data>
   <data name="Chat.UI.DocumentModeGeneral" xml:space="preserve">
     <value>گفتگوی عمومی</value>
@@ -794,6 +797,9 @@
   </data>
   <data name="Chat.UI.SourceFallback" xml:space="preserve">
     <value>سند #{0}</value>
+  </data>
+  <data name="Chat.UI.SourceUnavailable" xml:space="preserve">
+    <value>منبع در دسترس نیست (سند #{0})</value>
   </data>
   <data name="Chat.UI.TypingAria" xml:space="preserve">
     <value>دستیار در حال تولید پاسخ است</value>
@@ -890,6 +896,9 @@
   </data>
   <data name="Chat.Picker.Note" xml:space="preserve">
     <value>فقط اسناد ایندکس‌شده حساب شما در این فهرست نمایش داده می‌شوند.</value>
+  </data>
+  <data name="Chat.Picker.ScopeNote" xml:space="preserve">
+    <value>پرسش و پاسخ همچنان در دانش فضای کاری جست‌وجو می‌کند؛ اسناد انتخاب‌شده برای عملیات سندی مانند خلاصه‌سازی استفاده می‌شوند. تحلیل سند و استخراج نکات کلیدی هنوز در سرور فعال نیستند.</value>
   </data>
   <data name="Chat.Picker.LoadFailed" xml:space="preserve">
     <value>فهرست اسناد بارگذاری نشد.</value>

@@ -100,6 +100,6 @@
     [Parameter]
     public EventCallback OnRetry { get; set; }
 
-    private static string FormatDate(DateTimeOffset value)
-        => value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    private string FormatDate(DateTimeOffset value)
+        => AccountFormat.Date(value, Loc);
 }

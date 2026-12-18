@@ -17,7 +17,7 @@
                  Error="@_conversationsError"
                  CanCreate="_canCreate"
                  CanLoadMore="HasMoreConversations"
-                 Disabled="_isStreaming"
+                 Disabled="false"
                  OnSelect="SelectConversationAsync"
                  OnNewChat="StartNewChat"
                  OnLoadMore="LoadMoreConversationsAsync"
@@ -29,7 +29,7 @@
                     class="chat-sidebar-toggle"
                     @onclick="ToggleSidebar"
                     aria-expanded="@(_showSidebar ? "true" : "false")"
-                    aria-label="@Loc["Chat.UI.ToggleSidebarAria"]">
+                    aria-label="@(_showSidebar ? Loc["Chat.UI.HideSidebarAria"] : Loc["Chat.UI.ToggleSidebarAria"])">
                 <span aria-hidden="true">&#9776;</span>
             </button>
 
@@ -129,7 +129,10 @@
             {
                 @foreach (var message in _messages)
                 {
-                    <ChatMessage @key="message" Message="message" DocumentNames="_documentNames" />
+                    <ChatMessage @key="message"
+                                 Message="message"
+                                 DocumentNames="_documentNames"
+                                 SourceNamesRevision="_documentNamesRevision" />
                 }
             }
         </div>
@@ -186,6 +189,8 @@
     private bool _canCreate;
 
     private int _loadVersion;
+    private int _turnVersion;
+    private int _documentNamesRevision;
     private bool _scrollPending;
     private bool _disposed;
     private bool _showSidebar;
@@ -197,21 +202,21 @@
     private bool HasMoreConversations
         => _conversationPage is not null && _conversationListPage < _conversationPage.TotalPages;
 
-    private int SelectedDocumentCount => _selectedDocuments.Count;
+    private int SelectedDocumentCount => SelectedDocumentIds.Count;
 
-    private string DocumentModeLabel => _selectedDocuments.Count == 0
+    private string DocumentModeLabel => SelectedDocumentCount == 0
         ? Loc["Chat.UI.DocumentModeGeneral"]
-        : Loc["Chat.UI.DocumentModeSelected", _selectedDocuments.Count];
+        : Loc["Chat.UI.DocumentModeSelected", SelectedDocumentCount];
 
     /// <summary>
     /// Every selected document id, in selection order and without duplicates, sent once per turn
     /// on the existing <c>selectedDocumentIds</c> query parameter. Empty means general chat, so
-    /// normal RAG behaviour is preserved.
+    /// normal RAG behaviour is preserved. Only eligible indexed/processed snapshots are forwarded.
     /// </summary>
     private IReadOnlyList<int> SelectedDocumentIds
         => _selectedDocuments
+            .Where(ChatDocuments.IsRetrievable)
             .Select(document => document.Id)
-            .Where(id => id > 0)
             .Distinct()
             .ToArray();
 
@@ -300,11 +305,8 @@
             return;
         }
 
-        _streamCts?.Cancel();
-        _streamCts = null;
-        _isStreaming = false;
-        _loadVersion++;
-
+        CancelActiveStream();
+        _documentNamesRevision++;
         _conversations.Clear();
         _messages.Clear();
         _documentNames.Clear();
@@ -391,11 +393,12 @@
 
     private async Task SelectConversationAsync(long conversationId)
     {
-        if (_isStreaming || conversationId == _selectedConversationId)
+        if (conversationId == _selectedConversationId)
         {
             return;
         }
 
+        CancelActiveStream();
         _showSidebar = false;
         _selectedConversationId = conversationId;
         _conversationTitle = _conversations.FirstOrDefault(c => c.Id == conversationId)?.Title
@@ -404,6 +407,7 @@
         _streamError = null;
         _messagesError = null;
         _messages.Clear();
+        _selectedDocuments.Clear();
         _hasEarlier = false;
         _totalMessages = 0;
         _loadedPage = 1;
@@ -413,11 +417,7 @@
 
     private void StartNewChat()
     {
-        if (_isStreaming)
-        {
-            return;
-        }
-
+        CancelActiveStream();
         _showSidebar = false;
         _selectedConversationId = null;
         _conversationTitle = string.Empty;
@@ -601,6 +601,8 @@
             .Take(MaxResolvedSourceDocuments)
             .ToList();
 
+        var changed = false;
+
         foreach (var documentId in documentIds)
         {
             if (_disposed
@@ -627,6 +629,13 @@
             _documentNames[documentId] = result.IsSuccess && result.Value is not null
                 ? result.Value.FileName
                 : null;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            _documentNamesRevision++;
+            SafeStateHasChanged();
         }
     }
 
@@ -638,6 +647,7 @@
         }
 
         var workspaceVersion = TenantContext.SelectionVersion;
+        var turnVersion = ++_turnVersion;
         var content = text.Trim();
         var history = ChatRequestHistory.Build(_messages, content);
         var selectedDocumentIds = SelectedDocumentIds;
@@ -704,7 +714,9 @@
                 }
             }
 
-            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            if (_disposed
+                || turnVersion != _turnVersion
+                || workspaceVersion != TenantContext.SelectionVersion)
             {
                 return;
             }
@@ -714,24 +726,29 @@
             if (!receivedAny)
             {
                 assistantMessage.IsPersisted = false;
+                userMessage.IsPersisted = false;
                 _streamError = Loc["Chat.Msg.EmptyResponse"];
                 return;
             }
 
-            await CompleteTurnAsync(isNewConversation, title, knownConversationIds);
+            await CompleteTurnAsync(isNewConversation, title, knownConversationIds, turnVersion);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             assistantMessage.IsStreaming = false;
             assistantMessage.WasStopped = true;
             assistantMessage.IsPersisted = false;
+            userMessage.IsPersisted = false;
         }
         catch (ChatServiceException exception)
         {
             assistantMessage.IsStreaming = false;
             assistantMessage.IsPersisted = false;
+            userMessage.IsPersisted = false;
 
-            if (workspaceVersion == TenantContext.SelectionVersion)
+            if (!_disposed
+                && turnVersion == _turnVersion
+                && workspaceVersion == TenantContext.SelectionVersion)
             {
                 _streamError = exception.StatusCode == (int)HttpStatusCode.NotImplemented
                     ? ChatOperationText.Unavailable(Loc)
@@ -744,13 +761,17 @@
             {
                 _streamCts = null;
 
-                if (workspaceVersion == TenantContext.SelectionVersion)
+                if (!_disposed
+                    && turnVersion == _turnVersion
+                    && workspaceVersion == TenantContext.SelectionVersion)
                 {
                     _isStreaming = false;
                 }
             }
 
-            if (!_disposed && workspaceVersion == TenantContext.SelectionVersion)
+            if (!_disposed
+                && turnVersion == _turnVersion
+                && workspaceVersion == TenantContext.SelectionVersion)
             {
                 _scrollPending = true;
                 SafeStateHasChanged();
@@ -761,7 +782,8 @@
     private async Task CompleteTurnAsync(
         bool isNewConversation,
         string? title,
-        HashSet<long> knownConversationIds)
+        HashSet<long> knownConversationIds,
+        int turnVersion)
     {
         if (TenantContext.ActiveTenantPublicId is null)
         {
@@ -774,7 +796,9 @@
         {
             await LoadConversationMessagesAsync(existingId, showLoading: false);
 
-            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            if (_disposed
+                || turnVersion != _turnVersion
+                || workspaceVersion != TenantContext.SelectionVersion)
             {
                 return;
             }
@@ -783,9 +807,11 @@
             return;
         }
 
-        var resolvedId = await ResolveNewConversationIdAsync(title, knownConversationIds);
+        var resolvedId = await ResolveNewConversationIdAsync(title, knownConversationIds, turnVersion);
 
-        if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+        if (_disposed
+            || turnVersion != _turnVersion
+            || workspaceVersion != TenantContext.SelectionVersion)
         {
             return;
         }
@@ -795,7 +821,9 @@
             _selectedConversationId = newId;
             await LoadConversationMessagesAsync(newId, showLoading: false);
 
-            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            if (_disposed
+                || turnVersion != _turnVersion
+                || workspaceVersion != TenantContext.SelectionVersion)
             {
                 return;
             }
@@ -815,7 +843,10 @@
         }
     }
 
-    private async Task<long?> ResolveNewConversationIdAsync(string? title, HashSet<long> knownConversationIds)
+    private async Task<long?> ResolveNewConversationIdAsync(
+        string? title,
+        HashSet<long> knownConversationIds,
+        int turnVersion)
     {
         if (string.IsNullOrWhiteSpace(title) || TenantContext.ActiveTenantPublicId is null)
         {
@@ -831,14 +862,18 @@
                 await Task.Delay(400);
             }
 
-            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            if (_disposed
+                || turnVersion != _turnVersion
+                || workspaceVersion != TenantContext.SelectionVersion)
             {
                 return null;
             }
 
             var result = await ChatService.GetConversationsAsync(1, 20);
 
-            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            if (_disposed
+                || turnVersion != _turnVersion
+                || workspaceVersion != TenantContext.SelectionVersion)
             {
                 return null;
             }
@@ -877,6 +912,15 @@
     }
 
     private void StopStreaming() => _streamCts?.Cancel();
+
+    private void CancelActiveStream()
+    {
+        _turnVersion++;
+        _loadVersion++;
+        _streamCts?.Cancel();
+        _streamCts = null;
+        _isStreaming = false;
+    }
 
     private void SafeStateHasChanged()
     {

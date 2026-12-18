@@ -73,7 +73,9 @@
             }
         </div>
 
-        <ChatSources Sources="Message.Sources" DocumentNames="DocumentNames" />
+        <ChatSources Sources="Message.Sources"
+                     DocumentNames="DocumentNames"
+                     SourceNamesRevision="SourceNamesRevision" />
     </div>
 </article>
 
@@ -84,6 +86,9 @@
     [Parameter]
     public IReadOnlyDictionary<int, string?> DocumentNames { get; set; } = new Dictionary<int, string?>();
 
+    [Parameter]
+    public int SourceNamesRevision { get; set; }
+
     private IReadOnlyList<ChatMarkdownBlock> _blocks = [];
     private string? _parsedContent;
     private int _copiedIndex = -1;
@@ -93,7 +98,9 @@
     private string? _renderedContent;
     private bool _renderedStreaming;
     private bool _renderedStopped;
+    private IReadOnlyList<ChatMessageSourceDto>? _renderedSources;
     private int _renderedSourceCount = -1;
+    private int _renderedSourceNamesRevision = -1;
 
     protected override void OnParametersSet()
     {
@@ -115,7 +122,9 @@
         if (string.Equals(_renderedContent, Message.Content, StringComparison.Ordinal)
             && _renderedStreaming == Message.IsStreaming
             && _renderedStopped == Message.WasStopped
-            && _renderedSourceCount == Message.Sources.Count)
+            && ReferenceEquals(_renderedSources, Message.Sources)
+            && _renderedSourceCount == Message.Sources.Count
+            && _renderedSourceNamesRevision == SourceNamesRevision)
         {
             return false;
         }
@@ -123,7 +132,9 @@
         _renderedContent = Message.Content;
         _renderedStreaming = Message.IsStreaming;
         _renderedStopped = Message.WasStopped;
+        _renderedSources = Message.Sources;
         _renderedSourceCount = Message.Sources.Count;
+        _renderedSourceNamesRevision = SourceNamesRevision;
 
         return true;
     }

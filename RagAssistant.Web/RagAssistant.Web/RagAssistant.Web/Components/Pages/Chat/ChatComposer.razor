@@ -69,7 +69,7 @@
                 <button type="button"
                         class="chat-send-button"
                         @onclick="SubmitAsync"
-                        disabled="@(!CanSend || string.IsNullOrWhiteSpace(_text))">
+                        disabled="@(!CanSend || _isSending || string.IsNullOrWhiteSpace(_text))">
                     @Loc["Chat.UI.Send"]
                 </button>
             }
@@ -128,6 +128,7 @@
     private IJSObjectReference? _jsModule;
     private string _text = string.Empty;
     private bool _focusRequested = true;
+    private bool _isSending;
 
     private string OperationDirection => Loc.Direction;
 
@@ -210,7 +211,7 @@
 
     private async Task SubmitAsync()
     {
-        if (Disabled || IsStreaming || !CanSend)
+        if (Disabled || IsStreaming || !CanSend || _isSending)
         {
             return;
         }
@@ -222,10 +223,19 @@
             return;
         }
 
-        await OnSend.InvokeAsync(text);
-
+        _isSending = true;
         _text = string.Empty;
         _focusRequested = true;
+        StateHasChanged();
+
+        try
+        {
+            await OnSend.InvokeAsync(text);
+        }
+        finally
+        {
+            _isSending = false;
+        }
     }
 
     public async ValueTask DisposeAsync()

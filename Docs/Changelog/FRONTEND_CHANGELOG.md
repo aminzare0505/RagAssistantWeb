@@ -6,6 +6,89 @@
 
 ---
 
+## [Task 1.5] Complete Chat Experience & Main User Workflow
+- **Date:** 2026-12-18
+
+### Summary
+Completed and hardened the existing Chat workflow while preserving the custom SSE streaming
+architecture and shared auth/refresh/tenant pipeline. Fixed composer draft loss/double-submit,
+enabled conversation/new-chat switching while streaming with cancellation + stale-turn guards,
+cleared stale document selections on conversation/workspace/catalog changes, corrected failed-turn
+persistence state, fixed asynchronous source-name re-rendering with accurate unavailable labels,
+improved markdown table styling/date localization/accessibility, and added transparent
+document-scope messaging. No Backend/database/SQL/generated-client changes; no automated tests.
+
+### Changes
+- **Composer (`ChatComposer.razor`)**: local `_isSending` guard; clears input immediately before
+  sending (preserves drafts typed during streaming); keeps textarea usable; disables duplicate
+  submit; Enter/Shift+Enter IME-safe handler unchanged.
+- **Conversation navigation (`Chat.razor`, `ChatSidebar` behavior)**: selecting another conversation
+  or starting a new chat during streaming cancels the active CTS and advances `_turnVersion`/
+  `_loadVersion`; stale turns/completions/polls/finally blocks cannot overwrite the new
+  conversation or append stale messages/errors. Sidebar/new-chat actions no longer disabled during
+  streaming. `StartNewChat` invalidates in-flight message loads.
+- **Workspace/context isolation**: workspace switch and conversation changes cancel active streams
+  and clear messages/conversations/source names/selected documents; stale responses are discarded.
+- **Document selection**: selecting a conversation or new chat clears selected documents;
+  `ChatDocumentPicker` clears stale selections on document-catalog changes; only eligible
+  (`ChatDocuments.IsRetrievable`, statuses 2/5) document snapshots are forwarded as
+  `selectedDocumentIds`; scope note explains Q&A vs document-operation behavior.
+- **Failed/cancelled/empty turns**: both user and assistant messages are marked `IsPersisted=false`
+  on cancellation/error/empty response so they are excluded from subsequent request history
+  (matching Backend behavior that persists only fully completed turns).
+- **Sources**: `_documentNamesRevision` passed through `ChatMessage`→`ChatSources` and compared in
+  `ChatMessage.ShouldRender` (plus sources reference comparison) so async document-name lookups
+  re-render reliably; `ChatSources` distinguishes unknown (`DocumentId` null), unresolved fallback
+  (`Document #id`), and failed lookup (`SourceUnavailable` with id). No invented names/pages/links.
+- **UI/accessibility/localization**: markdown tables styled (bordered scroll wrapper, header/cell
+  spacing); conversation sidebar dates use `AccountFormat.Date` (Jalali/Gregorian, Asia/Tehran);
+  sidebar toggle aria label reflects show/hide state; updated `Chat.UI.EmptyHint2` and added
+  `Chat.UI.HideSidebarAria`, `Chat.UI.SourceUnavailable`, `Chat.Picker.ScopeNote` (EN/FA parity
+  656 keys each).
+
+### API operations used (unchanged signatures)
+- `GetUserChatsAsync` (`GET api/Chat/GetUserChats`), `GetChatDetailsAsync`
+  (`GET api/Chat/GetChatDetails`), custom SSE `ChatStream` (`POST api/Chat/ChatStream` with
+  `conversationId`, `title`, repeated `selectedDocumentIds`, numeric `operation`) via existing
+  `ChatStreamingClient` (not generated `ChatStreamAsync`), plus existing `DocumentsGETAsync`
+  (picker) and `GetDocumentAsync` (source names).
+
+### Verification
+- **Build:** `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  0 warnings**.
+- **Live read-only API checks (no data created):** `GetUserChats` HTTP 200 for `amin` (4
+  conversations, 0.1 s) and Org A `ra_ui_owner_a` (0); `GetChatDetails` HTTP 200 for existing
+  conversation (4 messages, 0 sources); missing conversation id HTTP 404
+  `Conversation was not found.`; missing `X-Tenant-Id` HTTP 400; `ChatStream` empty history with
+  tenant HTTP 400 `Conversation history cannot be empty.`; cross-tenant Chat list HTTP 404.
+- **Static/build only:** live SSE token streaming/source rendering after a complete turn (no new
+  conversation created), UI interaction/rendering, browser-level verification.
+- **Tests:** No tests were written, modified, deleted or executed; no Test Project created or
+  recreated.
+
+### Backend limitations / known issues
+- No conversation rename/delete or message edit/delete endpoints; no streaming source event.
+- `selectedDocumentIds` are used by document operations (Summarization implemented; Analysis/
+  KeyPoints return 501); Q&A still uses general RAG retrieval and is not restricted to selected
+  documents — UI copy and docs state this.
+- Persisted history request body is limited to messages currently loaded in the UI page; very long
+  conversations require “Show earlier messages” before older messages are sent as context.
+- No browser/E2E verification performed; streaming live turn deferred to browser review.
+
+### Files added/modified
+- Modified: `Components/Pages/Chat/ChatComposer.razor`,
+  `Components/Pages/Chat/ChatSidebar.razor`, `Components/Pages/Chat/Chat.razor`,
+  `Components/Pages/Chat/ChatMessage.razor`,
+  `Components/Pages/Chat/ChatMessage.razor.css`,
+  `Components/Pages/Chat/ChatSources.razor`,
+  `Components/Pages/Chat/ChatDocumentPicker.razor`,
+  `Resources/SharedResources.resx`, `Resources/SharedResources.fa.resx`.
+- Documentation: `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+  `Docs/Changelog/FRONTEND_CHANGELOG.md`, `Docs/Guides/FRONTEND_USER_GUIDE.md`.
+- No files created; no Backend/generated-client changes.
+
+---
+
 ## [Task 1.4] Account, Workspace, Organization & Usage Management
 - **Date:** 2026-12-18
 

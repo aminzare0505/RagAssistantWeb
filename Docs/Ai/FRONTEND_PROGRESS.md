@@ -65,9 +65,22 @@
    basic/high vs unserviceable existing `amin` Personal), member listing authorization (200/403),
    mutation authorization (403) and cross-tenant isolation (404/400). No passwords or tokens were
    written to docs; new-account credentials are reported only in the task final response.
+   **Task 1.5 (2026-12-18)** completed the Chat user workflow while preserving the custom SSE
+   streaming client: input now clears/guards immediately without wiping drafts during streaming;
+   conversation/new-chat switching cancels the active stream and stale turns are discarded by turn
+   versions; selected documents reset on conversation/workspace switch and document-catalog changes
+   and only eligible documents are sent; failed/cancelled/empty turns are marked unsaved (no phantom
+   history); source name resolution re-renders reliably and distinguishes unresolved/unavailable
+   documents; markdown tables styled; conversation dates use Jalali/Gregorian `AccountFormat`;
+   document-scope note clarifies that Q&A still searches the workspace knowledge base while
+   selected documents are used by document operations (Summarization; Analysis/KeyPoints remain
+   501). Build clean (0 warnings); live read-only API checks passed for conversation list/details
+   (4 existing `amin` messages, 0 sources), 404 missing conversation, 400 missing-tenant/empty
+   history, Org A empty list, and cross-tenant 404; no Chat data was created.
 2. **What has been completed?** See "Completed baseline", "Backend integration assessment (Task 1.0)",
    "Tenant Context & Workspace Integration (Task 1.2)", "Document Management Integration (Task 1.3)",
-   "Account, Organization & Usage Management (Task 1.4)" and "Task 0.2"–"Task 1.4" below.
+   "Account, Organization & Usage Management (Task 1.4)", "Chat Experience & Main Workflow (Task 1.5)"
+   and "Task 0.2"–"Task 1.5" below.
 3. **What is still incomplete?** The Backend exposes no tenant-scoped role catalog (GET api/roles
    requires global `roles.read`), so workspace managers cannot list/choose role IDs in the UI;
    role-change controls are implemented but disabled with an explanation for them, while add-member
@@ -78,14 +91,19 @@
    server-side document filters/reindex/download, Chat Analysis/KeyPoints (501), usage history,
    subscription status in tenant limits. Account security (change-password/logout-all) UI is not
    implemented. No browser verification was performed; UI interaction/rendering is static only,
-   while API behavior was live-verified. Existing pending items remain (`ReconnectModal`
-   translation, production SEO configuration, legacy template pages/`Forms` cleanup, stale
-   test-project reference). See "Incomplete / pending", "Known issues" and "Recommended next task".
-4. **Where should development continue?** **Next development stage: browser UI verification using
-   the provisioned accounts/organizations/plans (Account, Organization, Usage, workspace switching,
-   and document upload/update/delete now unblocked by seeded test plans), plus remaining Chat
-   integration verification (streaming/citations) and optional account security
-   (change-password/logout-all).** The optional Task 0.6 SEO/cleanup work remains pending.
+   while API behavior was live-verified. Chat live **SSE token streaming** and source-citation
+   rendering still require browser/manual end-to-end verification (read-only list/details/404/
+   validation checks passed in Task 1.5; no conversation created). Existing pending items remain
+   (`ReconnectModal` translation, production SEO configuration, legacy template pages/`Forms`
+   cleanup, stale test-project reference). See "Incomplete / pending", "Known issues" and
+   "Recommended next task".
+4. **Where should development continue?** **Next development stage: browser/UI end-to-end
+   verification using the provisioned accounts/organizations/plans** — Account/workspace
+   switching, Organization members/roles, Usage (basic/high/unserviceable), Documents
+   upload/update/delete, and Chat streaming/document selection/sources across roles/workspaces
+   (no automated data creation during verification; use the existing test environment carefully).
+   Then optional Account security (change-password/logout-all) and UX polish. The optional Task 0.6
+   SEO/cleanup work remains pending.
 
 ---
 
@@ -1026,6 +1044,98 @@ Therefore:
 
 ---
 
+## Chat Experience & Main Workflow (Task 1.5 — 2026-12-18)
+
+### Initial assessment / existing architecture preserved
+- Chat already used the generated client for conversation list (`GetUserChatsAsync`), details
+  (`GetChatDetailsAsync`), document list/search (`DocumentsGETAsync`) and source document name
+  lookup (`GetDocumentAsync`), plus the custom SSE `ChatStreamingClient` over the shared
+  authenticated/tenant HTTP handler chain (preserving auth refresh, `X-Tenant-Id` and streaming
+  without replacing it with generated `ChatStreamAsync`).
+- Existing features retained: sidebar pagination/empty/error/retry, new chat, message loading/
+  pagination, markdown rendering (headings/lists/code/blockquotes/tables/links, copy code),
+  operation selector (Auto = omitted, Q&A=1, Summarization=2, Analysis=3, KeyPoints=4),
+  document picker multi-select/search/eligibility (status 2/5)/visibility badges, source list,
+  typing/streaming indicators, mobile sidebar and themes.
+
+### Implemented fixes / completions
+- **Composer input reliability:** `ChatComposer` now has an internal `_isSending` guard, clears
+  the input immediately when a send starts (preventing drafts typed during streaming from being
+  wiped when the request finishes), keeps the textarea usable for drafting, and disables send
+  until the submission completes; Enter/Shift+Enter IME-safe handler preserved.
+- **Conversation navigation while streaming:** selecting another conversation or starting a new
+  chat now cancels the active stream (`CancelActiveStream`) instead of being blocked; it bumps a
+  turn version and load version so the cancelled turn cannot overwrite the new conversation or
+  append stale messages/errors/scroll state. Sidebar buttons remain usable during streaming.
+  Workspace changes use the same cancellation/version path.
+- **Stale-context isolation:** selecting a conversation clears selected documents; starting new
+  chat clears them; catalog/document change notifications now clear stale selected documents in
+  the picker; only eligible (`ChatDocuments.IsRetrievable`) snapshots are forwarded as
+  `selectedDocumentIds`; workspace switch clears conversations/messages/source names/selected
+  documents with stale-response guards (existing plus turn/load versions).
+- **Failed/cancelled/empty turn correctness:** streamed user + assistant messages are both marked
+  `IsPersisted=false` on cancellation, empty response or service/HTTP error, matching Backend
+  behavior (turn persisted only after full completion) and preventing failed phantom messages
+  from being resent in the next request history. Backend remains authoritative on reload.
+- **Document scope transparency:** added `Chat.Picker.ScopeNote` explaining Q&A still searches the
+  workspace knowledge base while selected documents are used by document operations such as
+  Summarization; Analysis/KeyPoints unavailable note retained (501 mapped). Updated EmptyHint2 to
+  avoid implying Q&A is restricted to selected documents.
+- **Sources:** added `SourceNamesRevision` parameter through `ChatMessage`→`ChatSources` and
+  updated `ChatMessage.ShouldRender` (also compares sources reference) so resolved document names
+  re-render after async lookup; page bumps revision + notifies after resolution. Source display now
+  distinguishes unknown (`DocumentId` null), unresolved fallback (`Document #id`), and failed lookup
+  (`SourceUnavailable` with id); page/score remain shown only when returned. No names/pages/links
+  are invented.
+- **Conversation metadata/date:** sidebar conversation dates now use `AccountFormat.Date`
+  (Jalali in Persian, Gregorian in English, Asia/Tehran). Sidebar toggle has localized show/hide
+  aria labels. Markdown tables styled with bordered scrollable wrapper and readable header/cells;
+  long answers/code blocks remain responsive/A11y.
+- **Error/recovery:** existing localized error/retry states preserved; stream errors display in
+  composer, leave input usable, and keep prior messages recoverable; conversation list/detail
+  errors retry; no operation leaves UI stuck streaming.
+- **Localization:** EN/FA parity increased to **656 keys each**; 3 new keys + 2 updated strings
+  (`HideSidebarAria`, `SourceUnavailable`, `Picker.ScopeNote`, updated `EmptyHint2`).
+- **No new endpoints/models/generated edits; no SSE protocol change; no Backend/SQL changes.**
+
+### Backend contract/behavior confirmed (Swagger + ChatController/ChatOrchestrator)
+- `GET api/Chat/GetUserChats?page=&pageSize=` (chat.read, newest activity first, paged
+  `ChatConversationDto`: id/title/lastMessagePreview?/messageCount/createdAt/updatedAt — only
+  returned fields displayed), `GET api/Chat/GetChatDetails?id=&page=&pageSize=` (chat.read, paged
+  messages + sources per message: `documentId`, `chunkId`, `pageNumber`, `score`).
+- `POST api/Chat/ChatStream` (chat.create, SSE): body conversation array; optional query
+  `conversationId`, `title`, repeated `selectedDocumentIds`, numeric `operation`; events carry JSON
+  string chunks, or `error`; 400/401/404/409/501 JSON envelopes before SSE. Backend
+  routes Q&A to unchecked general RAG retrieval (selected IDs ignored for retrieval filtering),
+  Summarization reads selected documents, Analysis/KeyPoints are routed then return 501; turns are
+  persisted (user+assistant+sources) only after the complete answer stream finishes. No conversation
+  rename/delete or message mutation endpoints exist.
+
+### Live read-only verification (no conversations created)
+| Check | Result | Evidence |
+|---|---|---|
+| `GetUserChats` (amin Personal) | **Passed (live)** | HTTP 200, 4 conversations, total 4, ~0.1 s. |
+| `GetChatDetails` (existing conversation id 4) | **Passed (live)** | HTTP 200, title `سلام`, 4 messages, sources 0 (no invented sources). |
+| `GetChatDetails` missing id | **Passed (live)** | HTTP 404 `Conversation was not found.` |
+| Missing tenant header (`GetUserChats`/`ChatStream`) | **Passed (live)** | HTTP 400 workspace-required message. |
+| `ChatStream` empty history with tenant | **Passed (live)** | HTTP 400 `Conversation history cannot be empty.` (no stream/data). |
+| `GetUserChats` Org A (`ra_ui_owner_a`, plan `ra-basic`) | **Passed (live)** | HTTP 200, 0 conversations. |
+| Cross-tenant Chat list (`amin` token + Org A header) | **Passed (live)** | HTTP 404 workspace not available. |
+| Actual SSE token streaming / live source rendering | **Static only + Build verified** | No new turn/conversation created to avoid unnecessary persistent data; SSE client/pipe/cancellation/source resolution verified by inspection and build; backend endpoint validation/tenant behavior verified live. |
+
+### Remaining limitations / Backend gaps
+- No conversation rename/delete/message edit-delete APIs; no streaming source event (sources come
+  from `GetChatDetails` after completion).
+- Q&A does not support document-scoped retrieval restriction; only document operations use
+  selected IDs. Analysis (3) and KeyPoints (4) still return 501.
+- No browser-level verification performed; actual SSE streaming with plan-seeded test workspace
+  and UI interactions remain for end-to-end review.
+- Chat history context sent to the backend is limited to loaded messages (paged UI); very long
+  conversations with unloaded earlier pages send only currently loaded persisted messages until
+  “Show earlier messages” is used.
+
+---
+
 ## Incomplete / pending
 
 | Item | Status | Notes |
@@ -1051,7 +1161,9 @@ Therefore:
 | Live SSE streaming | **Static only / endpoint header acceptance live** | Handler chain is shared (tenant header attached before send; replay copies headers); `ChatStream` empty-history request with tenant header returned validation error (not tenant error) and without header returned tenant-required 400; no conversation/turn was created live. |
 | Documents management (listing/details/upload/update/delete/visibility/filters) | **Implemented (Task 1.3)** | Visibility display/selection (Private=1/Organization=2), upload-only HTTP adapter over shared handlers, valid visibility on update, upload cancellation, client-side current-page filters, processing status display, delete backend message, EN/FA parity (487 keys) |
 | Upload success live verification | **Blocked** | Backend accepted the multipart upload request shape and returned HTTP 200 `isSuccess=false` (`The workspace document limits are unavailable; the upload was refused.`) because no plan/usage limits are seeded; no document was created. |
-| Chat document picker integration | **Implemented (Task 1.3)** | Visibility shown in picker items/chips; only eligible statuses 2/5; catalog notifier refreshes picker after document upload/update/delete; workspace isolation preserved |
+| Chat document picker integration | **Implemented (Task 1.3 + Task 1.5)** | Visibility shown in picker items/chips; only eligible statuses 2/5; catalog notifier refreshes picker after document upload/update/delete and now clears stale selections; scope note explains Q&A vs document operations; workspace/conversation switches clear selection; only retrievable IDs are sent |
+| Chat conversation/message workflow | **Implemented (Task 1.5)** | List/details/existing selection/new chat; stream cancellation on conversation/new-chat/workspace switch with turn/load versions preventing stale overwrite; composer clears/guards input immediately and preserves drafts; failed/cancelled/empty turns marked unsaved; source names re-render reliably with unresolved/unavailable distinction; markdown table styling; Shamsi dates in sidebar; mobile sidebar aria label |
+| Chat live streaming/citation verification | **Static only (SSE) / Live read-only API passed** | Live: `GetUserChats` 200 for `amin` (4 conversations) and Org A (0), `GetChatDetails` 200 for existing conversation (4 messages, 0 sources), 404 missing conversation, 400 missing tenant/empty history, cross-tenant 404. No new chat turn/conversation created; actual SSE token streaming/source rendering not live-executed (browser/LLM run not performed). |
 | Account/Workspace UI | **Implemented (Task 1.4)** | `/account`: signed-in identity/global roles, active workspace, workspace list/switch, create organization form; live user/workspace/org creation APIs verified against Backend; browser interaction static only |
 | Organization management UI | **Implemented (Task 1.4)** | `/organization`: active org summary, member list, add existing user by ID (default role when none), remove with confirmation, role edit when role catalog is accessible; 200/403 live authorization checks passed; no invitation/user-lookup/rename/archive/delete APIs |
 | Plan/quota/usage UI | **Implemented (Task 1.4)** | `/usage`: plan/serviceability/source/validity/period, 6 dimensions with limits/usage/progress only when both known, exhausted vs unavailable states, Jalali dates in Persian; live basic/high/unserviceable responses verified; no payment/plan-change UI |
@@ -1186,6 +1298,29 @@ Therefore:
     organization public IDs, plan codes and effective limit values. Credentials are **not** in
     documentation; only the task final response provides them. No extra documents/conversations
     were created.
+26. **Chat document-selection semantics (Task 1.5):** Backend `selectedDocumentIds` are used for
+    document operations (Summarization reads selected documents; Analysis/KeyPoints validate then
+    return 501); for Question & Answer the backend routes to the general RAG pipeline and does
+    **not** restrict retrieval to selected documents. UI wording/scope note and user guide state
+    this explicitly; no document-scoped retrieval restriction is claimed.
+27. **Chat persistence/cancellation behavior (Task 1.5):** Backend persists a turn only after the
+    full answer completes successfully; cancelled/errored/empty turns are not saved and release
+    the chat reservation. Frontend now marks both user and assistant messages of failed/
+    cancelled/empty turns as not persisted so they are excluded from subsequent request history.
+28. **Chat conversation gaps (Task 1.5):** Backend has no conversation rename/delete, message
+    edit/delete, or streaming source event; sources are loaded from `GetChatDetails` after
+    completion. Rename/delete are not offered. Source document names come from `GetDocumentAsync`;
+    failed lookups show a localized "Source unavailable" label, and page/score are shown only when
+    returned.
+29. **Chat streaming live verification limit (Task 1.5):** read-only list/details/404/tenant/
+    validation checks passed live; no new chat turn/conversation was created (avoiding unnecessary
+    permanent data), so actual SSE token streaming and source rendering after a live turn remain
+    for browser/end-to-end review. Streaming client, retry/refresh/tenant pipeline, cancellation and
+    source resolution are build/static verified.
+30. **Chat date/localization (Task 1.5):** conversation list dates use `AccountFormat.Date`
+    (Jalali in Persian, Gregorian in English, Asia/Tehran); message clock times remain local
+    `HH:mm`. Markdown tables now styled; code blocks remain LTR and copyable. EN/FA parity increased
+    to 656 keys each.
 
 ---
 
@@ -1224,15 +1359,17 @@ Therefore:
 **Next development stage: browser/UI end-to-end verification using the Task 1.4 test accounts,
 organizations and plans** — sign in as `amin`, `ra_ui_owner_a`, `ra_ui_admin_a` and
 `ra_ui_member_a`; exercise Account/workspace switching, Organization member list/add/remove and
-role-control states, Usage for `ra-basic`/`ra-high`/unserviceable Personal, and document
-upload/update/delete using the seeded test plans (no test document was created in Task 1.4).
-Complete remaining Chat integration verification (streaming/citations/operation availability) and
-optional account security (change-password/logout-all). See "Account, Organization & Usage
-Management (Task 1.4)" and "Backend integration assessment (Task 1.0)" §5.
+role-control states, Usage for `ra-basic`/`ra-high`/unserviceable Personal, Documents
+upload/update/delete (test plans now have upload limits), and the Task 1.5 Chat workflow
+(streaming/cancel/conversation switch/document selection/source references). Then optional Account
+security (change-password/logout-all) and remaining UI polish. See "Chat Experience & Main Workflow
+(Task 1.5)", "Account, Organization & Usage Management (Task 1.4)" and "Backend integration
+assessment (Task 1.0)" §5.
 
-> Backend capabilities still needed for fuller UI: tenant-scoped assignable role catalog (or
-> effective tenant permissions), email invitations/user lookup, organization settings/rename/
-> archive/delete, member paging/suspend, server-side document filters/reindex, usage history.
+> Backend capabilities still needed for fuller UI/chat: conversation rename/delete, document-scoped
+> Q&A retrieval, streaming source events, Chat Analysis/KeyPoints implementation, tenant-scoped
+> assignable role catalog (or effective tenant permissions), email invitations/user lookup,
+> organization settings, member paging/suspend, server-side document filters/reindex, usage history.
 
 > Deferred/optional: **Task 0.6 — Production SEO Configuration & System UI Cleanup** (`Seo:PublicBaseUrl`,
 > `robots.txt` `Sitemap:` line, `og:image`, `ReconnectModal` localization, legacy constant cleanup)
@@ -1787,3 +1924,37 @@ Management (Task 1.4)" and "Backend integration assessment (Task 1.0)" §5.
   created or recreated; no testing frameworks/packages were added. Live HTTP checks were controlled
   manual integration checks only. Credentials/tokens were never printed or saved to project files,
   documentation or logs.
+
+### Task 1.5 — Complete Chat Experience & Main User Workflow
+- **Date:** 2026-12-18
+- **Type:** Feature completion + targeted fixes (no Backend/database/SQL/generated-client changes;
+  no automated tests; no browser).
+- **Preserved:** custom `ChatStreamingClient` SSE architecture and shared auth/refresh/tenant
+  handler pipeline; existing conversation list/details/pagination, markdown renderer/code copy,
+  document picker eligibility, operation selector, sources, themes/RTL/responsive layout.
+- **Implemented/fixed:** composer immediate clear + `_isSending` double-submit guard (draft-safe);
+  allow conversation/new-chat switching during streaming with cancellation and turn/load-version
+  stale-response guards; clear selected documents on conversation/new-chat/workspace/catalog
+  changes and filter forwarded IDs to retrievable documents; mark user+assistant messages not
+  persisted on failed/cancelled/empty turns; source-name resolution revision to force ChatMessage/
+  ChatSources re-render and distinct unresolved/unavailable source labels; localized
+  show/hide-sidebar aria; conversation sidebar Jalali/Gregorian dates via `AccountFormat.Date`;
+  markdown table styling; scope note clarifying Q&A vs document-operation selected-document
+  semantics; 3 new keys + 2 updated strings (EN/FA parity 656 each).
+- **API operations:** `GetUserChatsAsync`, `GetChatDetailsAsync`, custom SSE `ChatStream`
+  (`conversationId`, `title`, repeated `selectedDocumentIds`, numeric `operation`), plus existing
+  `DocumentsGETAsync` (picker) and `GetDocumentAsync` (source names). No new API signatures.
+- **Live verification (read-only, no data created):** `GetUserChats` 200 for `amin` (4) and Org A
+  (0); `GetChatDetails` 200 for existing conversation (4 messages, 0 sources); missing id 404;
+  missing tenant 400; `ChatStream` empty history 400; cross-tenant list 404. Actual SSE streaming
+  turn and live citation rendering not executed (no conversation created); static/build verified.
+- **Files modified:** `Components/Pages/Chat/ChatComposer.razor`,
+  `ChatSidebar.razor`, `Chat.razor`, `ChatMessage.razor`,
+  `ChatMessage.razor.css`, `ChatSources.razor`, `ChatDocumentPicker.razor`,
+  `Resources/SharedResources.resx`, `Resources/SharedResources.fa.resx`;
+  docs (`FRONTEND_PROGRESS.md`, `FRONTEND_ARCHITECTURE.md`, `FRONTEND_CHANGELOG.md`,
+  `FRONTEND_USER_GUIDE.md`). No files created.
+- **Build:** `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  0 warnings**.
+- **Tests:** No automated tests were written, modified, deleted or executed; no Test Project was
+  created or recreated; no testing frameworks/packages added.

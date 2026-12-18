@@ -36,9 +36,12 @@
     [Parameter]
     public IReadOnlyDictionary<int, string?> DocumentNames { get; set; } = new Dictionary<int, string?>();
 
+    [Parameter]
+    public int SourceNamesRevision { get; set; }
+
     /// <summary>
     /// Displays the name the API/owner lookup resolved. Nothing is invented: an unresolved id is
-    /// rendered as a neutral "document #id" placeholder.
+    /// rendered as a neutral "document #id" placeholder; a lookup that failed is marked unavailable.
     /// </summary>
     private string NameFor(ChatMessageSourceDto source)
     {
@@ -47,8 +50,13 @@
             return Loc["Chat.UI.SourceUnknown"];
         }
 
-        return DocumentNames.TryGetValue(documentId, out var name) && !string.IsNullOrWhiteSpace(name)
-            ? name!
-            : Loc["Chat.UI.SourceFallback", documentId];
+        if (!DocumentNames.TryGetValue(documentId, out var name))
+        {
+            return Loc["Chat.UI.SourceFallback", documentId];
+        }
+
+        return string.IsNullOrWhiteSpace(name)
+            ? Loc["Chat.UI.SourceUnavailable", documentId]
+            : name!;
     }
 }

@@ -8,7 +8,8 @@
 > Task 1.2: tenant context, workspace selection, header propagation and live integration — see §5.5;
 > Task 1.3: complete document management, upload adapter, visibility/filters and picker integration
 > — see §5.7; Task 1.4: Account/Workspace, Organization/Members and Plan/Usage pages, services,
-> Jalali formatting and test environment provisioning — see §5.8).
+> Jalali formatting and test environment provisioning — see §5.8; Task 1.5: Chat workflow fixes,
+> cancellation/stale-turn guards, source rendering and document-scope messaging — see §5.9).
 > **Scope:** Frontend solution only (`RagAssistant.Web`, `RagAssistant.Client`).
 > **Rule:** This document describes the **actual** implementation. Update it whenever the
 > architecture changes. For rules and standards see `FRONTEND_RULES.md`; for progress and next
@@ -526,6 +527,65 @@ No component performs HTTP directly; components call services.
   creator accounts; members/roles via tenant member APIs; plans/subscriptions via platform admin
   APIs). Details/IDs/limits are in `FRONTEND_PROGRESS.md` Task 1.4 (credentials excluded from all
   documentation). No Backend/SQL/generated-client changes were made.
+
+### 5.9 Chat experience and streaming architecture (Task 1.5)
+
+- **Streaming pipeline (preserved):** `ChatStreamingClient` remains the only SSE implementation,
+  posting the conversation array to `api/Chat/ChatStream` with optional `conversationId`, `title`,
+  repeated `selectedDocumentIds` and numeric `operation` query parameters over the shared
+  `CircuitHttpClient` handler chain (bearer, proactive refresh, 401 replay for buffered bodies,
+  selective `X-Tenant-Id`). `SseEventReader` handles `data`/`event`/comments, JSON string chunks,
+  `[DONE]`, and `event: error`; generated `ChatStreamAsync` is not used. `ChatService` maps stream/
+  transport/API failures to `ChatServiceException` and `OperationCanceledException` for caller
+  cancellation; `LocalizationService` supplies all messages; no message content is logged.
+- **Send/completion flow:** `Chat.razor.SendAsync` takes a new turn version (`_turnVersion`),
+  captures workspace selection version, builds request history from persisted screen messages plus
+  the new user message, appends a user + streaming assistant message, streams chunks into the
+  assistant message (throttled render, sticky auto-scroll), then checks versions before
+  `CompleteTurnAsync`. Completion reloads conversation details (last message page) via
+  `GetChatDetailsAsync`, refreshes the conversation list (`GetUserChatsAsync`), and resolves a new
+  conversation id by polling recent conversations by title when `conversationId` was omitted.
+  Backend persists turns only after full successful completion; cancelled/failed/empty turns are
+  therefore marked `IsPersisted=false` on **both** user and assistant messages so they are excluded
+  from subsequent `ChatRequestHistory` (no phantom history/duplicate context).
+- **Cancellation/navigation:** `StopStreaming` cancels the current CTS (message shows stopped/not
+  saved; input remains usable). `CancelActiveStream` increments `_turnVersion` and `_loadVersion`,
+  cancels and nulls the CTS and clears `_isStreaming`; selecting a different conversation,
+  `New chat`, and workspace change call it so the old stream is cancelled and its continuations
+  are ignored at every await boundary (`turnVersion`/workspace checks in stream loop, completion,
+  conversation resolution and finally). Stale turns cannot overwrite the new conversation,
+  append messages, set errors, or affect streaming/scroll state. Sidebar actions remain available
+  while streaming. Conversation/new-chat/workspace changes clear pending selected documents;
+  document-catalog changes clear selections in the picker; only eligible (`IsRetrievable`) document
+  snapshots are forwarded; stale responses are discarded.
+- **Composer (`ChatComposer`):** has a local `_isSending` double-submit guard; clears input and
+  requests focus **before** awaiting `OnSend` so drafts typed during streaming are not wiped on
+  completion; textarea stays usable for drafting; Stop replaces Send while the stream is active;
+  Enter/Shift+Enter IME-safe keyboard handling is preserved; failure leaves input usable and error
+  text visible. Operation selector and document picker are disabled during streaming.
+- **Document selection & RAG semantics:** picker loads tenant-scoped `DocumentsGETAsync` pages,
+  filters to status 2/5, supports multi-select/search/load-more/visibility chips; selected IDs are
+  sent as repeated `selectedDocumentIds` query values. Backend Q&A routes to the general RAG
+  pipeline and ignores selected IDs for retrieval filtering; Summarization uses selected documents;
+  Analysis/KeyPoints return 501 (mapped to unavailable message). UI/picker scope note and user
+  guide state this explicitly; no document-scope restriction is claimed for Q&A.
+- **Sources:** `GetChatDetailsAsync` returns per-message `ChatMessageSourceDto` (`documentId`,
+  `chunkId`, `pageNumber`, `score`). `ChatSources` shows resolved document names from
+  `GetDocumentAsync` lookups: unknown (`DocumentId` null) → `SourceUnknown`, not-yet-resolved →
+  `SourceFallback` ("Document #id"), failed lookup → `SourceUnavailable` ("Source unavailable
+  (document #id)"); page and score shown only when returned. `_documentNamesRevision` is passed
+  through `ChatMessage`→`ChatSources` and compared in `ChatMessage.ShouldRender` (which also
+  compares the sources collection reference) so async name resolution re-renders reliably. No
+  citations/pages/links are fabricated; sources are populated after completion via details reload.
+- **Display/localization:** markdown renderer unchanged (headings/lists/links/blockquotes/code
+  with copy/table with `chat-table-wrap`); table styles added. Conversation sidebar dates use
+  `AccountFormat.Date` (Jalali/Gregorian, Asia/Tehran); message times stay `HH:mm`. Sidebar toggle
+  aria label reflects open/closed state. All new/updated strings are in both resx files (656 keys
+  each). Workspace isolation continues via `ITenantContext` (Task 1.2) with turn/load version
+  guards; no second streaming or tenant mechanism was introduced.
+- **Backend gaps:** no conversation rename/delete or message mutation APIs; no streaming source
+  event; Q&A not document-scoped; Analysis/KeyPoints unimplemented (501); history request body is
+  limited to messages currently loaded in the UI page.
 
 ---
 

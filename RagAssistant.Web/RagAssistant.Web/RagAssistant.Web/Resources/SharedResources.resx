@@ -708,6 +708,9 @@
   <data name="Chat.UI.ToggleSidebarAria" xml:space="preserve">
     <value>Show conversation list</value>
   </data>
+  <data name="Chat.UI.HideSidebarAria" xml:space="preserve">
+    <value>Hide conversation list</value>
+  </data>
   <data name="Chat.UI.MessagesLoading" xml:space="preserve">
     <value>Loading messages…</value>
   </data>
@@ -736,7 +739,7 @@
     <value>Without selecting a document, the message is sent as general chat.</value>
   </data>
   <data name="Chat.UI.EmptyHint2" xml:space="preserve">
-    <value>With one or more documents selected, their document IDs are sent with the request.</value>
+    <value>With selected documents, document operations such as Summarization use them; Q&amp;A still searches the workspace knowledge base.</value>
   </data>
   <data name="Chat.UI.DocumentModeGeneral" xml:space="preserve">
     <value>General chat</value>
@@ -794,6 +797,9 @@
   </data>
   <data name="Chat.UI.SourceFallback" xml:space="preserve">
     <value>Document #{0}</value>
+  </data>
+  <data name="Chat.UI.SourceUnavailable" xml:space="preserve">
+    <value>Source unavailable (document #{0})</value>
   </data>
   <data name="Chat.UI.TypingAria" xml:space="preserve">
     <value>Assistant is generating a response</value>
@@ -890,6 +896,9 @@
   </data>
   <data name="Chat.Picker.Note" xml:space="preserve">
     <value>Only indexed documents in your account are shown in this list.</value>
+  </data>
+  <data name="Chat.Picker.ScopeNote" xml:space="preserve">
+    <value>Question &amp; Answer still searches the workspace knowledge base; selected documents are used by document operations such as Summarization. Document Analysis and Key Points are not available on the server yet.</value>
   </data>
   <data name="Chat.Picker.LoadFailed" xml:space="preserve">
     <value>The documents list could not be loaded.</value>

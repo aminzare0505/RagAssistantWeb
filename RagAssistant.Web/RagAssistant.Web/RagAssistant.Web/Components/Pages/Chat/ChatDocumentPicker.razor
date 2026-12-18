@@ -151,6 +151,9 @@
             <p class="doc-picker-note">
                 @Loc["Chat.Picker.Note"]
             </p>
+            <p class="doc-picker-note">
+                @Loc["Chat.Picker.ScopeNote"]
+            </p>
         </section>
     }
 </div>
@@ -211,11 +214,11 @@
         _ = InvokeAsync(RefreshForCatalogChangeAsync);
     }
 
-    private Task RefreshForCatalogChangeAsync()
+    private async Task RefreshForCatalogChangeAsync()
     {
         if (_disposed || _lifetime.IsCancellationRequested)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _catalogVersion++;
@@ -227,13 +230,18 @@
         _page = 1;
         _totalPages = 0;
 
-        if (_open && TenantContext.ActiveTenantPublicId is not null)
+        var clearSelection = Selected.Count > 0;
+        StateHasChanged();
+
+        if (clearSelection)
         {
-            return LoadAsync(1, append: false);
+            await OnSelectionChanged.InvokeAsync(new List<DocumentDto>());
         }
 
-        StateHasChanged();
-        return Task.CompletedTask;
+        if (_open && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync(1, append: false);
+        }
     }
 
     private Task ResetForWorkspaceChange()
