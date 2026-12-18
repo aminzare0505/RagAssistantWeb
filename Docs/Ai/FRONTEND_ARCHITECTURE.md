@@ -4,7 +4,8 @@
 > theme and localization infrastructure; Task 0.3: public SEO baseline; Task 0.4: landing-page
 > server prerendering; Task 0.5: complete core-page localization and landing LTR mirroring;
 > Task 1.0: backend API contract/integration assessment and roadmap — documentation only, no code
-> changes; Task 1.1: authentication/session verification and targeted reliability fixes — see §6).
+> changes; Task 1.1: authentication/session verification and targeted reliability fixes — see §6;
+> Task 1.2: tenant context, workspace selection, header propagation and live integration — see §5.5).
 > **Scope:** Frontend solution only (`RagAssistant.Web`, `RagAssistant.Client`).
 > **Rule:** This document describes the **actual** implementation. Update it whenever the
 > architecture changes. For rules and standards see `FRONTEND_RULES.md`; for progress and next
@@ -28,13 +29,14 @@ RagAssistant.Web.slnx                       (solution — currently references 3
    │  ├─ Localization/                      LocalizationService, DI extension, SharedResources marker
    │  ├─ Preferences/                       ThemeService, DI extension
    │  ├─ Seo/                               SeoOptions, SeoService, SeoCatalog, SeoPageMetadata, DI extension
+   │  ├─ Tenancy/                           ITenantContext/TenantContextService, TenantSelectionState, classifier, workspace display/result types, DI extension
    │  ├─ Resources/                         SharedResources.resx (neutral/en), SharedResources.fa.resx
    │  ├─ Components/
    │  │  ├─ App.razor                       HTML document host, server-rendered SEO head, pre-paint theme/lang script, landing-only prerender branch
    │  │  ├─ Routes.razor                    Router + AuthorizeRouteView + SeoHeadUpdater
    │  │  ├─ _Imports.razor
    │  │  ├─ Authentication/                 AuthBrand, RedirectToLogin
-   │  │  ├─ Layout/                         MainLayout, EmptyLayout, LandingLayout, NavMenu, PreferencesControls, ReconnectModal
+   │  │  ├─ Layout/                         MainLayout, EmptyLayout, LandingLayout, NavMenu, PreferencesControls, WorkspaceSwitcher, WorkspaceStatePanel, ReconnectModal
    │  │  ├─ Localization/                   LocalizedValidationMessage (DataAnnotations key translation)
    │  │  ├─ Seo/                            SeoHeadUpdater (client-side head sync; renders no markup)
    │  │  └─ Pages/                          Landing, Home, Login, Register, Documents, Chat/*, Counter, Weather, Error, NotFound
@@ -128,16 +130,17 @@ Middleware pipeline (`Program.cs`):
 1. `AddRazorComponents().AddInteractiveServerComponents()`
 2. `AddRagAssistantApiClient(builder.Configuration)` — binds/validates `Api:*`, registers refresh channel
 3. `AddRagAssistantAuthentication()` — token custody, auth service, handler, state provider
-4. `AddScoped<IDocumentService, DocumentService>()`
-5. `AddScoped<IChatService, ChatService>()`
-6. `AddRagAssistantTheme()` — circuit-scoped `ThemeService`
-7. `AddRagAssistantLocalization()` — `AddLocalization(ResourcesPath = "Resources")` + scoped `LocalizationService`
-8. `AddHttpContextAccessor()` + `AddRagAssistantSeo(builder.Configuration)` — binds `Seo:*` and registers singleton `SeoService`
-9. `UseExceptionHandler("/Error")` + `UseHsts()` (non-Development only)
-10. `UseStatusCodePagesWithReExecute("/not-found")`
-11. `UseHttpsRedirection()`, `UseAntiforgery()`, `MapStaticAssets()`
-12. `MapRazorComponents<App>().AddInteractiveServerRenderMode().AllowAnonymous()`
-13. `MapGet("/sitemap.xml", ...)` — XML sitemap when `Seo:PublicBaseUrl` is configured; HTTP 503 with an explanatory plain-text body otherwise
+4. `AddRagAssistantTenancy()` — scoped `TenantSelectionState`/`ITenantSelection` and `ITenantContext`/`TenantContextService`
+5. `AddScoped<IDocumentService, DocumentService>()`
+6. `AddScoped<IChatService, ChatService>()`
+7. `AddRagAssistantTheme()` — circuit-scoped `ThemeService`
+8. `AddRagAssistantLocalization()` — `AddLocalization(ResourcesPath = "Resources")` + scoped `LocalizationService`
+9. `AddHttpContextAccessor()` + `AddRagAssistantSeo(builder.Configuration)` — binds `Seo:*` and registers singleton `SeoService`
+10. `UseExceptionHandler("/Error")` + `UseHsts()` (non-Development only)
+11. `UseStatusCodePagesWithReExecute("/not-found")`
+12. `UseHttpsRedirection()`, `UseAntiforgery()`, `MapStaticAssets()`
+13. `MapRazorComponents<App>().AddInteractiveServerRenderMode().AllowAnonymous()`
+14. `MapGet("/sitemap.xml", ...)` — XML sitemap when `Seo:PublicBaseUrl` is configured; HTTP 503 with an explanatory plain-text body otherwise
 
 ---
 
@@ -149,8 +152,8 @@ Middleware pipeline (`Program.cs`):
 | `/login` | `Pages/Login.razor` | `EmptyLayout` | Public | Sign-in; `noindex, follow`; `returnUrl` support |
 | `/register` | `Pages/Register.razor` | `EmptyLayout` | Public | Registration; `noindex, follow`; redirects to login with `registered=1` |
 | `/home` | `Pages/Home.razor` | `MainLayout` | `[Authorize]` | Signed-in landing; shows roles/permissions |
-| `/documents` | `Pages/Documents.razor` | `MainLayout` | `[Authorize]` | Document management (list/upload/edit/delete/dialogs) |
-| `/chat` | `Pages/Chat/Chat.razor` | `MainLayout` | `[Authorize]` | RAG chat with SSE streaming |
+| `/documents` | `Pages/Documents.razor` | `MainLayout` | `[Authorize]` + workspace gate | Document management (list/upload/edit/delete/dialogs); gated by active workspace selection |
+| `/chat` | `Pages/Chat/Chat.razor` | `MainLayout` | `[Authorize]` + workspace gate | RAG chat with SSE streaming; gated by active workspace selection |
 | `/counter` | `Pages/Counter.razor` | `MainLayout` | `[Authorize]` | Template page (legacy) |
 | `/weather` | `Pages/Weather.razor` | `MainLayout` | `[Authorize]` | Template page (legacy) |
 | `/not-found` | `Pages/NotFound.razor` | `MainLayout` | Public | Status-code re-execute target |
@@ -158,19 +161,24 @@ Middleware pipeline (`Program.cs`):
 
 Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 
-> **Not yet implemented (Task 1.0 roadmap):** no workspace selection/switcher route or component,
-> no account/security page, no organization-management page and no plan/quota/usage page exist in
-> the current build. Planned routes and their API dependencies are documented in
-> `FRONTEND_PROGRESS.md` ("Backend integration assessment (Task 1.0)"). Any new private route must
-> also be added to `SeoCatalog`, `robots.txt` and localization resources per `FRONTEND_RULES.md`.
+> **Workspace UI (Task 1.2):** workspace selection/switching is implemented in the existing
+> `MainLayout` header and content gate; no new route was added. `/documents` and `/chat` show
+> `WorkspaceStatePanel` until a workspace is selected. **Not yet implemented:** no account/security
+> page, no organization-management page and no plan/quota/usage page exist in the current build.
+> Planned routes and their API dependencies are documented in `FRONTEND_PROGRESS.md` ("Backend
+> integration assessment (Task 1.0)"). Any new private route must also be added to `SeoCatalog`,
+> `robots.txt` and localization resources per `FRONTEND_RULES.md`.
 
 ---
 
 ## 4. Layouts and shared components
 
 - **`MainLayout`** — authenticated shell: header with brand, `NavMenu`, `PreferencesControls`,
-  user chip + sign-out (via `AuthorizeView`), `<main>` content, `#blazor-error-ui`. Does not set
-  `dir`/`lang` itself; direction and language come from the document root.
+  `WorkspaceSwitcher` + user chip/sign-out (via `AuthorizeView`), `<main>` content, `#blazor-error-ui`.
+  Loads workspaces after authentication (`ITenantContext.EnsureLoadedAsync`), subscribes to
+  `ITenantContext.Changed` and `NavigationManager.LocationChanged`, and gates `/documents` and
+  `/chat` with `WorkspaceStatePanel` when no workspace is active while Home/legacy pages remain
+  accessible. Does not set `dir`/`lang`; direction/language come from the document root.
 - **`EmptyLayout`** — anonymous shell used by Login/Register; renders `PreferencesControls` in a
   fixed top corner (`EmptyLayout.razor.css`).
 - **`LandingLayout`** — wraps the landing page; own `#blazor-error-ui`; inherits document direction.
@@ -180,9 +188,15 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 - **`PreferencesControls`** (`Components/Layout/PreferencesControls.razor` + scoped CSS) — shared
   accessible theme toggle and language selector; injected into MainLayout, Landing navigation, and
   EmptyLayout. Subscribes to `ThemeService.Changed` and `LocalizationService.Changed`.
+- **`WorkspaceSwitcher`** (`Components/Layout/WorkspaceSwitcher.razor` + scoped CSS) — header
+  workspace selector with loading/error/empty/active states; selecting calls
+  `ITenantContext.SelectAsync`. Shown only for authenticated users.
+- **`WorkspaceStatePanel`** (`Components/Layout/WorkspaceStatePanel.razor` + scoped CSS) — full
+  content-area state for loading, load error + retry, no workspace, or workspace selection list
+  (name/type/owner) used by the MainLayout route gate.
 - **`NavMenu`** — primary navigation: Home, Chat, Documents (inline SVG icons, localized labels).
-  There is **no workspace switcher, account/security link, organization-management link or
-  plan/usage link** yet (Task 1.0 roadmap). `MainLayout` has no workspace context display/selector.
+  Workspace selection lives in the header (`WorkspaceSwitcher`); there is still **no account/security
+  link, organization-management link or plan/usage link** (Task 1.0 roadmap).
 - **`ReconnectModal`** — Blazor reconnection UI (+ scoped CSS/JS).
 - **`AuthBrand`** — shared brand block used by auth pages.
 - **`RedirectToLogin`** — renders for `NotAuthorized` and redirects to `/login?returnUrl=…`.
@@ -200,16 +214,16 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
   `System.Text.Json`, `useBaseUrl:false` (base address supplied by `HttpClient`).
 - Generation: `nswag.json` → `dotnet msbuild RagAssistant.Client.csproj -t:GenerateApiClient`.
   **Never edit the generated file.**
-- Operations used by the app include auth (login/refresh/register/logout), documents
-  (list/details/upload/update/delete), and chat (list/details/stream). Chat streaming uses a custom
-  SSE client because the generated `ChatStreamAsync` discards the response body.
-- **Generated operations not used by the app (Task 1.0):** workspace discovery/current
-  (`WorkspacesAsync`, `CurrentAsync`), limits/usage (`Limits2Async`, `UsageAsync`), organization
-  (`TenantsAsync`, `MembersGETAsync`, `MembersPOSTAsync`, `RolesPUT2Async`, `MembersDELETEAsync`),
-  account security (`LogoutAllAsync`, `ChangePasswordAsync`), platform plans/limits/subscriptions/
-  overrides, roles/permissions/users administration, and the backend debug `api/test/*` methods.
-  The generated client is the API contract reference; never manually edit it. See §5.4–§5.6 for
-  the Task 1.0 contract assessment.
+- Operations used by the app include auth (login/refresh/register/logout), workspace discovery
+  (`WorkspacesAsync`, Task 1.2), documents (list/details/upload/update/delete), and chat
+  (list/details/stream). Chat streaming uses a custom SSE client because the generated
+  `ChatStreamAsync` discards the response body.
+- **Generated operations not used by the app:** `CurrentAsync` (selection is validated against the
+  workspace list), limits/usage (`Limits2Async`, `UsageAsync`), organization (`TenantsAsync`,
+  `MembersGETAsync`, `MembersPOSTAsync`, `RolesPUT2Async`, `MembersDELETEAsync`), account security
+  (`LogoutAllAsync`, `ChangePasswordAsync`), platform plans/limits/subscriptions/overrides,
+  roles/permissions/users administration, and the backend debug `api/test/*` methods. The generated
+  client is the API contract reference; never manually edit it. See §5.4–§5.6.
 
 ### 5.2 Circuit-scoped HTTP
 
@@ -229,6 +243,8 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 | `IAuthenticationService` → `AuthenticationService` | scoped | Login/logout/refresh/current user; error mapping |
 | `IRegistrationService` → `RegistrationService` | scoped | Registration use case |
 | `IChatStreamingClient` → `ChatStreamingClient` | scoped | SSE streaming over the streaming `HttpClient` |
+| `ITenantContext` → `TenantContextService` | scoped | Workspace discovery/validation, active workspace selection, selection version, change events, session cleanup |
+| `ITenantSelection` → `TenantSelectionState` | scoped | Minimal active tenant GUID read by the HTTP handler (breaks DI cycle); updated only by `TenantContextService` |
 
 No component performs HTTP directly; components call services.
 
@@ -236,8 +252,10 @@ No component performs HTTP directly; components call services.
 
 - **Contract sources:** generated NSwag client + targeted Backend controllers/middleware/DTOs/docs.
   Live Swagger at `https://localhost:7189/swagger/v1/swagger.json` was **unreachable** during the
-  Task 1.0 assessment, so no live Swagger-to-client diff was possible. See `FRONTEND_PROGRESS.md`
-  §"Backend integration assessment (Task 1.0)" for the full capability mapping and roadmap.
+  Task 1.0 assessment; it was **reachable in Task 1.2** and used to verify all 51 path/method
+  operations and the workspace DTO (`UserWorkspaceModel.TenantPublicId` is generated as `Guid`).
+  See `FRONTEND_PROGRESS.md` §"Backend integration assessment (Task 1.0)" and §"Tenant Context &
+  Workspace Integration (Task 1.2)" for the capability mapping, roadmap and live verification table.
 - **Tenant-aware API shift:** all document routes (`api/documents*`), all chat routes
   (`api/Chat/*`), current workspace (`api/account/workspaces/current`), limits/usage
   (`api/account/workspaces/current/limits`, `.../usage`) and organization member routes
@@ -271,28 +289,64 @@ No component performs HTTP directly; components call services.
   and member paging/suspend are not implemented. Invitations are explicitly out of scope on the
   Backend.
 
-### 5.5 Tenant integration design status (not yet implemented in Frontend)
+### 5.5 Tenant context and workspace integration (implemented in Task 1.2)
 
-The current frontend has **no tenant context implementation**: `AuthenticationHeaderHandler`
-attaches only the bearer token, and both the normal and streaming `HttpClient`s share that handler
-chain (`AuthenticationExtensions`). The planned design (Task 1.2–1.3 in the roadmap) is:
-
-1. A circuit-scoped workspace context/service holding the validated selection and the workspace
-   list; load `api/account/workspaces` after login/session restore on the server side of the
-   circuit. Empty list → no-workspace state; no tenant-scoped calls are sent.
-2. Header propagation for **tenant-scoped paths only**, added in the shared handler chain so normal
-   and SSE streaming requests both carry `X-Tenant-Id`; disabled for auth/workspace-discovery/
-   platform/debug paths. The 401 refresh replay must retain headers (the existing clone copies
-   request headers, so the tenant header must be attached before send).
-3. A workspace selector/switcher in the authenticated shell; switching updates the selection,
-   invalidates workspace-scoped caches (documents, conversations, details, source-name map,
-   limits/usage, members) and reloads data without re-authentication. The selection is cleared on
-   logout/failed session renewal and kept circuit/tab-scoped (not shared `localStorage`).
-4. Service-level gating: tenant-scoped service calls fail fast with a workspace-required result if
-   no selection exists. Service error mappings must handle `400` (missing/invalid selection),
-   `404` (unusable/foreign workspace → re-discover) and `403` (permission).
-5. Streaming preservation: do not modify SSE parsing or cancellation; tenancy is carried only by
-   the shared HTTP handler/request headers.
+- **DI/cycle-free state:** `TenantSelectionState : ITenantSelection` is a scoped, dependency-free
+  holder of `Guid? ActiveTenantPublicId`. `TenantContextService : ITenantContext` depends on
+  `IClient`, `ITokenStore`, `IAccessTokenReader`, `TenantSelectionState`, `LocalizationService` and
+  `ILogger`; `AuthenticationHeaderHandler` depends only on `ITenantSelection` (plus `ITokenStore`),
+  avoiding the `IClient → handler → ITenantContext → IClient` cycle.
+- **Workspace lifecycle:** `MainLayout` triggers `EnsureLoadedAsync` after authentication;
+  `GET api/account/workspaces` (tenant-independent) returns active memberships. Only non-empty
+  GUID `TenantPublicId` entries are kept. `TenantContextService` exposes `Status`
+  (`NotLoaded/Loading/Loaded/Failed`), `Workspaces`, `ActiveWorkspace`, `ActiveTenantPublicId`,
+  `ErrorMessage`, `SelectionVersion`, `Changed` and `ActiveWorkspaceChanged`.
+  - Existing selection is retained only if still in the refreshed list (reference updated).
+  - If no selection remains: exactly one verified workspace is auto-selected; zero/multiple remain
+    unselected until the user chooses (no arbitrary/Personal default).
+  - `SelectAsync(guid)` validates membership in the loaded list before changing selection and
+    increments `SelectionVersion`; `ClearSelection()` clears it; no switch API is called.
+  - Selection is circuit/tab-scoped in memory only (no URL/browser storage). On every request the
+    handler reads the current GUID. On logout or identity change (`TokensChanged`, failed refresh
+    clearing tokens), `TenantContextService` synchronously clears workspaces/active selection,
+    increments the version and notifies; it never calls refresh/clear synchronously from the event.
+- **Request classification (`TenantRequestClassifier`)** is evaluated in `AuthenticationHeaderHandler`
+  for every request (path normalized to `api/...`, method + exact/child matching):
+  - **Tenant-independent:** `api/auth/*`; `GET api/account/workspaces`; `POST api/tenants`;
+    `api/test*`; `api/platform*`; `api/roles*`; `api/permissions*`; `api/users*`. Existing
+    `X-Tenant-Id` is removed; no selection is required.
+  - **Tenant-required:** `api/documents*`; `api/Chat*`;
+    `api/account/workspaces/current` and descendants (`limits`, `usage`);
+    `api/tenants/current/members*`. The handler removes any existing `X-Tenant-Id` and adds the
+    current workspace GUID; if none is selected it throws `TenantContextRequiredException` before
+    token refresh/send (`DocumentService`/`ChatService` map it to `Workspace.Msg.SelectionRequired`).
+  - **Unclassified:** any other path/method throws `InvalidOperationException` before send
+    (fail-closed). All 51 current Swagger operations are covered (36 independent / 15 required).
+- **Normal and streaming clients:** both `HttpClient`s from `CircuitHttpClient` share the same
+  `AuthenticationHeaderHandler` chain. The tenant header is applied before send on the streaming
+  SSE request, and `TryClone` copies request headers so a 401 refresh replay retains the original
+  request's tenant header. `ChatStreamingClient` SSE parsing/cancellation is unchanged.
+- **Workspace UI & gating:** `WorkspaceSwitcher` in the `MainLayout` header handles loading,
+  error/retry, empty, placeholder and active selection states. `MainLayout` subscribes to
+  `ITenantContext.Changed`/`LocationChanged` and renders `WorkspaceStatePanel` instead of `@Body`
+  for `/documents` and `/chat` when no workspace is active: panel states are loading, error with
+  retry, no-workspace explanation with refresh, or workspace choice cards. Home/legacy pages and
+  logout/header controls remain usable with no workspace (tenant-independent operations are not
+  blocked). A single workspace is auto-selected on load; multiple require a choice.
+- **Cache isolation and stale-response safety:** Documents, Chat and `ChatDocumentPicker` subscribe
+  to `ActiveWorkspaceChanged`; on change they cancel in-flight list/search/stream work, clear
+  documents/conversations/messages/details/source-name map/selected documents/picker cache,
+  reset paging/errors/dialogs and reload under the new workspace. Selection/load versions guard
+  async continuations so responses started for workspace A cannot overwrite workspace B; the chat
+  stream cancellation/finally guards only reset state if the stream owns the current CTS and the
+  workspace version is unchanged. `ChatDocumentPicker.LoadAsync` and the picker panel reset on
+  workspace change. No limits/usage/member caches exist yet.
+- **Live verification (Task 1.2):** Backend+Swagger reachable at `https://localhost:7189`; login,
+  workspace discovery (one Personal workspace), current workspace with header, missing-header 400,
+  foreign-GUID 404, documents listing, chat listing, limits/usage, ChatStream header acceptance via
+  empty-history validation, and logout/refresh revocation were verified live. Multi-workspace UI
+  switching, browser session restore and actual SSE streaming were not live-executed (documented in
+  `FRONTEND_PROGRESS.md` Task 1.2 verification table).
 
 ### 5.6 Known contract mismatches (Task 1.0)
 
@@ -329,11 +383,13 @@ chain (`AuthenticationExtensions`). The planned design (Task 1.2–1.3 in the ro
 
 ## 6. Authentication flow
 
-> **Verification status (Task 1.1, 2026-12-18):** all flows below were verified statically against
-> the generated client and Backend `AuthController`, auth DTOs, `ClaimConstants` and
-> `JwtTokenService`. Live Swagger/Backend remained unreachable, so no live login/refresh smoke test
-> or browser verification was performed. Existing assessment doc `authentication-architecture-assessment.md`
-> §3.5 (login 204 / logout failure 200) is stale; the current controller returns 401 envelopes for
+> **Verification status (Task 1.1 static; Task 1.2 live):** Task 1.1 verified all flows statically
+> against the generated client and Backend `AuthController`, auth DTOs, `ClaimConstants` and
+> `JwtTokenService`; Task 1.2 confirmed the Backend/Swagger is reachable and live-verified login
+> (200 with tokens), logout revocation (200) and refresh-after-logout rejection (401). Browser-based
+> ProtectedSessionStorage restore, in-app refresh rotation and UI error rendering were not
+> browser-verified. Existing assessment doc `authentication-architecture-assessment.md` §3.5
+> (login 204 / logout failure 200) is stale; the current controller returns 401 envelopes for
 > rejected login/refresh/logout (the client maps both 204 and 401 as invalid credentials).
 
 - **Login (`/login`):** calls generated `LoginAsync` (`POST api/auth/login`) with
@@ -388,13 +444,12 @@ chain (`AuthenticationExtensions`). The planned design (Task 1.2–1.3 in the ro
   (auth-exempt path, no bearer), then always clears local tokens/persistence and raises state
   change; `MainLayout` navigates to `/login` with replace. Logout-all/change-password are out of
   scope for Task 1.1 and remain unused.
-- **Readiness for Task 1.2 (Tenant Context Infrastructure):** both normal and streaming `HttpClient`s
-  share the same scoped `AuthenticationHeaderHandler` chain; bearer/proactive refresh/401 replay
-  behavior is identical on both; the refresh channel has no auth handler. A tenant context handler
-  can extend the shared chain (or the existing handler before send) to attach `X-Tenant-Id`
-  selectively for tenant-scoped paths only; cloned replay requests preserve request headers.
-  `TokensChanged` is the hook to clear tenant selection on logout/session invalidation. No tenant
-  header was added in Task 1.1.
+- **Tenant integration (implemented in Task 1.2):** the shared `AuthenticationHeaderHandler` now
+  applies `X-Tenant-Id` selectively via `TenantRequestClassifier` for both normal and streaming
+  clients; missing selection throws `TenantContextRequiredException` before send; 401 replay preserves
+  the original request's tenant header; tenant-independent paths strip any tenant header. Compose
+  authentication with tenant context as described in §5.5. `TenantContextService` subscribes to
+  `TokensChanged` synchronously only for in-memory reset, respecting the no-reentrancy constraint.
 
 ---
 

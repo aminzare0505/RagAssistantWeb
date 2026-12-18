@@ -1,5 +1,6 @@
 @implements IAsyncDisposable
 @inject IDocumentService DocumentService
+@inject ITenantContext TenantContext
 @inject LocalizationService Loc
 
 <div class="doc-picker">
@@ -156,6 +157,7 @@
     private bool _open;
     private bool _loaded;
     private bool _loading;
+    private bool _disposed;
     private string? _error;
     private string _search = string.Empty;
     private int _page = 1;
@@ -164,6 +166,41 @@
     private bool HasMore => _totalPages > _page;
 
     private bool IsSelected(int documentId) => Selected.Any(document => document.Id == documentId);
+
+    protected override void OnInitialized()
+    {
+        TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+    }
+
+    private void HandleWorkspaceChanged()
+    {
+        if (_disposed || _lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(ResetForWorkspaceChange);
+    }
+
+    private Task ResetForWorkspaceChange()
+    {
+        if (_disposed || _lifetime.IsCancellationRequested)
+        {
+            return Task.CompletedTask;
+        }
+
+        _searchCts?.Cancel();
+        _documents.Clear();
+        _loaded = false;
+        _loading = false;
+        _error = null;
+        _search = string.Empty;
+        _page = 1;
+        _totalPages = 0;
+        _open = false;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
 
     private async Task TogglePanelAsync()
     {
@@ -182,10 +219,15 @@
 
     private async Task LoadAsync(int page, bool append)
     {
-        if (_loading || _lifetime.IsCancellationRequested)
+        if (_loading
+            || _disposed
+            || _lifetime.IsCancellationRequested
+            || TenantContext.ActiveTenantPublicId is null)
         {
             return;
         }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
 
         _loading = true;
         _error = null;
@@ -193,6 +235,13 @@
 
         var search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
         var result = await DocumentService.GetDocumentsAsync(search, page, PageSize, _lifetime.Token);
+
+        if (_disposed
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
 
         _loading = false;
 
@@ -283,6 +332,8 @@
 
     public ValueTask DisposeAsync()
     {
+        _disposed = true;
+        TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();
         _searchCts?.Cancel();

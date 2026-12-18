@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using RagAssistant.Web.Tenancy;
 
 namespace RagAssistant.Web.Authentication;
 
@@ -29,13 +30,16 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
     ];
 
     private readonly ITokenStore _tokenStore;
+    private readonly ITenantSelection _tenantSelection;
     private readonly ILogger<AuthenticationHeaderHandler> _logger;
 
     public AuthenticationHeaderHandler(
         ITokenStore tokenStore,
+        ITenantSelection tenantSelection,
         ILogger<AuthenticationHeaderHandler> logger)
     {
         _tokenStore = tokenStore;
+        _tenantSelection = tenantSelection;
         _logger = logger;
     }
 
@@ -43,6 +47,8 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
+        ApplyTenantHeader(request);
+
         var isAuthenticationRequest = IsAuthenticationEndpoint(request.RequestUri);
 
         string? accessToken = null;
@@ -90,6 +96,36 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
 
         response.Dispose();
         return await base.SendAsync(retryRequest, cancellationToken);
+    }
+
+    private void ApplyTenantHeader(HttpRequestMessage request)
+    {
+        var kind = TenantRequestClassifier.Classify(request.Method, request.RequestUri);
+
+        switch (kind)
+        {
+            case TenantRequestKind.TenantIndependent:
+                request.Headers.Remove(TenantRequestClassifier.HeaderName);
+                return;
+
+            case TenantRequestKind.TenantRequired:
+                var tenantId = _tenantSelection.ActiveTenantPublicId;
+
+                if (tenantId is null || tenantId == Guid.Empty)
+                {
+                    throw new TenantContextRequiredException();
+                }
+
+                request.Headers.Remove(TenantRequestClassifier.HeaderName);
+                request.Headers.TryAddWithoutValidation(
+                    TenantRequestClassifier.HeaderName,
+                    tenantId.Value.ToString("D"));
+                return;
+
+            default:
+                throw new InvalidOperationException(
+                    $"The API request '{request.Method} {request.RequestUri}' is not classified for tenant context.");
+        }
     }
 
     private static bool IsAuthenticationEndpoint(Uri? requestUri)

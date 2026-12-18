@@ -1,0 +1,120 @@
+@implements IDisposable
+@inject ITenantContext TenantContext
+@inject LocalizationService Loc
+
+<div class="workspace-switcher" role="group" aria-label="@Loc["Workspace.UI.SwitcherAria"]">
+    @if (TenantContext.Workspaces.Count > 0)
+    {
+        <label class="workspace-picker">
+            <span class="visually-hidden">@Loc["Workspace.UI.SelectLabel"]</span>
+            <svg class="workspace-picker-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M4.5 8.2 12 4l7.5 4.2v7.6L12 20l-7.5-4.2z"
+                      stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                <path d="M4.8 8.4 12 12.4l7.2-4M12 12.4V20"
+                      stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            </svg>
+            <select class="workspace-select"
+                    value="@SelectedValue"
+                    disabled="@(TenantContext.Status == TenantContextStatus.Loading)"
+                    aria-label="@Loc["Workspace.UI.SelectLabel"]"
+                    title="@Loc["Workspace.UI.SelectLabel"]"
+                    @onchange="OnWorkspaceChangedAsync">
+                @if (TenantContext.ActiveTenantPublicId is null)
+                {
+                    <option value="" selected>@Loc["Workspace.UI.SelectPlaceholder"]</option>
+                }
+                @foreach (var workspace in TenantContext.Workspaces)
+                {
+                    <option value="@workspace.TenantPublicId.ToString("D")" selected="@IsSelected(workspace)">
+                        @WorkspaceDisplay.Name(workspace, Loc)
+                    </option>
+                }
+            </select>
+            @if (TenantContext.Status == TenantContextStatus.Loading)
+            {
+                <span class="spinner-border spinner-border-sm workspace-picker-spinner" aria-hidden="true"></span>
+            }
+        </label>
+    }
+    else if (TenantContext.Status == TenantContextStatus.Failed)
+    {
+        <div class="workspace-switcher-state is-error" role="status" title="@TenantContext.ErrorMessage">
+            <span class="workspace-state-text">@Loc["Workspace.UI.None"]</span>
+            <button type="button" class="workspace-retry" @onclick="RetryAsync">
+                @Loc["Workspace.UI.Retry"]
+            </button>
+        </div>
+    }
+    else if (TenantContext.Status == TenantContextStatus.Loaded)
+    {
+        <span class="workspace-switcher-state is-empty">@Loc["Workspace.UI.None"]</span>
+    }
+    else
+    {
+        <span class="workspace-switcher-state is-loading" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span class="workspace-state-text">@Loc["Workspace.UI.Loading"]</span>
+        </span>
+    }
+
+    @if (_selectionError is not null)
+    {
+        <span class="workspace-selection-error" role="alert">@_selectionError</span>
+    }
+</div>
+
+@code {
+    private bool _disposed;
+    private string? _selectionError;
+
+    private string SelectedValue => TenantContext.ActiveTenantPublicId?.ToString("D") ?? string.Empty;
+
+    private bool IsSelected(UserWorkspaceModel workspace)
+        => TenantContext.ActiveTenantPublicId is Guid activeId
+           && workspace.TenantPublicId == activeId;
+
+    protected override void OnInitialized()
+    {
+        TenantContext.Changed += HandleChanged;
+        Loc.Changed += HandleChanged;
+    }
+
+    private void HandleChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task OnWorkspaceChangedAsync(ChangeEventArgs args)
+    {
+        _selectionError = null;
+
+        if (!Guid.TryParse(args.Value?.ToString(), out var tenantPublicId))
+        {
+            return;
+        }
+
+        var result = await TenantContext.SelectAsync(tenantPublicId);
+
+        if (!result.Succeeded)
+        {
+            _selectionError = result.ErrorMessage ?? Loc["Workspace.Msg.NotAvailable"];
+            HandleChanged();
+        }
+    }
+
+    private async Task RetryAsync()
+    {
+        _selectionError = null;
+        await TenantContext.RefreshAsync();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        TenantContext.Changed -= HandleChanged;
+        Loc.Changed -= HandleChanged;
+    }
+}

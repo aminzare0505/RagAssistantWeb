@@ -1305,4 +1305,103 @@
   <data name="Auth.BrandHomeAria" xml:space="preserve">
     <value>RagAssistant — Home</value>
   </data>
+  <data name="Workspace.UI.SwitcherAria" xml:space="preserve">
+    <value>Workspace selector</value>
+  </data>
+  <data name="Workspace.UI.SelectLabel" xml:space="preserve">
+    <value>Active workspace</value>
+  </data>
+  <data name="Workspace.UI.SelectPlaceholder" xml:space="preserve">
+    <value>Select a workspace</value>
+  </data>
+  <data name="Workspace.UI.SelectWorkspaceAria" xml:space="preserve">
+    <value>Select workspace {0}</value>
+  </data>
+  <data name="Workspace.UI.Loading" xml:space="preserve">
+    <value>Loading workspaces…</value>
+  </data>
+  <data name="Workspace.UI.LoadingTitle" xml:space="preserve">
+    <value>Preparing workspace</value>
+  </data>
+  <data name="Workspace.UI.None" xml:space="preserve">
+    <value>No workspace</value>
+  </data>
+  <data name="Workspace.UI.Unnamed" xml:space="preserve">
+    <value>Unnamed workspace</value>
+  </data>
+  <data name="Workspace.UI.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Workspace.UI.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Workspace.UI.PanelTitle" xml:space="preserve">
+    <value>Select a workspace</value>
+  </data>
+  <data name="Workspace.UI.PanelDescription" xml:space="preserve">
+    <value>Choose a workspace to access its documents and conversations. Data is isolated per workspace.</value>
+  </data>
+  <data name="Workspace.UI.PanelNoWorkspacesTitle" xml:space="preserve">
+    <value>No workspace available</value>
+  </data>
+  <data name="Workspace.UI.PanelNoWorkspacesText" xml:space="preserve">
+    <value>Your account does not have an active workspace. Contact your administrator or sign in with an account that has workspace access.</value>
+  </data>
+  <data name="Workspace.UI.PanelErrorTitle" xml:space="preserve">
+    <value>Unable to load workspaces</value>
+  </data>
+  <data name="Workspace.UI.TypePersonal" xml:space="preserve">
+    <value>Personal</value>
+  </data>
+  <data name="Workspace.UI.TypeOrganization" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="Workspace.UI.TypeDemo" xml:space="preserve">
+    <value>Demo</value>
+  </data>
+  <data name="Workspace.UI.TypeUnknown" xml:space="preserve">
+    <value>Workspace</value>
+  </data>
+  <data name="Workspace.UI.Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Workspace.Msg.AuthRequired" xml:space="preserve">
+    <value>Please sign in to load your workspaces.</value>
+  </data>
+  <data name="Workspace.Msg.ListFailed" xml:space="preserve">
+    <value>Could not load your workspaces.</value>
+  </data>
+  <data name="Workspace.Msg.ValidationFailed" xml:space="preserve">
+    <value>The workspace request was not valid.</value>
+  </data>
+  <data name="Workspace.Msg.SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Please sign in again.</value>
+  </data>
+  <data name="Workspace.Msg.Forbidden" xml:space="preserve">
+    <value>You do not have permission to view workspaces.</value>
+  </data>
+  <data name="Workspace.Msg.NotFound" xml:space="preserve">
+    <value>The workspace could not be found.</value>
+  </data>
+  <data name="Workspace.Msg.ServerError" xml:space="preserve">
+    <value>The server could not load workspaces. Please try again later.</value>
+  </data>
+  <data name="Workspace.Msg.Timeout" xml:space="preserve">
+    <value>The workspace request timed out. Please try again.</value>
+  </data>
+  <data name="Workspace.Msg.NetworkError" xml:space="preserve">
+    <value>Could not reach the server. Check your connection and try again.</value>
+  </data>
+  <data name="Workspace.Msg.Cancelled" xml:space="preserve">
+    <value>The workspace request was cancelled.</value>
+  </data>
+  <data name="Workspace.Msg.Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred while loading workspaces.</value>
+  </data>
+  <data name="Workspace.Msg.SelectionRequired" xml:space="preserve">
+    <value>Select a workspace before using documents or chat.</value>
+  </data>
+  <data name="Workspace.Msg.NotAvailable" xml:space="preserve">
+    <value>The selected workspace is not available for this account.</value>
+  </data>
 </root>

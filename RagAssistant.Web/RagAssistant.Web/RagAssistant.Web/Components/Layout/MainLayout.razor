@@ -1,8 +1,10 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject IAuthenticationService AuthenticationService
+@inject ITenantContext TenantContext
 @inject NavigationManager NavigationManager
 @inject LocalizationService Loc
+@inject ILogger<MainLayout> Logger
 
 <div class="app-shell">
     <header class="app-header">
@@ -21,14 +23,17 @@
 
             <AuthorizeView>
                 <Authorized>
-                    <div class="app-user">
-                        <span class="app-user-chip" title="@context.User.Identity?.Name">
-                            <span class="app-user-avatar" aria-hidden="true">@ToUser(context.User).Initials</span>
-                            <span class="app-user-name">@ToUser(context.User).DisplayName</span>
-                        </span>
-                        <button type="button" class="app-signout" @onclick="SignOutAsync">
-                            @Loc["SignOut"]
-                        </button>
+                    <div class="app-session">
+                        <WorkspaceSwitcher />
+                        <div class="app-user">
+                            <span class="app-user-chip" title="@context.User.Identity?.Name">
+                                <span class="app-user-avatar" aria-hidden="true">@ToUser(context.User).Initials</span>
+                                <span class="app-user-name">@ToUser(context.User).DisplayName</span>
+                            </span>
+                            <button type="button" class="app-signout" @onclick="SignOutAsync">
+                                @Loc["SignOut"]
+                            </button>
+                        </div>
                     </div>
                 </Authorized>
                 <NotAuthorized>
@@ -40,7 +45,21 @@
 
     <main class="app-main">
         <div class="app-content">
-            @Body
+            <AuthorizeView>
+                <Authorized>
+                    @if (RequiresWorkspace && TenantContext.ActiveTenantPublicId is null)
+                    {
+                        <WorkspaceStatePanel />
+                    }
+                    else
+                    {
+                        @Body
+                    }
+                </Authorized>
+                <NotAuthorized>
+                    @Body
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
     </main>
 </div>
@@ -52,11 +71,34 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
     private bool _disposed;
+
+    private bool RequiresWorkspace => RouteRequiresWorkspace(
+        NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
 
     protected override void OnInitialized()
     {
         Loc.Changed += HandleLanguageChanged;
+        TenantContext.Changed += HandleLanguageChanged;
+        NavigationManager.LocationChanged += HandleLocationChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null)
+        {
+            return;
+        }
+
+        var state = await AuthenticationState;
+
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            _ = LoadWorkspacesAsync();
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -67,12 +109,40 @@
         }
     }
 
+    private async Task LoadWorkspacesAsync()
+    {
+        try
+        {
+            await TenantContext.EnsureLoadedAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Workspace initialization failed.");
+        }
+    }
+
     private void HandleLanguageChanged()
     {
         if (!_disposed)
         {
             _ = InvokeAsync(StateHasChanged);
         }
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+        => HandleLanguageChanged();
+
+    private static bool RouteRequiresWorkspace(string relativePath)
+    {
+        var path = relativePath
+            .Split('?', '#')[0]
+            .Trim('/')
+            .ToLowerInvariant();
+
+        return path.Equals("documents", StringComparison.Ordinal)
+               || path.StartsWith("documents/", StringComparison.Ordinal)
+               || path.Equals("chat", StringComparison.Ordinal)
+               || path.StartsWith("chat/", StringComparison.Ordinal);
     }
 
     private static AuthenticationUser ToUser(System.Security.Claims.ClaimsPrincipal principal)
@@ -90,5 +160,7 @@
     {
         _disposed = true;
         Loc.Changed -= HandleLanguageChanged;
+        TenantContext.Changed -= HandleLanguageChanged;
+        NavigationManager.LocationChanged -= HandleLocationChanged;
     }
 }

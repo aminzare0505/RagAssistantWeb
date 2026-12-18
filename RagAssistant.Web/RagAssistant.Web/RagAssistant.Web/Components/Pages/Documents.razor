@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
+@inject ITenantContext TenantContext
 @inject LocalizationService Loc
 
 <div class="documents-page">
@@ -665,7 +666,9 @@
     private bool _canDelete;
 
     private CancellationTokenSource? _searchCts;
+    private CancellationTokenSource? _listCts;
     private ElementReference _dialogRef;
+    private bool _disposed;
 
     private bool _showUpload;
     private IBrowserFile? _uploadFile;
@@ -701,6 +704,7 @@
     protected override async Task OnInitializedAsync()
     {
         Loc.Changed += HandleLanguageChanged;
+        TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
 
         var user = await AuthenticationService.GetCurrentUserAsync();
 
@@ -711,12 +715,28 @@
         _canUpdate = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Update);
         _canDelete = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Delete);
 
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
         await LoadAsync();
     }
 
     private async Task LoadAsync(bool keepNotice = false)
     {
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
         var version = ++_loadVersion;
+        var workspaceVersion = TenantContext.SelectionVersion;
+
+        _listCts?.Cancel();
+        _listCts?.Dispose();
+        var listCts = new CancellationTokenSource();
+        _listCts = listCts;
 
         _isLoading = true;
         _loadError = null;
@@ -732,11 +752,15 @@
         var result = await DocumentService.GetDocumentsAsync(
             string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
             _page,
-            _pageSize);
+            _pageSize,
+            listCts.Token);
 
-        if (version != _loadVersion)
+        if (_disposed
+            || version != _loadVersion
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
         {
-            // A newer request superseded this one.
+            // A newer request or workspace superseded this one.
             return;
         }
 
@@ -760,6 +784,55 @@
             // The last page disappeared (for example after a delete); reload the new last page.
             _page = result.Value.TotalPages;
             await LoadAsync(keepNotice: true);
+        }
+    }
+
+    private void HandleWorkspaceChanged()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(HandleWorkspaceChangedAsync);
+    }
+
+    private async Task HandleWorkspaceChangedAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _listCts?.Cancel();
+        _searchCts?.Cancel();
+        _loadVersion++;
+        _isLoading = false;
+        _isUploading = false;
+        _isSaving = false;
+        _isDeleting = false;
+        _detailsLoading = false;
+
+        _pageData = null;
+        _documents.Clear();
+        _loadError = null;
+        _loadErrors.Clear();
+        _notice = null;
+        _search = string.Empty;
+        _page = 1;
+
+        CloseDetails();
+        ResetEditState();
+        ResetUploadState();
+        _showDelete = false;
+        _deleteTarget = null;
+        _deleteError = null;
+
+        StateHasChanged();
+
+        if (!_disposed && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
         }
     }
 
@@ -872,6 +945,7 @@
             return;
         }
 
+        var workspaceVersion = TenantContext.SelectionVersion;
         _uploadErrors.Clear();
 
         if (_uploadFile is null)
@@ -908,6 +982,11 @@
                     _uploadFile.Size,
                     stream));
 
+            if (workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
             if (!result.IsSuccess)
             {
                 _uploadErrors.Add(result.Message ?? Loc["Doc.Msg.UploadFailed"]);
@@ -924,12 +1003,18 @@
         }
         catch (IOException)
         {
-            // OpenReadStream throws when the browser file exceeds the transport guard.
-            _uploadErrors.Add(Loc["Doc.Msg.FileTooLarge"]);
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                // OpenReadStream throws when the browser file exceeds the transport guard.
+                _uploadErrors.Add(Loc["Doc.Msg.FileTooLarge"]);
+            }
         }
         finally
         {
-            _isUploading = false;
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _isUploading = false;
+            }
         }
     }
 
@@ -962,6 +1047,7 @@
 
     private async Task OpenDetailsAsync(DocumentDto document)
     {
+        var workspaceVersion = TenantContext.SelectionVersion;
         _showDetails = true;
         _detailsDocument = document;
         _detailsError = null;
@@ -969,6 +1055,12 @@
         _ = FocusDialogAsync();
 
         var result = await DocumentService.GetDocumentAsync(document.Id);
+
+        if (workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
 
         _detailsLoading = false;
 
@@ -1029,6 +1121,7 @@
             return;
         }
 
+        var workspaceVersion = TenantContext.SelectionVersion;
         _isSaving = true;
         _editError = null;
         _editErrors.Clear();
@@ -1041,6 +1134,11 @@
                 _editModel.FileName.Trim(),
                 string.IsNullOrWhiteSpace(_editModel.CollectionName) ? null : _editModel.CollectionName.Trim(),
                 _editModel.SizeInBytes);
+
+            if (workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
 
             if (!result.IsSuccess)
             {
@@ -1055,7 +1153,10 @@
         }
         finally
         {
-            _isSaving = false;
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _isSaving = false;
+            }
         }
     }
 
@@ -1112,12 +1213,18 @@
             return;
         }
 
+        var workspaceVersion = TenantContext.SelectionVersion;
         _isDeleting = true;
         _deleteError = null;
 
         try
         {
             var result = await DocumentService.DeleteAsync(_deleteTarget.Id);
+
+            if (workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
 
             if (!result.IsSuccess)
             {
@@ -1140,7 +1247,10 @@
         }
         finally
         {
-            _isDeleting = false;
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _isDeleting = false;
+            }
         }
     }
 
@@ -1242,9 +1352,13 @@
 
     public void Dispose()
     {
+        _disposed = true;
         Loc.Changed -= HandleLanguageChanged;
+        TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
         _searchCts?.Cancel();
         _searchCts?.Dispose();
+        _listCts?.Cancel();
+        _listCts?.Dispose();
     }
 
     /// <summary>

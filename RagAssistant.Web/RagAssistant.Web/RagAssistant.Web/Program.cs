@@ -6,6 +6,7 @@ using RagAssistant.Web.Documents;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Preferences;
 using RagAssistant.Web.Seo;
+using RagAssistant.Web.Tenancy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,9 @@ builder.Services.AddRagAssistantApiClient(builder.Configuration);
 // Must run after AddInteractiveServerComponents() so the framework's authentication state
 // provider can be replaced.
 builder.Services.AddRagAssistantAuthentication();
+
+// Circuit-scoped tenant/workspace selection and discovery.
+builder.Services.AddRagAssistantTenancy();
 
 // Circuit-scoped theme and language preferences (persisted in browser localStorage).
 builder.Services.AddRagAssistantTheme();

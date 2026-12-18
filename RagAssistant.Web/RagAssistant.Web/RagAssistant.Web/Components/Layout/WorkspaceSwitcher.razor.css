@@ -1,0 +1,154 @@
+.workspace-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.workspace-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    min-width: 0;
+    padding-inline-start: 0.55rem;
+    border: 1px solid var(--ra-border);
+    border-radius: 999px;
+    background: var(--ra-surface);
+    color: var(--ra-text-body);
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.workspace-picker:hover,
+.workspace-picker:focus-within {
+    border-color: var(--ra-blue);
+    background: var(--ra-blue-softer);
+}
+
+.workspace-picker-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex: 0 0 auto;
+    color: var(--ra-blue-dark);
+}
+
+.workspace-select {
+    height: 2.15rem;
+    max-width: 13rem;
+    padding: 0 0.6rem 0 0.15rem;
+    border: 0;
+    background: transparent;
+    color: var(--ra-text-body);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    text-overflow: ellipsis;
+}
+
+[dir="rtl"] .workspace-select {
+    padding: 0 0.15rem 0 0.6rem;
+}
+
+.workspace-select:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.workspace-select option {
+    background: var(--ra-surface);
+    color: var(--ra-text);
+}
+
+.workspace-picker:focus-within {
+    outline: 2px solid var(--ra-blue);
+    outline-offset: 2px;
+}
+
+.workspace-picker-spinner {
+    margin-inline-end: 0.5rem;
+    color: var(--ra-blue-dark);
+}
+
+.workspace-switcher-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.15rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--ra-border);
+    border-radius: 999px;
+    background: var(--ra-surface);
+    color: var(--ra-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.workspace-switcher-state.is-error {
+    border-color: var(--ra-danger, var(--ra-border));
+    color: var(--ra-text-body);
+}
+
+.workspace-state-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 8rem;
+}
+
+.workspace-retry {
+    padding: 0.15rem 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ra-blue-softer);
+    color: var(--ra-blue-dark);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.workspace-retry:hover {
+    background: var(--ra-blue);
+    color: var(--ra-text-inverse);
+}
+
+.workspace-retry:focus-visible {
+    outline: 2px solid var(--ra-blue);
+    outline-offset: 2px;
+}
+
+.workspace-selection-error {
+    color: var(--ra-text-body);
+    font-size: 0.74rem;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 991.98px) {
+    .workspace-select {
+        max-width: 9.5rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .workspace-switcher {
+        max-width: 100%;
+    }
+
+    .workspace-select {
+        max-width: 10rem;
+    }
+
+    .workspace-state-text {
+        display: none;
+    }
+
+    .workspace-switcher-state.is-loading .workspace-state-text {
+        display: inline;
+    }
+}

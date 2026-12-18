@@ -34,26 +34,36 @@
    replay). Both HTTP clients remain on the shared authentication handler chain and are ready for
    selective `X-Tenant-Id` propagation in Task 1.2. Live Backend/Swagger remained unreachable, so
    no live login/refresh smoke test or browser verification was performed.
+   **Task 1.2 (2026-12-18)** implemented the complete frontend tenant-context infrastructure and
+   workspace discovery/selection UI: circuit-scoped `ITenantContext`/`TenantContextService`
+   (validated workspace list, active `TenantPublicId` GUID, selection version, change events,
+   logout/session invalidation), selective `X-Tenant-Id` propagation in the shared
+   `AuthenticationHeaderHandler` for both normal and streaming clients, fail-fast missing-tenant
+   blocking, header workspace switcher, loading/error/empty/selection/no-workspace panel,
+   workspace-route gating, and cache clearing/stale-response guards in Documents, Chat and the
+   chat document picker. The Backend was reachable in Task 1.2: login, workspace discovery/current,
+   tenant-scoped Documents/Chat/Limits/Usage, missing-tenant 400, foreign-workspace 404, Chat
+   validation without creating data, and logout/refresh revocation were live-verified. Only one
+   workspace existed for the test account, so no test organization/user was created.
 2. **What has been completed?** See "Completed baseline", "Backend integration assessment (Task 1.0)",
-   and "Task 0.2"–"Task 1.1" below.
-3. **What is still incomplete?** The tenant/workspace integration is the largest blocker: no
-   workspace discovery/selection/switcher, no `X-Tenant-Id` propagation, no no-workspace state.
-   Document upload is broken (null visibility/file arguments and an inconsistent 200 success/failure
-   envelope) and metadata update sends invalid default visibility; visibility UI is missing.
-   Plans/quota/usage, account security (change password/logout-all) and organization-management UIs
-   are missing. Tenant-scoped permissions (`documents.manage`, `members.view`, `members.manage`) are
-   not exposed by any endpoint, so role-based UI gating cannot use actual tenant permissions yet.
-   Live authentication behavior (login/register/refresh/logout/error statuses) remains unverified
-   against a running Backend; all auth checks in Task 1.1 were static (generated client + Backend
-   controller/DTO/claim contracts). Pre-existing pending items remain (`ReconnectModal`
-   translation, production SEO configuration, legacy template pages/`Forms` cleanup, stale
-   test-project reference). See "Incomplete / pending", "Backend integration assessment (Task 1.0)"
-   and "Recommended next task".
-4. **Where should development continue?** **Next task: Task 1.2 — Tenant Context Infrastructure**
-   (workspace context store/API service, selective `X-Tenant-Id` propagation through the shared
-   handler chain, fail-fast tenant-scoped request gating, clearing on logout/session end). Then
-   Task 1.3 workspace UI, then documents, chat, account, organization and plan/usage tasks. Do not
-   wire document/chat/plan/organization APIs before tenant context exists. The optional Task 0.6
+   and "Task 0.2"–"Task 1.2" below.
+3. **What is still incomplete?** Workspace/tenant context now exists and documents/chat API calls
+   carry `X-Tenant-Id`, but the pre-existing document upload contract defect remains (null
+   visibility/file arguments and inconsistent 200 success/failure envelope; Task 1.5 scope) and
+   document visibility UI is still missing. Plans/quota/usage, account security (change
+   password/logout-all) and organization-management UIs are missing. Tenant-scoped permissions
+   (`documents.manage`, `members.view`, `members.manage`) are still not exposed by any endpoint, so
+   role-based UI gating cannot use actual tenant permissions. Live browser verification (Switcher
+   interactions, ProtectedSessionStorage restore, in-app refresh rotation, SSE streaming) was not
+   possible with the available tooling; live HTTP checks used the same Backend contract directly.
+   Pre-existing pending items remain (`ReconnectModal` translation, production SEO configuration,
+   legacy template pages/`Forms` cleanup, stale test-project reference). See "Incomplete / pending",
+   "Backend integration assessment (Task 1.0)" and "Recommended next task".
+4. **Where should development continue?** **Next development stage: Task 1.4 — Documents
+   list/details/delete integration and visibility display**, followed by **Task 1.5 — Document
+   upload/update and visibility (resolve upload contract)**; then Chat verification (1.6),
+   Account/security (1.7), Organization management (1.8) and Plan/usage (1.9). Task 1.3 (workspace
+   discovery/selection/switcher) was delivered together with Task 1.2. The optional Task 0.6
    SEO/cleanup work remains pending.
 
 ---
@@ -621,6 +631,93 @@
 
 ---
 
+## Tenant Context & Workspace Integration (Task 1.2 — 2026-12-18)
+
+### Implemented
+- **Tenant context (`Tenancy/`)**: scoped `TenantSelectionState`/`ITenantSelection` holds the active
+  workspace `TenantPublicId` (GUID) and breaks the `IClient → handler → context → IClient`
+  dependency cycle; scoped `ITenantContext`/`TenantContextService` owns the validated workspace list,
+  status (`NotLoaded/Loading/Loaded/Failed`), localized error message, selection version, `Changed`
+  and `ActiveWorkspaceChanged` events, `EnsureLoadedAsync`/`RefreshAsync`, validated `SelectAsync`,
+  `ClearSelection` and session invalidation. `TenantContextService` subscribes to
+  `ITokenStore.TokensChanged` and clears workspace state when tokens are cleared or the user
+  identity changes; refresh rotation for the same user preserves the selection. No synchronous
+  token-store calls are made from the event handler.
+- **Workspace discovery/selection**: loads `GET api/account/workspaces` (tenant-independent) after
+  layout authentication. Only valid non-empty GUID `TenantPublicId` entries are accepted. Existing
+  selection is retained only if still present; otherwise a single verified workspace is
+  auto-selected, multiple workspaces require explicit selection, and an empty list shows the
+  no-workspace state. No Personal workspace is assumed and no switch endpoint is used.
+- **Header propagation**: `AuthenticationHeaderHandler` classifies every request
+  (`TenantRequestClassifier`) before token work:
+  - **Tenant-independent** (36 Swagger operations): `api/auth/*`, `GET api/account/workspaces`,
+    `POST api/tenants`, `api/platform/*`, `api/roles*`, `api/permissions*`, `api/users*`,
+    `api/test/*`. Any `X-Tenant-Id` is removed; no tenant context is required.
+  - **Tenant-required** (15 Swagger operations): `api/documents*`, `api/Chat*`,
+    `api/account/workspaces/current*` (current, limits, usage), `api/tenants/current/members*`.
+    Reads the current selection at request time, replaces any existing header with the GUID,
+    and throws `TenantContextRequiredException` before sending when no valid selection exists.
+  - **Unclassified** current Swagger operations: 0; unknown routes fail fast (no guessing).
+  - Service mappings (`DocumentService`, `ChatService`) return the localized
+    `Workspace.Msg.SelectionRequired` message for `TenantContextRequiredException`.
+- **Normal/streaming clients**: unchanged shared `CircuitHttpClient` handler chain; the streaming
+  SSE client (`ChatStreamingClient`) is untouched and receives the tenant header automatically;
+  401 refresh replay clones request headers (including `X-Tenant-Id`) and the existing rejected-token
+  single-flight fix remains intact.
+- **Workspace UI**: `WorkspaceSwitcher` in the authenticated header (loading/error/empty/active
+  states, replace-not-duplicate select, selection error); `WorkspaceStatePanel` for selection/loading/
+  error/no-workspace; `MainLayout` loads workspaces after authentication and conditionally gates
+  `/documents` and `/chat` when no workspace is selected while leaving Home/legacy pages, header
+  navigation, preferences and logout accessible. All new text has EN/FA resource keys.
+- **Cache isolation & stale responses**: Documents and Chat subscribe to
+  `ITenantContext.ActiveWorkspaceChanged`, cancel in-flight list/stream/search work, clear page
+  caches (documents, conversations, messages, selected conversation, document/source name map,
+  selected documents), reset paging/errors/dialogs and reload under the new workspace. Selection
+  versions + load versions discard responses initiated for another workspace; chat streaming
+  cancellation/finally guards prevent an old turn from overwriting the new workspace; the chat
+  document picker resets its document cache and closes its panel on workspace change. On logout or
+  session invalidation the context clears the active workspace and all tenant state; pages clear
+  via the workspace-change event.
+- **No** database/SQL, Backend, generated-client or test changes. No extra tenant browser storage
+  or URL parameters were introduced.
+
+### Live verification (Backend reachable at `https://localhost:7189`)
+
+Test account authenticated successfully; only one valid workspace existed:
+`amin (Personal)`, public id `98714204-5f35-442f-aee7-f3b906a0c1f3`, type 1 (Personal), status 1,
+owner true. No test organization or additional user was created (Section 4 was not needed).
+
+| # | Check | Result | Evidence / notes |
+|---|---|---|---|
+| 1 | Login with supplied account | **Passed (live)** | `POST api/auth/login` → HTTP 200, `isSuccess=true`, access+refresh tokens present (not printed). In-app token storage/browser restore remains static only (no browser). |
+| 2 | Workspace discovery | **Passed (live)** | `GET api/account/workspaces` without tenant header → HTTP 200, count 1, Personal workspace returned. |
+| 3 | Workspace selection | **Passed (live contract + static UI)** | Selecting returned `PublicId`; `GET api/account/workspaces/current` with `X-Tenant-Id` → HTTP 200 matching public id. Browser click flow not live-executed. |
+| 4 | Tenant-scoped request with correct header | **Passed (live)** | Documents list → HTTP 200 `isSuccess=true`; limits/usage → HTTP 200. |
+| 5 | Tenant-independent request without header | **Passed (live + static)** | Login + workspace discovery succeeded without `X-Tenant-Id`; classifier strips header on independent paths (code inspection). |
+| 6 | Missing tenant context blocked safely | **Passed (live + static)** | Backend: current/documents/chat without header → HTTP 400 "A workspace must be selected…". Frontend: handler throws `TenantContextRequiredException` before `SendAsync` (static) and UI gates `/documents`/`/chat`. |
+| 7 | Document listing with selected workspace | **Passed (live)** | `GET api/documents?page=1&pageSize=5` with `X-Tenant-Id` → HTTP 200, `totalCount=0` (account has no documents; no documents created). |
+| 8 | Chat conversation listing (safe tenant request) | **Passed (live)** | `GET api/Chat/GetUserChats?page=1&pageSize=5` with `X-Tenant-Id` → HTTP 200 with existing conversations; observed latency ~9.6 s (Backend performance note). Without header → HTTP 400 tenant error. |
+| 9 | Streaming propagation | **Static only / endpoint acceptance live** | Handler chain shared; `POST api/Chat/ChatStream` with empty history and tenant header → HTTP 400 `Conversation history cannot be empty.` (tenant accepted); without header → HTTP 400 tenant-required. No chat turn/conversation created; actual SSE token stream not live-executed. |
+| 10 | Workspace switching (multiple workspaces) | **Blocked** | Only one workspace available; no extra organization created (not needed per Section 4). Selection change/header replacement/cache reset verified by code inspection; single-workspace selection live-verified. |
+| 11 | Tenant-specific cache invalidation | **Static only** | Implemented in Documents/Chat/Picker + version guards; no browser or second workspace available for live UI observation. |
+| 12 | Logout clears selected workspace | **Passed (live API) / Static (frontend clear)** | `POST api/auth/logout` → HTTP 200; refresh after logout → HTTP 401 (revoked). `TokensChanged` reset of `TenantContextService` selection/state verified by code inspection; browser not used. |
+| — | Foreign/unavailable workspace GUID | **Passed (live)** | `GET api/account/workspaces/current` with random GUID → HTTP 404 "The requested workspace is not available." (confirms GUID validation/server rejection; frontend also validates list membership). |
+| — | Tenant-switch API | **N/A (correctly absent)** | No switch endpoint used or invented. |
+
+### Limitations / notes
+- Workspace selection is per-circuit/tab in memory; reload re-discovers and auto-selects only a
+  single workspace, otherwise prompts selection. Selection is not persisted to browser storage/URL.
+- Unclassified API routes fail closed; update `TenantRequestClassifier` when generated client routes
+  change. Current Swagger has 0 unclassified operations.
+- `GET api/account/workspaces/current/limits|usage` returned `isServiceable=false` with empty
+  limits/dimensions (no plan/usage seed applied on this Backend); no plan page exists yet.
+- Live Chat listing was slow (~9.6 s) but successful; no backend changes made.
+- No live SSE turn was created; no test organization/additional user/documents/conversations were
+  created. `api/tenants/current/members` on the Personal workspace returns 400 (Organization-only).
+- Pre-existing document upload/update visibility contract defects remain (Task 1.4/1.5 scope).
+
+---
+
 ## Incomplete / pending
 
 | Item | Status | Notes |
@@ -638,17 +735,19 @@
 | Root `<html lang>` / `dir` | **Resolved (Task 0.2)** | Defaults `fa`/`rtl`; pre-paint script applies persisted preference; updated by `LocalizationService` |
 | Stale test project reference | **Broken** | `RagAssistant.Web.slnx` references a deleted test project (see below) |
 | Legacy template pages | Present | `/counter`, `/weather` are template leftovers |
-| Live API verification | Blocked | API/Swagger at `https://localhost:7189` not reachable in the dev environment (re-confirmed in Task 1.1: `curl (7) Failed to connect … HTTP 000`) |
-| Authentication & session integration | **Verified statically; defects fixed (Task 1.1)** | Login/register/refresh/logout flows checked against generated client + Backend `AuthController`/DTOs/JWT claims; fixed register auth-path, redundant concurrent 401 refresh, refresh timeout handling, replay content headers; live runtime still unverified |
-| `Forms/`, `DocumentForm/` | Present | Standalone HTML demos; decide whether to keep or remove |
-| Pre-existing `DocumentService.cs` edit | **Broken call (Task 1.0)** | Upload call passes `null` for `visibility` and `file` (and ignores the created `file`), causing `ArgumentNullException` before HTTP; also emitted `CS8625`. See Task 1.0 §4.1 |
-| Tenant context / `X-Tenant-Id` propagation | **Missing (blocker)** | Backend requires it on documents/chat/current workspace/limits/usage/members; no frontend store/header |
-| Workspace discovery/selection/switcher | **Missing** | `WorkspacesAsync`/`CurrentAsync` unused; no no-workspace state or create-organization UI |
-| Documents visibility & upload/update contract | **Missing / contract mismatch** | No visibility UI; upload 200-envelope/Task mismatch; update sends default `0` visibility (400) |
-| Effective tenant permission endpoint | **Backend API missing** | UI cannot gate `documents.manage`/`members.*` by actual permission; roles are informational only |
+| Live API verification | **Reachable; selected live checks passed (Task 1.2)** | Backend+Swagger at `https://localhost:7189` reachable in Task 1.2. Live-verified: login 200; workspaces 200 (1 Personal workspace); current workspace with header 200; missing header 400; foreign GUID 404; documents list with/without header 200/400; chat list with header 200 (~9.6 s) and without 400; limits/usage 200 (`isServiceable=false`, no plan seeded); ChatStream empty-history with header 400 validation vs without header 400 tenant error; logout 200 and subsequent refresh 401. Browser UI/SSE token streaming not executed. |
+| Authentication & session integration | **Verified statically + defects fixed (Task 1.1); login/logout live-verified (Task 1.2)** | Login 200 with tokens, logout revoke 200 and refresh-after-logout 401 verified live against Backend; token storage/ProtectedSessionStorage, in-app refresh rotation and browser flows remain static/unverified (no browser). |
+| Tenant context / `X-Tenant-Id` propagation | **Implemented (Task 1.2)** | `ITenantContext`/`TenantContextService` + `TenantSelectionState`; selective classifier in `AuthenticationHeaderHandler` for both normal/streaming clients; fail-fast missing selection; header replaced not duplicated; removed on tenant-independent routes; unclassified API routes fail fast (0 unclassified Swagger routes). |
+| Workspace discovery/selection/switcher | **Implemented (Task 1.2)** | `WorkspacesAsync` load/retry/error/empty states; auto-selects only when exactly one verified workspace, otherwise explicit selection panel; header `WorkspaceSwitcher`; route gate for `/documents` and `/chat`; no-workspace panel keeps logout accessible; selection validated against user list; circuit/tab-scoped memory only (no URL/localStorage). |
+| Live workspace switching (multiple workspaces) | **Blocked** | Test account has only one valid workspace (`amin (Personal)`); no test organization/user was created (Section 4 only needed when no workspace). Switching path and header replacement verified by code inspection; single-workspace selection verified live. |
+| Live SSE streaming | **Static only / endpoint header acceptance live** | Handler chain is shared (tenant header attached before send; replay copies headers); `ChatStream` empty-history request with tenant header returned validation error (not tenant error) and without header returned tenant-required 400; no conversation/turn was created live. |
+| Documents visibility & upload/update contract | **Missing / contract mismatch (unchanged)** | No visibility UI; upload 200-envelope/Task mismatch still open (Task 1.5); update still sends default `0` visibility. |
 | Account security UI | **Missing** | `ChangePasswordAsync` and `LogoutAllAsync` unused; no account page |
-| Plan/quota/usage UI | **Missing** | `Limits2Async`/`UsageAsync` unused; no Jalali date formatting |
-| Organization management UI | **Missing** | Member/role APIs exist with no UI; invitations/settings/user lookup endpoints absent |
+| `Forms/`, `DocumentForm/` | Present | Standalone HTML demos; decide whether to keep or remove |
+| Pre-existing `DocumentService.cs` edit | **Broken call (Task 1.0)** | Upload call passes `null` for `visibility` and `file` (and ignores the created `file`), causing `ArgumentNullException` before HTTP; also emitted `CS8625`. Still present (Task 1.5 scope). |
+| Effective tenant permission endpoint | **Backend API missing** | UI cannot gate `documents.manage`/`members.*` by actual permission; roles are informational only |
+| Plan/quota/usage UI | **Missing** | `Limits2Async`/`UsageAsync` unused; live endpoints returned `isServiceable=false`, empty limits/dimensions (plan not seeded); no Jalali date formatting |
+| Organization management UI | **Missing** | Member/role APIs exist with no UI; invitations/settings/user lookup endpoints absent; live members endpoint on Personal workspace returns 400 (Organization-only) |
 
 ---
 
@@ -673,11 +772,12 @@
    *Task 1.0 clarification:* documents expose a `Status` field and the UI renders status
    labels, but there is still no download/preview, sorting, status/visibility/type filter, or
    reindex/retry endpoint; failed/pending indexing is retried by the Backend worker only.
-7. **Tenant context is absent (Task 1.0).** All documents/chat/current-workspace/limits/usage/
-   members API calls require `X-Tenant-Id`; without it they return 400. No workspace selection UI
-   exists. Do not call these APIs until Task 1.2/1.3 are complete.
+7. **Tenant context (Task 1.0 issue; resolved in Task 1.2).** All tenant-scoped requests now
+   require a selected workspace and carry `X-Tenant-Id`; missing selection fails fast before HTTP.
+   Live checks confirmed missing tenant returns 400 and foreign workspace 404 from the Backend.
 8. **Document upload/update contract mismatch (Task 1.0).** See "Backend integration assessment"
-   §4.1–4.2; current upload is broken and metadata update sends invalid default visibility.
+   §4.1–4.2; current upload is broken and metadata update sends invalid default visibility
+   (unchanged in Task 1.2, Task 1.5 scope).
 9. **No effective tenant permission endpoint (Task 1.0).** Tenant-only permissions
    (`documents.manage`, `members.view`, `members.manage`) are not in JWT claims or workspace
    models, so role-based tenant UI gating cannot be exact yet.
@@ -696,20 +796,43 @@
     refresh API reports as `null` (401/429, 5xx via `ApiException`, network error, or now timeout)
     clears the in-memory and persisted session and raises `TokensChanged`, so the user signs in
     again; HTTP 401 replay is attempted once for buffered bodies and not for multipart/streamed
-    bodies. `RefreshAsync` raises `TokensChanged` while holding its refresh gate; future subscribers
-    (Task 1.2 tenant context) must not synchronously call back into refresh/clear.
+    bodies. `RefreshAsync` raises `TokensChanged` while holding its refresh gate; subscribers
+    (Task 1.2 tenant context) only perform synchronous in-memory resets and event notifications,
+    never synchronous refresh/clear calls.
+13. **Workspace selection is circuit/tab-scoped and memory-only (Task 1.2).** It is not stored in
+    URLs or browser storage. On reload/session restore, workspaces are re-discovered; a single
+    verified workspace is auto-selected, while multiple workspaces require explicit selection.
+    Logout/session invalidation clears the selection and workspace state.
+14. **Unclassified API routes fail closed (Task 1.2).** `TenantRequestClassifier` explicitly covers
+    every current Swagger operation (36 tenant-independent, 15 tenant-required, 0 unclassified).
+    Any future generated operation not classified throws before sending; update the classifier
+    when the generated client/contract changes.
+15. **Live performance observation (Task 1.2):** `GET api/Chat/GetUserChats` with the tenant header
+    succeeded but took ~9.6 s in the live run (Backend/DB behavior, not a frontend issue). Limits
+    and usage returned `isServiceable=false` with empty limits/dimensions because no plan/usage
+    seed is configured; plan/usage UI (Task 1.9) must render this state gracefully.
+16. **Live verification limits (Task 1.2):** no browser was used, so `ProtectedSessionStorage`
+    restore, in-app refresh rotation, workspace switcher interaction, and actual SSE token
+    streaming were not browser-verified. Multiple-workspace switching was not live-tested because
+    the supplied account has only one valid workspace (no extra organization was created).
+    `ChatStream` tenant-header acceptance was live-checked with an empty-history validation
+    request (no data created); the shared handler covers streaming. Existing backend operator
+    prerequisites (visibility/chat-tenant migrations, plan/usage scripts/seeding) remain.
 
 ---
 
 ## Pending manual configuration / verification
 
 - Point `Api:BaseUrl` (`appsettings.json`) at a reachable Backend and ensure the Backend JWT secret
-  is configured before attempting live login. For Task 1.0/1.1 verification, confirm the Backend is
-  running and `/swagger/v1/swagger.json` is reachable/served (it was unreachable during both tasks).
-- When the Backend becomes reachable, perform the deferred manual auth smoke checks: valid login,
-  invalid credentials (401 message), locked/inactive account, registration (201 → redirect to
-  login), reload/session restore, refresh rotation, logout (remote revoke 200/401 + local clear),
-  and the tenant-independent auth paths not receiving `X-Tenant-Id` after Task 1.2.
+  is configured before attempting live login. The Backend/Swagger was reachable during Task 1.2
+  (`https://localhost:7189`); keep it running for live checks.
+- Remaining browser/manual checks when a browser is available: ProtectedSessionStorage restore,
+  in-app Proactive refresh/401 replay with tenant header, workspace switcher interaction and
+  reload re-discovery, multiple-workspace switching and cache isolation (requires a second
+  workspace), settings/theme/language with workspace UI, and actual SSE token streaming with
+  selected documents. Live HTTP checks already passed for login, logout/refresh revocation,
+  workspace discovery/current, tenant-scoped Documents/Chat/Limits/Usage, missing-tenant 400 and
+  foreign-workspace 404.
 - Backend operator prerequisites for runtime (do not execute SQL from frontend tasks): apply all
   required Backend migrations/scripts (tenancy core + membership permission seed, Task 4.1/4.2
   document/chat visibility & tenant columns, Task 5.1/5.2/5.2.1 plan/usage scripts), configure
@@ -727,17 +850,18 @@
 
 ## Recommended next task
 
-**Task 1.2 — Tenant Context Infrastructure** (circuit-scoped workspace context store/API service,
-selective `X-Tenant-Id` propagation through the shared handler chain for tenant-scoped paths only,
-fail-fast tenant-required request gating, and clearing tenant state on logout/session invalidation).
-Build on the Task 1.1 verification: both normal and streaming clients share `AuthenticationHeaderHandler`;
-the 401 replay clone copies request headers; `TokensChanged` is the session-change hook (subscribers
-must not call refresh/clear synchronously). Do not attach any tenant header globally yet and do not
-implement workspace UI in Task 1.2 (that is Task 1.3). See "Backend integration assessment (Task 1.0)"
-§5 for Task 1.2 details and manual acceptance criteria.
+**Task 1.4 — Documents list/details/delete integration and visibility display** (tenant context is
+now implemented; verify live Documents read/delete flows using `DocumentsGETAsync`, `GetByIdAsync`,
+`DocumentsDELETEAsync`, display `DocumentDto.Visibility` (1 Private / 2 Organization), handle
+400/403/404/409 and clear/reload on workspace switch). See "Backend integration assessment (Task 1.0)"
+§5 Task 1.4 for files/acceptance; Task 1.3 workspace UI was delivered inside Task 1.2.
 
-> Then: **Task 1.3 — Workspace Discovery, Selection, Switcher and No-Workspace State**, followed by
-> Documents (1.4–1.5), Chat (1.6), Account (1.7), Organization (1.8) and Plan/Usage (1.9).
+**Dependency/next after that:** **Task 1.5 — Document upload/update and visibility**, including the
+required Backend contract decision for the `POST api/documents` 200 success/failure envelope and
+`UpdateDocumentRequest.Visibility` nullability before NSwag regeneration (never edit generated files).
+
+> Then: Chat verification (1.6), Account/security (1.7), Organization management (1.8) and
+> Plan/usage (1.9).
 
 > Deferred/optional: **Task 0.6 — Production SEO Configuration & System UI Cleanup** (`Seo:PublicBaseUrl`,
 > `robots.txt` `Sitemap:` line, `og:image`, `ReconnectModal` localization, legacy constant cleanup)
@@ -1137,3 +1261,60 @@ implement workspace UI in Task 1.2 (that is Task 1.3). See "Backend integration 
   `Docs/Changelog/FRONTEND_CHANGELOG.md`. `Docs/Guides/FRONTEND_USER_GUIDE.md` not changed (no
   intentional user-visible authentication behavior change).
 - **Tests:** No tests were written, modified or executed; no Test Project was created/recreated.
+
+### Task 1.2 — Tenant Context, Workspace Selection & Live Backend Integration
+- **Date:** 2026-12-18
+- **Type:** Implementation + live integration verification (no Backend, database/SQL,
+  generated-client changes; no tests).
+- **Implemented:** scoped `ITenantContext`/`TenantContextService` + `TenantSelectionState`
+  (`Tenancy/`); `WorkspacesAsync` discovery/validation and selection; selective
+  `TenantRequestClassifier` + `X-Tenant-Id` propagation in `AuthenticationHeaderHandler` for
+  normal and streaming clients; fail-fast missing-tenant exception mapped by Document/Chat
+  services; header `WorkspaceSwitcher` and `WorkspaceStatePanel` with MainLayout route gate for
+  `/documents` and `/chat`; Documents/Chat/ChatDocumentPicker workspace-change cache clearing,
+  reload and stale-response/stream guards; EN/FA localization keys (33 new keys, parity).
+- **Tenant classification:** 36 tenant-independent operations (auth, workspace discovery,
+  create organization, platform/roles/permissions/users/test), 15 tenant-required
+  (documents*, Chat*, current/current limits/usage, current members*), 0 unclassified Swagger
+  operations; unknown routes fail closed. Full lists in the Task 1.2 section above.
+- **Live results:** Backend+Swagger reachable; login 200; workspaces 200 (1 Personal workspace
+  `amin (Personal)`, public id `98714204-5f35-442f-aee7-f3b906a0c1f3`); current with header 200;
+  missing header 400; foreign GUID 404; documents with header 200 (empty); chat list with header
+  200 (~9.6 s) and without 400; limits/usage 200 (`isServiceable=false`, empty); ChatStream empty
+  history with header 400 validation vs without header 400 tenant error; logout 200 +
+  refresh-after-logout 401. No test organization/user/documents/conversations created.
+- **Not live-tested:** browser UI/ProtectedSessionStorage/in-app refresh rotation, actual SSE
+  token streaming (no turn created), multiple-workspace switching and visual cache-isolation
+  observation (only one workspace available; no extra org created). These are documented as
+  Static only/Blocked in the verification table.
+- **Files created:**
+  - `RagAssistant.Web/Tenancy/TenantRequestClassifier.cs`
+  - `RagAssistant.Web/Tenancy/TenantContextRequiredException.cs`
+  - `RagAssistant.Web/Tenancy/ITenantSelection.cs`
+  - `RagAssistant.Web/Tenancy/TenantSelectionState.cs`
+  - `RagAssistant.Web/Tenancy/TenantContextStatus.cs`
+  - `RagAssistant.Web/Tenancy/WorkspaceResult.cs`
+  - `RagAssistant.Web/Tenancy/ITenantContext.cs`
+  - `RagAssistant.Web/Tenancy/WorkspaceDisplay.cs`
+  - `RagAssistant.Web/Tenancy/TenantContextService.cs`
+  - `RagAssistant.Web/Tenancy/TenancyExtensions.cs`
+  - `RagAssistant.Web/Components/Layout/WorkspaceSwitcher.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Components/Layout/WorkspaceStatePanel.razor` (+ `.razor.css`)
+- **Files modified:**
+  - `RagAssistant.Web/Authentication/AuthenticationHeaderHandler.cs`
+  - `RagAssistant.Web/Program.cs`
+  - `RagAssistant.Web/Documents/DocumentService.cs`
+  - `RagAssistant.Web/Chat/ChatService.cs`
+  - `RagAssistant.Web/Components/_Imports.razor`
+  - `RagAssistant.Web/Components/Layout/MainLayout.razor` (+ `.razor.css`)
+  - `RagAssistant.Web/Components/Pages/Documents.razor`
+  - `RagAssistant.Web/Components/Pages/Chat/Chat.razor`
+  - `RagAssistant.Web/Components/Pages/Chat/ChatDocumentPicker.razor`
+  - `RagAssistant.Web/Resources/SharedResources.resx` and `SharedResources.fa.resx`
+  - Documentation: `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+    `Docs/Changelog/FRONTEND_CHANGELOG.md`, `Docs/Guides/FRONTEND_USER_GUIDE.md`
+- **Build:** `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  1 warning** (pre-existing `CS8625` at `Documents/DocumentService.cs:95`, Task 1.5 scope).
+- **Tests:** No tests were written, modified, deleted or executed; no Test Project was created or
+  recreated; no testing frameworks/packages were added. Live HTTP checks were controlled manual
+  integration checks only.

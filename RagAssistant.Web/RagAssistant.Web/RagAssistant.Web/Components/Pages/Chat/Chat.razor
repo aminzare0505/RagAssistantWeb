@@ -6,6 +6,7 @@
 @inject IChatService ChatService
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
+@inject ITenantContext TenantContext
 @inject IJSRuntime JS
 @inject LocalizationService Loc
 
@@ -218,6 +219,7 @@
     {
         Language = Loc.Language;
         Loc.Changed += HandleLanguageChanged;
+        TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
 
         var user = await AuthenticationService.GetCurrentUserAsync();
 
@@ -230,6 +232,11 @@
         if (!_canRead)
         {
             _conversationsError = Loc["Chat.Msg.Forbidden"];
+            return;
+        }
+
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
             return;
         }
 
@@ -276,18 +283,79 @@
 
     private void ToggleSidebar() => _showSidebar = !_showSidebar;
 
-    private async Task LoadConversationsAsync(int page = 1, bool append = false)
+    private void HandleWorkspaceChanged()
     {
-        if (_conversationsLoading)
+        if (_disposed)
         {
             return;
         }
+
+        _ = InvokeAsync(HandleWorkspaceChangedAsync);
+    }
+
+    private async Task HandleWorkspaceChangedAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _streamCts?.Cancel();
+        _streamCts = null;
+        _isStreaming = false;
+        _loadVersion++;
+
+        _conversations.Clear();
+        _messages.Clear();
+        _documentNames.Clear();
+        _selectedDocuments.Clear();
+        _conversationPage = null;
+        _conversationListPage = 1;
+        _conversationsLoading = false;
+        _conversationsError = null;
+        _selectedConversationId = null;
+        _conversationTitle = string.Empty;
+        _messagesLoading = false;
+        _messagesError = null;
+        _loadedPage = 1;
+        _totalMessages = 0;
+        _hasEarlier = false;
+        _streamError = null;
+        _conversationUnresolved = false;
+        SafeStateHasChanged();
+
+        if (_disposed || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        if (_canRead)
+        {
+            await LoadConversationsAsync();
+        }
+    }
+
+    private async Task LoadConversationsAsync(int page = 1, bool append = false)
+    {
+        if (_conversationsLoading || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
 
         _conversationsLoading = true;
         _conversationsError = null;
         StateHasChanged();
 
         var result = await ChatService.GetConversationsAsync(page, ConversationPageSize);
+
+        if (_disposed
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
 
         _conversationsLoading = false;
 
@@ -380,6 +448,12 @@
     private async Task LoadConversationMessagesAsync(long conversationId, bool showLoading)
     {
         var version = ++_loadVersion;
+        var workspaceVersion = TenantContext.SelectionVersion;
+
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
 
         if (showLoading)
         {
@@ -389,7 +463,9 @@
 
         var result = await ChatService.GetConversationAsync(conversationId, 1, MessagePageSize);
 
-        if (version != _loadVersion)
+        if (_disposed
+            || version != _loadVersion
+            || workspaceVersion != TenantContext.SelectionVersion)
         {
             return;
         }
@@ -411,7 +487,9 @@
         {
             var latest = await ChatService.GetConversationAsync(conversationId, lastPage, pageSize);
 
-            if (version != _loadVersion)
+            if (_disposed
+                || version != _loadVersion
+                || workspaceVersion != TenantContext.SelectionVersion)
             {
                 return;
             }
@@ -424,6 +502,11 @@
             }
 
             details = latest.Value;
+        }
+
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
         }
 
         ApplyDetails(details);
@@ -448,15 +531,24 @@
     {
         if (_messagesLoading
             || _selectedConversationId is not long conversationId
-            || _loadedPage <= 1)
+            || _loadedPage <= 1
+            || TenantContext.ActiveTenantPublicId is null)
         {
             return;
         }
 
+        var workspaceVersion = TenantContext.SelectionVersion;
         _messagesLoading = true;
         StateHasChanged();
 
         var result = await ChatService.GetConversationAsync(conversationId, _loadedPage - 1, MessagePageSize);
+
+        if (_disposed
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
 
         _messagesLoading = false;
 
@@ -494,6 +586,12 @@
 
     private async Task ResolveSourceNamesAsync()
     {
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
         var documentIds = _messages
             .SelectMany(message => message.Sources)
             .Select(source => source.DocumentId)
@@ -505,12 +603,27 @@
 
         foreach (var documentId in documentIds)
         {
+            if (_disposed
+                || workspaceVersion != TenantContext.SelectionVersion
+                || TenantContext.ActiveTenantPublicId is null)
+            {
+                return;
+            }
+
             if (_documentNames.ContainsKey(documentId))
             {
                 continue;
             }
 
             var result = await DocumentService.GetDocumentAsync(documentId);
+
+            if (_disposed
+                || workspaceVersion != TenantContext.SelectionVersion
+                || TenantContext.ActiveTenantPublicId is null)
+            {
+                return;
+            }
+
             _documentNames[documentId] = result.IsSuccess && result.Value is not null
                 ? result.Value.FileName
                 : null;
@@ -519,11 +632,12 @@
 
     private async Task SendAsync(string text)
     {
-        if (!CanSend || string.IsNullOrWhiteSpace(text))
+        if (!CanSend || string.IsNullOrWhiteSpace(text) || TenantContext.ActiveTenantPublicId is null)
         {
             return;
         }
 
+        var workspaceVersion = TenantContext.SelectionVersion;
         var content = text.Trim();
         var history = ChatRequestHistory.Build(_messages, content);
         var selectedDocumentIds = SelectedDocumentIds;
@@ -590,6 +704,11 @@
                 }
             }
 
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
             assistantMessage.IsStreaming = false;
 
             if (!receivedAny)
@@ -611,16 +730,31 @@
         {
             assistantMessage.IsStreaming = false;
             assistantMessage.IsPersisted = false;
-            _streamError = exception.StatusCode == (int)HttpStatusCode.NotImplemented
-                ? ChatOperationText.Unavailable(Loc)
-                : exception.Message;
+
+            if (workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _streamError = exception.StatusCode == (int)HttpStatusCode.NotImplemented
+                    ? ChatOperationText.Unavailable(Loc)
+                    : exception.Message;
+            }
         }
         finally
         {
-            _isStreaming = false;
-            _streamCts = null;
-            _scrollPending = true;
-            SafeStateHasChanged();
+            if (ReferenceEquals(_streamCts, cts))
+            {
+                _streamCts = null;
+
+                if (workspaceVersion == TenantContext.SelectionVersion)
+                {
+                    _isStreaming = false;
+                }
+            }
+
+            if (!_disposed && workspaceVersion == TenantContext.SelectionVersion)
+            {
+                _scrollPending = true;
+                SafeStateHasChanged();
+            }
         }
     }
 
@@ -629,19 +763,43 @@
         string? title,
         HashSet<long> knownConversationIds)
     {
+        if (TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+
         if (!isNewConversation && _selectedConversationId is long existingId)
         {
             await LoadConversationMessagesAsync(existingId, showLoading: false);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
             await RefreshConversationsAsync();
             return;
         }
 
         var resolvedId = await ResolveNewConversationIdAsync(title, knownConversationIds);
 
+        if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+        {
+            return;
+        }
+
         if (resolvedId is long newId)
         {
             _selectedConversationId = newId;
             await LoadConversationMessagesAsync(newId, showLoading: false);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
             await RefreshConversationsAsync();
             return;
         }
@@ -659,10 +817,12 @@
 
     private async Task<long?> ResolveNewConversationIdAsync(string? title, HashSet<long> knownConversationIds)
     {
-        if (string.IsNullOrWhiteSpace(title))
+        if (string.IsNullOrWhiteSpace(title) || TenantContext.ActiveTenantPublicId is null)
         {
             return null;
         }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
 
         for (var attempt = 0; attempt < 5; attempt++)
         {
@@ -671,7 +831,17 @@
                 await Task.Delay(400);
             }
 
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return null;
+            }
+
             var result = await ChatService.GetConversationsAsync(1, 20);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return null;
+            }
 
             if (!result.IsSuccess || result.Value?.Items is null)
             {
@@ -720,6 +890,7 @@
     {
         _disposed = true;
         Loc.Changed -= HandleLanguageChanged;
+        TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
         _streamCts?.Cancel();
         _streamCts?.Dispose();
 

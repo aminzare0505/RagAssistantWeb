@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.Logging;
 using RagAssistant.Client.Generated;
 using RagAssistant.Web.Localization;
+using RagAssistant.Web.Tenancy;
 
 namespace RagAssistant.Web.Documents;
 
@@ -194,6 +195,10 @@ public sealed class DocumentService : IDocumentService
                 "A documents request failed at the transport level: {Error}.",
                 ex.HttpRequestError);
             return DocumentResult<T>.Failure(_loc["Doc.Msg.NetworkError"]);
+        }
+        catch (TenantContextRequiredException)
+        {
+            return DocumentResult<T>.Failure(_loc["Workspace.Msg.SelectionRequired"]);
         }
         catch (Exception ex)
         {

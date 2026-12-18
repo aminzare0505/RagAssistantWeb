@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using RagAssistant.Client.Generated;
 using RagAssistant.Client.Streaming;
 using RagAssistant.Web.Localization;
+using RagAssistant.Web.Tenancy;
 
 namespace RagAssistant.Web.Chat;
 
@@ -137,6 +138,10 @@ public sealed class ChatService : IChatService
 
         return exception switch
         {
+            TenantContextRequiredException => new ChatServiceException(
+                _loc["Workspace.Msg.SelectionRequired"],
+                null,
+                exception),
             ChatStreamingException streaming => new ChatServiceException(
                 MapStatus(streaming.StatusCode, streaming.Message),
                 streaming.StatusCode,
@@ -185,6 +190,10 @@ public sealed class ChatService : IChatService
                 "A chat request failed at the transport level: {Error}.",
                 exception.HttpRequestError);
             return ChatResult<T>.Failure(_loc["Chat.Msg.NetworkError"]);
+        }
+        catch (TenantContextRequiredException)
+        {
+            return ChatResult<T>.Failure(_loc["Workspace.Msg.SelectionRequired"]);
         }
         catch (Exception exception)
         {

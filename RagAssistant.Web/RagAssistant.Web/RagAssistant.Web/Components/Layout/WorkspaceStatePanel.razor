@@ -1,0 +1,150 @@
+@implements IDisposable
+@inject ITenantContext TenantContext
+@inject LocalizationService Loc
+
+<section class="workspace-panel" aria-labelledby="workspace-panel-title">
+    @if (TenantContext.Status == TenantContextStatus.Failed)
+    {
+        <div class="workspace-panel-card" role="alert">
+            <span class="workspace-panel-icon is-error" aria-hidden="true">&#9888;</span>
+            <h1 id="workspace-panel-title" class="workspace-panel-title">@Loc["Workspace.UI.PanelErrorTitle"]</h1>
+            <p class="workspace-panel-text">
+                @(TenantContext.ErrorMessage ?? Loc["Workspace.Msg.ListFailed"])
+            </p>
+            <div class="workspace-panel-actions">
+                <button type="button" class="workspace-panel-button is-primary" @onclick="RetryAsync">
+                    @Loc["Workspace.UI.Retry"]
+                </button>
+            </div>
+        </div>
+    }
+    else if (TenantContext.Workspaces.Count == 0 && TenantContext.Status == TenantContextStatus.Loaded)
+    {
+        <div class="workspace-panel-card">
+            <span class="workspace-panel-icon" aria-hidden="true">&#127970;</span>
+            <h1 id="workspace-panel-title" class="workspace-panel-title">@Loc["Workspace.UI.PanelNoWorkspacesTitle"]</h1>
+            <p class="workspace-panel-text">@Loc["Workspace.UI.PanelNoWorkspacesText"]</p>
+            <div class="workspace-panel-actions">
+                <button type="button" class="workspace-panel-button" @onclick="RetryAsync">
+                    @Loc["Workspace.UI.Refresh"]
+                </button>
+            </div>
+        </div>
+    }
+    else if (TenantContext.Workspaces.Count == 0)
+    {
+        <div class="workspace-panel-card" role="status" aria-live="polite">
+            <span class="spinner-border workspace-panel-spinner" aria-hidden="true"></span>
+            <h1 id="workspace-panel-title" class="workspace-panel-title">@Loc["Workspace.UI.LoadingTitle"]</h1>
+            <p class="workspace-panel-text">@Loc["Workspace.UI.Loading"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="workspace-panel-card workspace-panel-card--select">
+            <h1 id="workspace-panel-title" class="workspace-panel-title">@Loc["Workspace.UI.PanelTitle"]</h1>
+            <p class="workspace-panel-text">@Loc["Workspace.UI.PanelDescription"]</p>
+
+            @if (_error is not null)
+            {
+                <div class="workspace-panel-alert" role="alert">@_error</div>
+            }
+
+            <div class="workspace-list" role="list">
+                @foreach (var workspace in TenantContext.Workspaces)
+                {
+                    <button type="button"
+                            class="workspace-choice"
+                            role="listitem"
+                            aria-label="@Loc["Workspace.UI.SelectWorkspaceAria", WorkspaceDisplay.Name(workspace, Loc)]"
+                            @onclick="() => SelectAsync(workspace)">
+                        <span class="workspace-choice-icon" aria-hidden="true">
+                            @(string.IsNullOrWhiteSpace(WorkspaceDisplay.Name(workspace, Loc))
+                                ? "W"
+                                : WorkspaceDisplay.Name(workspace, Loc)[..1].ToUpperInvariant())
+                        </span>
+                        <span class="workspace-choice-body">
+                            <span class="workspace-choice-name">@WorkspaceDisplay.Name(workspace, Loc)</span>
+                            <span class="workspace-choice-meta">
+                                <span class="workspace-badge">@WorkspaceDisplay.TypeLabel(workspace, Loc)</span>
+                                @if (workspace.IsOwner)
+                                {
+                                    <span class="workspace-badge is-owner">@Loc["Workspace.UI.Owner"]</span>
+                                }
+                            </span>
+                        </span>
+                        <span class="workspace-choice-arrow" aria-hidden="true">&#8250;</span>
+                    </button>
+                }
+            </div>
+
+            <div class="workspace-panel-actions">
+                <button type="button"
+                        class="workspace-panel-button is-link"
+                        disabled="@(TenantContext.Status == TenantContextStatus.Loading)"
+                        @onclick="RetryAsync">
+                    @Loc["Workspace.UI.Refresh"]
+                </button>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private bool _disposed;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        TenantContext.Changed += HandleChanged;
+        Loc.Changed += HandleChanged;
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        if (TenantContext.Status == TenantContextStatus.NotLoaded)
+        {
+            _ = TenantContext.EnsureLoadedAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void HandleChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task SelectAsync(UserWorkspaceModel workspace)
+    {
+        _error = null;
+
+        var result = await TenantContext.SelectAsync(workspace.TenantPublicId);
+
+        if (!result.Succeeded)
+        {
+            _error = result.ErrorMessage ?? Loc["Workspace.Msg.NotAvailable"];
+        }
+    }
+
+    private async Task RetryAsync()
+    {
+        _error = null;
+        var result = await TenantContext.RefreshAsync();
+
+        if (!result.Succeeded)
+        {
+            _error = result.ErrorMessage ?? Loc["Workspace.Msg.ListFailed"];
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        TenantContext.Changed -= HandleChanged;
+        Loc.Changed -= HandleChanged;
+    }
+}

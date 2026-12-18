@@ -6,6 +6,140 @@
 
 ---
 
+## [Task 1.2] Tenant Context, Workspace Selection & Live Backend Integration
+- **Date:** 2026-12-18
+
+### Summary
+Implemented the complete frontend tenant-context infrastructure, workspace discovery/selection
+UI and selective `X-Tenant-Id` propagation for normal and streaming requests, and verified the
+integration live against the running Backend (`https://localhost:7189`, Swagger reachable).
+No Backend, database/SQL, generated-client or test files were modified.
+
+### Implemented functionality
+- **Tenant context (`Tenancy/`)**: scoped `TenantSelectionState`/`ITenantSelection` (minimal active
+  GUID holder; breaks the `IClient → handler → context → IClient` cycle) and
+  `ITenantContext`/`TenantContextService` with workspace list, status
+  (`NotLoaded/Loading/Loaded/Failed`), localized error, selection version, `Changed` and
+  `ActiveWorkspaceChanged` events, `EnsureLoadedAsync`/`RefreshAsync`, validated `SelectAsync`,
+  `ClearSelection`, and session cleanup on `TokensChanged` (logout/failed refresh/user change).
+- **Workspace discovery/selection**: `WorkspacesAsync` after authentication; validates non-empty
+  GUID `TenantPublicId`; retains existing selection only if present; auto-selects only a single
+  verified workspace; multiple workspaces require explicit selection; empty list shows no-workspace
+  state; never assumes Personal; no tenant-switch API; selection kept in circuit/tab memory only
+  (no URL/localStorage).
+- **Selective header propagation**: `TenantRequestClassifier` classifies all requests in
+  `AuthenticationHeaderHandler`:
+  - Tenant-independent (36 Swagger operations): `api/auth/*`, `GET api/account/workspaces`,
+    `POST api/tenants`, `api/platform*`, `api/roles*`, `api/permissions*`, `api/users*`,
+    `api/test*` — removes any `X-Tenant-Id`.
+  - Tenant-required (15 operations): `api/documents*`, `api/Chat*`,
+    `api/account/workspaces/current*` (current/limits/usage), `api/tenants/current/members*` —
+    reads current selection at request time, replaces existing header with GUID, throws
+    `TenantContextRequiredException` before send when missing.
+  - Unclassified current Swagger operations: 0; unknown paths fail closed.
+  - `DocumentService`/`ChatService` map `TenantContextRequiredException` to localized
+    `Workspace.Msg.SelectionRequired`.
+- **Normal/streaming clients**: unchanged shared `AuthenticationHeaderHandler` chain; custom SSE
+  `ChatStreamingClient` untouched and receives `X-Tenant-Id`; 401 replay clone preserves request
+  headers (including tenant) and Task 1.1 rejected-token single-flight behavior.
+- **Workspace UI**: `WorkspaceSwitcher` in authenticated header (loading/error/empty/placeholder/
+  active states); `WorkspaceStatePanel` (loading, error + retry, no workspace, workspace choice
+  cards with type/owner); `MainLayout` loads workspaces after auth and gates `/documents` and
+  `/chat` when no workspace is active while Home, preferences and logout stay accessible.
+- **Cache isolation/stale responses**: Documents, Chat and `ChatDocumentPicker` subscribe to
+  `ActiveWorkspaceChanged`; clear document/conversation/message/detail/source-name/selected-document
+  caches, cancel in-flight list/search/stream work, reset dialogs/paging/errors, and reload under
+  the new workspace. Selection/load versions discard responses started for another workspace; old
+  chat streams cannot overwrite the new workspace; picker resets/closes on switch. Logout/session
+  invalidation clears workspace state and pages.
+- **Localization**: 33 new EN/FA resource keys for workspace UI/errors (parity maintained).
+
+### Live verification (Backend reachable)
+- Test account logged in (HTTP 200, access+refresh tokens present); one valid workspace:
+  `amin (Personal)`, public id `98714204-5f35-442f-aee7-f3b906a0c1f3`, type 1, owner true.
+- **No test organization, additional user, documents or conversations were created** (Section 4
+  not needed because a workspace existed).
+- Passed live: workspace discovery (200); current workspace with header (200); missing header
+  (400); foreign workspace GUID (404); documents list with/without header (200/400); chat list with
+  header (200, ~9.6 s observed) and without header (400); limits/usage (200, `isServiceable=false`,
+  empty limits/dimensions — no plan seeded); ChatStream empty-history with header (400 validation
+  message) vs without header (400 tenant-required; no data created); logout (200) and
+  refresh-after-logout (401).
+- Static only / Blocked: browser ProtectedSessionStorage restore, in-app refresh rotation, UI
+  workspace switcher interaction, actual SSE token streaming (no turn created), multi-workspace
+  switching/cache observation (only one workspace available; no extra org created), tenant header
+  inspection in-browser. Details in `FRONTEND_PROGRESS.md` Task 1.2 verification table.
+
+### Files created
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/TenantRequestClassifier.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/TenantContextRequiredException.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/ITenantSelection.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/TenantSelectionState.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/TenantContextStatus.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/WorkspaceResult.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/ITenantContext.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/WorkspaceDisplay.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/TenantContextService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Tenancy/TenancyExtensions.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/WorkspaceSwitcher.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/WorkspaceSwitcher.razor.css`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/WorkspaceStatePanel.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/WorkspaceStatePanel.razor.css`
+
+### Files modified
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Authentication/AuthenticationHeaderHandler.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Program.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Documents/DocumentService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Chat/ChatService.cs`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/_Imports.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/MainLayout.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Layout/MainLayout.razor.css`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Documents.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/Chat.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Components/Pages/Chat/ChatDocumentPicker.razor`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Resources/SharedResources.resx`
+- `RagAssistant.Web/RagAssistant.Web/RagAssistant.Web/Resources/SharedResources.fa.resx`
+- `Docs/Ai/FRONTEND_PROGRESS.md`
+- `Docs/Ai/FRONTEND_ARCHITECTURE.md`
+- `Docs/Changelog/FRONTEND_CHANGELOG.md`
+- `Docs/Guides/FRONTEND_USER_GUIDE.md`
+
+### API integrations
+- Uses existing generated `WorkspacesAsync` (`GET api/account/workspaces`); no new endpoints,
+  request models, generated-client changes or Backend changes. All tenant-scoped calls now carry
+  `X-Tenant-Id`; tenant-independent paths do not.
+
+### Breaking changes
+- None to public UX/page layout; authenticated header now includes a workspace selector and
+  `/documents`/`/chat` require an active workspace selection (or show selection/no-workspace state).
+- Internal `AuthenticationHeaderHandler` constructor now takes `ITenantSelection`; DI extension
+  `AddRagAssistantTenancy()` added to `Program.cs`.
+
+### Known issues / limitations
+- Workspace selection is per-circuit/tab and memory-only (reload re-discovers; single workspace
+  auto-selected, multiple require selection).
+- Multiple-workspace switching and browser UI/ProtectedSessionStorage/SSE streaming were not
+  live-verified (only one workspace available; no browser; no chat turn created). Backend chat
+  listing measured ~9.6 s; limits/usage returned unserviceable/empty (no plan seeded).
+- Pre-existing document upload/update visibility contract defects remain (Task 1.4/1.5 scope);
+  effective tenant-permission endpoint still absent; account/organization/plan UIs still missing.
+- Unclassified API routes fail closed; update classifier when generated routes change.
+
+### Verification
+- `dotnet build RagAssistant.Web.csproj --no-incremental` → **Build succeeded, 0 errors,
+  1 warning** (pre-existing `CS8625` at `Documents/DocumentService.cs:95`).
+- Live HTTP checks executed with the supplied account via the Backend contract (credentials/tokens
+  not printed, not persisted outside memory, not saved to files/docs). No browser was used.
+- Swagger fetched and all 51 path/method operations matched the classifier (0 unclassified).
+
+### Testing
+- No tests were written.
+- No test project was created or recreated.
+- No test files were added, modified, deleted or executed.
+- No tests were executed; live HTTP checks were controlled manual integration checks only.
+
+---
+
 ## [Task 1.1] Authentication & Session Integration Verification
 - **Date:** 2026-12-18
 

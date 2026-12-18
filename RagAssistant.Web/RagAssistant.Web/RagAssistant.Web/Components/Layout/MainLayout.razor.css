@@ -77,11 +77,19 @@
     color: var(--ra-text-muted);
 }
 
-.app-user {
+.app-session {
     display: flex;
     align-items: center;
     gap: 0.6rem;
     margin-inline-start: auto;
+    min-width: 0;
+}
+
+.app-user {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-inline-start: 0;
 }
 
 .app-user-chip {
@@ -189,6 +197,10 @@
         flex-wrap: wrap;
         gap: 0.6rem 0.9rem;
         padding: 0.6rem 1rem;
+    }
+
+    .app-session {
+        flex-wrap: nowrap;
     }
 
     .app-brand-tagline {
