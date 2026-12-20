@@ -917,7 +917,7 @@ No component performs HTTP directly; components call services.
 |---|---|---|
 | Public, indexable | `/` | title, description, OG, canonical/og:url only when `Seo:PublicBaseUrl` set; in sitemap when configured |
 | Public auth pages, `noindex` | `/login`, `/register` | unique title/description, `noindex, follow`; not in sitemap; not disallowed in robots.txt |
-| Private (auth required) | `/home`, `/chat`, `/documents`, `/account`, `/organization`, `/usage`, `/plans`, `/counter`, `/weather` | `noindex, nofollow`; disallowed in robots.txt; not in sitemap |
+| Private (auth required, or guest Demo for `/chat` and `/documents`) | `/home`, `/chat`, `/documents`, `/account`, `/organization`, `/usage`, `/plans` (public Demo section for anonymous), `/demo` (public guest status/recovery), `/counter`, `/weather` | `noindex, nofollow`; disallowed in robots.txt; not in sitemap |
 | System | `/not-found`, `/Error`, unknown paths | `noindex, nofollow`; disallowed/fallback |
 
 Any SEO change must first evaluate the rendering constraint (§2) and be approved; see
@@ -936,3 +936,181 @@ historical/technical references:
 
 These describe earlier phases (including a test project that has since been deleted). They are
 **not** the active rules/progress documents; the active ones live under `Docs/Ai/` and `Docs/`.
+
+---
+
+## 11. Anonymous Demo Guest Architecture (Task 1.11)
+
+### 11.1 Backend contract and generated client
+
+Backend Task 1.10 added the anonymous Demo workflow. The live Swagger at
+`https://localhost:7189/swagger/v1/swagger.json` was regenerated through the existing
+`RagAssistant.Client` NSwag target (`dotnet msbuild RagAssistant.Client.csproj -t:GenerateApiClient`).
+The generated client now contains:
+
+- `GET api/demo/availability` → `AvailabilityAsync` / `DemoAvailabilityModel`
+  (`CanStart`, `SessionLifetimeSeconds`, `DataRetentionSeconds`, `Message`).
+- `POST api/demo/sessions` → `SessionsAsync` / `DemoSessionIssuedModel`
+  (`Token`, `IssuedAtUtc`, `ExpiresAtUtc`; 201 success, 409 conflict, 429 rate limit).
+- `GET api/demo/sessions/current` → `Current2Async` / `DemoSessionStatusModel`
+  (`IsActive`, `Status`, `IssuedAtUtc`, `ExpiresAtUtc`, `ClosedAtUtc`, `LastActivityAtUtc`).
+
+The same generated operations for documents, chat, and current-workspace limits/usage/subscription
+now expose an optional `x_Demo_Token` parameter. Call sites in `DocumentService`, `ChatService`,
+`PlanUsageService`, and `SubscriptionService` pass `cancellationToken:` explicitly so the
+existing cancellation token is not bound to the generated demo-token parameter. Components never
+pass the token directly; central header injection is used instead.
+
+### 11.2 Demo session state and token storage
+
+New `RagAssistant.Web.Demo` services are registered scoped per circuit in `Program.cs`:
+
+- `DemoSessionPersistence` stores a `DemoPersistedSession` under the dedicated
+  `ProtectedSessionStorage` key `RagAssistant.Web.DemoSession` (encrypted browser session storage,
+  per-tab, no `localStorage`). No token is put in URLs, logs, error messages, or UI.
+- `DemoSessionState` (`IDemoSessionState`) is the in-memory circuit state: token (accessible only
+  through `GetTokenAsync` for the HTTP handler), issued/expires/last-activity/closed timestamps,
+  numeric status, active/clock-expired flags, end reason, and revision/session version counters.
+  It owns the `Changed`, `SessionChanged`, and `SessionEnded` events. Authentication token changes
+  clear Demo state as `SignedIn`, and restore refuses to load a Demo token when JWT tokens exist.
+- `DemoSessionService` (`IDemoSessionService`) implements availability, start, current status,
+  and local end operations using the generated client, with guarded concurrent start/status calls,
+  safe 400/401/403/404/409/429/5xx/network/timeout/cancellation mapping, and typed envelope message
+  extraction for generated `ApiException<T>` responses. It returns `DemoResult<T>` and never
+  returns the raw token to UI components.
+- Expiration/revocation detection is Backend-authoritative: `IsActive=false` or HTTP 401 clears
+  the local token and persisted copy, records `EndReason` (`Expired`, `Invalid`, `Ended`,
+  `Exited`, or `SignedIn`), and raises state events. The UI displays remaining time from the
+  Backend-issued `ExpiresAtUtc` but does not treat a client clock/countdown as authoritative.
+
+### 11.3 Request and streaming header behavior
+
+`TenantRequestClassifier` treats `api/demo/*` as tenant-independent. `DemoRequestClassifier`
+defines the exact generated demo-enabled routes. `AuthenticationHeaderHandler`:
+
+1. Restores the existing Bearer token path for non-auth requests.
+2. Resolves `X-Demo-Token` only when no JWT access token exists and the request is an allowed
+   demo-enabled route.
+3. For Demo requests, removes `Authorization` and `X-Tenant-Id`, adds `X-Demo-Token`, and skips
+   tenant requirement validation (the Backend resolves the Demo workspace from the token).
+4. For non-Demo requests, always removes `X-Demo-Token`, then applies existing Bearer and tenant
+   behavior unchanged.
+5. On HTTP 401 for a Demo request, clears Demo state immediately (even for streaming responses)
+   and returns the response without refresh/replay; the existing Bearer 401 refresh path is
+   preserved only for non-Demo requests.
+
+The custom `ChatStreamingClient` remains in use and shares `CircuitHttpClient.StreamingClient`
+/ the same handler chain, so `api/Chat/ChatStream` receives `X-Demo-Token` and 401 ends the guest
+session without replacing streaming with generated `ChatStreamAsync`.
+
+### 11.4 Guest route, navigation and layout behavior
+
+- `MainLayout` restores Demo state once per circuit, validates an existing Demo session through
+  `GET api/demo/sessions/current` before rendering a guest route, throttles navigation-time
+  revalidation (30 seconds), and subscribes to `DemoSessionState` events. It renders a guest
+  header bar (Demo badge + remaining time, Login, Register, Exit Demo) when Demo is active, and
+  Login/Register for anonymous non-Demo visitors.
+- `NavMenu` is authorization-aware: authenticated users keep all existing links; active Demo
+  guests see only Chat, Documents, and Demo status; anonymous non-Demo visitors see only public
+  Plans/Demo entry links. Authenticated-only pages remain `[Authorize]`.
+- Chat and Documents keep their existing implementations but are no longer `[Authorize]` at the
+  route level; `MainLayout` renders them only for an active Demo guest or authenticated workspace
+  user, otherwise redirects to login (`RedirectToLogin`). Both pages (and `ChatDocumentPicker`)
+  treat `TenantContext.ActiveTenantPublicId` or `DemoSession.IsActive` as the workspace context,
+  capture a combined `AccessVersion` (tenant selection + Demo session version), and clear/reload
+  state on workspace/auth/Demo session changes. No duplicate Chat or Documents implementation was
+  created.
+- On Demo `SessionEnded` (Expired/Invalid/Ended), `MainLayout` redirects to `/demo?ended=1`, a
+  public recovery page showing the ended message and Login/Register links. Explicit Exit Demo
+  clears local state first and navigates to the same recovery state. No automatic new Demo
+  session is created after expiry.
+- `/plans` is publicly discoverable for anonymous visitors, shows a localized Demo trial section
+  using the shared `DemoAccessCard` (availability, duration/retention from Backend, explicit
+  Start, loading/duplicate guards, 409/errors, no payment/purchase UI for Demo), while the
+  existing authenticated plan catalog/selection/purchase workflow and default selection rules are
+  unchanged. The Landing page adds a Demo nav/hero CTA and a prerender-safe Demo section; its
+  card loads availability in `OnAfterRenderAsync` only, so prerender never invokes JS interop.
+- `/demo` is a new public recovery/status page (default shell) showing session status, expiry,
+  refresh status, Exit Demo, recovery Login/Register links, and Backend-provided limits/usage via
+  existing `PlanUsageService` (which now carries Demo headers through the handler). `/demo` is
+  registered in `SeoCatalog` as `noindex, nofollow` and disallowed in `robots.txt`.
+
+### 11.5 Localization and limitations
+
+EN/FA resources cover Demo availability, activation/progress, active/expired status, invalid/
+revoked session, guest nav/badge, exit, restrictions, login/register transitions, errors and
+time formatting. Known limitations: Demo token restoration depends on per-tab
+`ProtectedSessionStorage` (a new tab or disabled storage requires starting a session again;
+JS-interop unavailability falls back to circuit-only memory); Backend 401 does not distinguish
+expired vs revoked in the response body, so the UI chooses the localized expired/invalid message
+using the last known server-issued expiry and always relies on Backend 401/`IsActive=false` as
+authority; existing `/plans` generated subscription DTO deserialization can reject a null
+`latestPurchaseStatus` on the Demo subscription response, so the `/demo` page displays Backend
+limits/usage while `SubscriptionService` header integration remains available for callers.
+
+---
+
+## 12. UI/UX Audit Refinements (Task 1.12)
+
+### 12.1 Generated client compatibility layer
+
+`RagAssistant.Client/Serialization/Client.Serialization.cs` is a non-generated partial of the
+NSwag `Client` implementing the generated `UpdateJsonSerializerSettings` partial hook. It adds a
+`NullablePurchaseStatusConverter` so `latestPurchaseStatus: null` from
+`GET api/account/workspaces/current/subscription` maps to the default enum instead of failing
+deserialization. Consumers keep guarding UI with `latestPurchasePublicId` / plan presence, so no
+invented purchase state is displayed. This resolves the Task 1.11 limitation and restores the
+`/usage` subscription card and `/plans` subscription card for workspaces without a purchase
+(including Demo); generated files remain untouched.
+
+### 12.2 Responsive header behavior
+
+`MainLayout.razor.css` mobile rules now give `.app-session` its own full-width wrapping row
+(`flex: 1 1 100%`, `flex-wrap: wrap`, reset inline-start margin, child `min-width: 0`), let
+`.preferences-controls` take remaining leading-row space, and constrain the Demo chip/time with
+overflow/ellipsis. Guest and authenticated headers fit inside 390 px viewports without clipping;
+desktop layout at 1440 px is unchanged. `NavMenu` order and existing breakpoints remain.
+
+### 12.3 Bilingual static shell
+
+Because `ReconnectModal` and `LandingLayout` are rendered outside the interactive circuit, they
+cannot read the circuit-scoped `LocalizationService` language at prerender time.
+`LocalizationService.GetForLanguage(key, language, args)` resolves a key for an explicit culture
+without changing the active circuit culture. Static shells render `.localized-fa` and
+`.localized-en` spans (with `lang` attributes); `wwwroot/app.css` hides the inactive language via
+`html[lang="en"]` / `html[lang="fa"]` selectors set by the existing pre-paint script. Interactive
+`EmptyLayout` subscribes to `Loc.Changed` and uses direct localized keys. `Error.razor` now uses
+the existing `Error.DevWarning` + `Error.DevDetails` resources. `ReconnectModal.razor.css` was
+corrected from malformed nested CSS to a valid `#components-reconnect-modal[open]` rule with
+focus-visible button styling and responsive width.
+
+### 12.4 Localized SEO metadata
+
+`SeoPageMetadata` now carries optional `EnglishTitle`/`EnglishDescription` and resolves
+`GetTitle(language)` / `GetDescription(language)`. `SeoCatalog` provides English metadata for
+public and authenticated pages plus `GetOpenGraphLocale` (`en_US` / `fa_IR`). `SeoHeadUpdater`
+injects `LocalizationService`, awaits initialization, subscribes to `Loc.Changed` and applies
+language-aware title/description/OG locale; it is also mounted inside the interactive Landing
+page so `/` head metadata updates after the client language preference is restored. Server
+prerender still defaults to the catalog's Persian values because the browser preference is
+localStorage-based; production SEO configuration (`Seo:PublicBaseUrl`, canonical/OG URL and
+sitemap publication) remains an explicit deployment setting and no placeholder domain is used.
+
+### 12.5 Verified Backend constraints relevant to Frontend
+
+- **Chat SSE generation defect:** `POST /api/Chat/ChatStream?operation=1` (valid Bearer and
+  tenant headers) returns HTTP 200 `text/event-stream` followed by
+  `event: error` / `data: "An error occurred while generating the response."`. The frontend
+  surfaces the SSE error and marks the turn not persisted, but successful streaming/cancellation/
+  citations cannot be verified until the Backend generation provider is fixed.
+- **Document permissions:** seeded platform owner/admin tokens carry `documents.create/read`
+  (and chat permissions) without `documents.delete/update`; Backend DELETE returns 403.
+  Frontend gating by JWT claims correctly hides those actions for those accounts; Demo guest
+  permissions allow the verified Demo upload/delete flow.
+- **Conversation-list latency:** direct Backend measurement was ~137 ms first call and ~45 ms
+  subsequent calls; earlier multi-second/timeout observations were transient Backend cold state.
+  Frontend has only a bounded 400 ms retry delay after the first turn to resolve the new
+  conversation id (Backend does not return it on the stream request).
+- **Q&A document scope:** remains unchanged from earlier tasks — `selectedDocumentIds` are used
+  by document operations, while Q&A retrieval is workspace-wide; UI scope note remains accurate
+  and no document-scoped retrieval is claimed.

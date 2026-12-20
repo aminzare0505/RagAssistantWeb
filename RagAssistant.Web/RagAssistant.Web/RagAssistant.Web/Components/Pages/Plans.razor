@@ -1,5 +1,4 @@
 @page "/plans"
-@attribute [Authorize]
 @implements IDisposable
 @inject ITenantContext TenantContext
 @inject ISubscriptionService SubscriptionService
@@ -13,15 +12,37 @@
             <h1>@Loc["Plans.Title"]</h1>
             <p class="plans-subtitle">@Loc["Plans.Subtitle"]</p>
         </div>
-        <div class="plans-header-actions">
-            <a class="plans-button is-ghost" href="usage">@Loc["Plans.OpenUsage"]</a>
-            <button type="button" class="plans-button is-ghost" @onclick="LoadAsync" disabled="@_loading">
-                @Loc["Plans.Refresh"]
-            </button>
-        </div>
+        @if (_isAuthenticated)
+        {
+            <div class="plans-header-actions">
+                <a class="plans-button is-ghost" href="usage">@Loc["Plans.OpenUsage"]</a>
+                <button type="button" class="plans-button is-ghost" @onclick="LoadAsync" disabled="@_loading">
+                    @Loc["Plans.Refresh"]
+                </button>
+            </div>
+        }
     </header>
 
-    @if (TenantContext.ActiveTenantPublicId is null)
+    @if (!_authChecked)
+    {
+        <section class="plans-card plans-loading" role="status">
+            <span class="spinner-border" aria-hidden="true"></span>
+            <h2>@Loc["Plans.Loading"]</h2>
+        </section>
+    }
+    else if (!_isAuthenticated)
+    {
+        <section class="plans-card plans-guest-demo">
+            <h2>@Loc["Demo.Plans.Title"]</h2>
+            <p class="plans-card-text">@Loc["Demo.Plans.Description"]</p>
+            <DemoAccessCard />
+            <div class="plans-actions-row plans-guest-actions">
+                <a class="plans-button is-primary" href="login">@Loc["SignIn"]</a>
+                <a class="plans-button is-ghost" href="register">@Loc["Auth.CreateAccount"]</a>
+            </div>
+        </section>
+    }
+    else if (TenantContext.ActiveTenantPublicId is null)
     {
         <WorkspaceStatePanel />
     }
@@ -570,6 +591,9 @@
 }
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
     private static readonly PlanLimitDimension[] Dimensions =
     [
         PlanLimitDimension._1,
@@ -581,6 +605,8 @@
     ];
 
     private bool _disposed;
+    private bool _authChecked;
+    private bool _isAuthenticated;
     private bool _loading;
     private int _loadVersion;
     private CancellationTokenSource? _loadCts;
@@ -616,6 +642,24 @@
     protected override async Task OnInitializedAsync()
     {
         Loc.Changed += HandleLanguageChanged;
+
+        if (AuthenticationState is not null)
+        {
+            var state = await AuthenticationState;
+            _isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+        }
+        else
+        {
+            _isAuthenticated = true;
+        }
+
+        _authChecked = true;
+
+        if (!_isAuthenticated)
+        {
+            return;
+        }
+
         TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
 
         if (TenantContext.ActiveTenantPublicId is not null)

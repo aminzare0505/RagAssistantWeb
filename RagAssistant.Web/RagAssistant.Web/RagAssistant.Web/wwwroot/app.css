@@ -71,3 +71,13 @@ h1:focus {
     min-height: 60vh;
     color: var(--ra-text-muted);
 }
+
+/* Static-shell bilingual text toggled by the document language set before paint. */
+html[lang="en"] .localized-fa {
+    display: none !important;
+}
+
+html[lang="fa"] .localized-en {
+    display: none !important;
+}
+

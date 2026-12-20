@@ -46,7 +46,7 @@ public sealed class DocumentService : IDocumentService
         return SendAsync(
             async token =>
             {
-                var response = await _client.DocumentsGETAsync(search, page, pageSize, token);
+                var response = await _client.DocumentsGETAsync(search, page, pageSize, cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {
@@ -71,7 +71,7 @@ public sealed class DocumentService : IDocumentService
         return SendAsync(
             async token =>
             {
-                var response = await _client.GetByIdAsync(id, token);
+                var response = await _client.GetByIdAsync(id, cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {
@@ -166,7 +166,7 @@ public sealed class DocumentService : IDocumentService
                     Visibility = DocumentVisibilityInfo.Effective(visibility),
                 };
 
-                var response = await _client.DocumentsPUTAsync(id, request, token);
+                var response = await _client.DocumentsPUTAsync(id, body: request, cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {
@@ -192,7 +192,7 @@ public sealed class DocumentService : IDocumentService
         return SendAsync(
             async token =>
             {
-                var response = await _client.DocumentsDELETEAsync(id, token);
+                var response = await _client.DocumentsDELETEAsync(id, cancellationToken: token);
 
                 if (response is null || !response.IsSuccess)
                 {

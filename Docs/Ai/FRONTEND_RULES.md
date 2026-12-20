@@ -314,3 +314,92 @@ These rules apply to every future change touching plans, purchases, subscription
   `SharedResources.resx` and `SharedResources.fa.resx` with parity, support RTL/LTR and
   light/dark themes, and new private routes must be registered in `SeoCatalog` (`noindex,
   nofollow`) and `robots.txt`.
+
+---
+
+## 11. Anonymous Demo Guest Session Rules (Task 1.11)
+
+These rules apply to every future change touching the anonymous Demo workflow, guest navigation,
+`X-Demo-Token`, or the shared HTTP pipeline:
+
+- **Separate guest credential:** the Demo token is a guest credential, never a JWT. Store it only
+  in the dedicated protected session-storage key (`RagAssistant.Web.DemoSession`) through
+  `DemoSessionPersistence`; keep the live copy in the circuit-scoped `DemoSessionState`. Never use
+  `localStorage`, URLs, query strings, logs, analytics, error messages or UI text for the token.
+  Never expose it in a component model or snapshot.
+- **Never mix credentials:** a request must carry either `Authorization: Bearer ...` or
+  `X-Demo-Token`, never both. `AuthenticationHeaderHandler` resolves the demo token only for the
+  Backend demo-enabled routes (`DemoRequestClassifier.AllowsDemoToken`), suppresses demo when a
+  JWT access token exists, strips `X-Tenant-Id` on Demo requests and strips `X-Demo-Token` on all
+  non-Demo requests. Demo requests never send `X-Tenant-Id`; the Backend resolves the Demo
+  workspace from the token. Clear Demo state on auth token changes, 401, expiration/inactive
+  status, explicit exit, and login transitions.
+- **Preserve the authenticated pipeline:** do not alter Bearer token refresh/replay for
+  authenticated requests, do not replace the custom SSE streaming client with generated
+  `ChatStreamAsync`, and keep tenant classification for authenticated routes unchanged. Demo
+  requests are allowed only on Backend-permitted routes: `GET api/demo/availability`,
+  `POST api/demo/sessions`, `GET api/demo/sessions/current`, `api/documents/*`, `api/Chat/*`, and
+  `GET api/account/workspaces/current/{limits,usage,subscription}` (as declared by the generated
+  contract). Any other route must not receive `X-Demo-Token`.
+- **Backend authority and status mapping:** treat the Backend as the security boundary and the
+  source of availability/expiry/quota data. Map 200 as success, 401 as missing/invalid/expired/
+  revoked token (clear guest state immediately, including during streaming, and redirect to a
+  safe public page with recovery links), 403 as operation not permitted, 409 as conflict/
+  unavailable/already-active with an understandable localized message, 429 as rate-limited, and
+  other errors safely. Never start a new Demo session automatically after expiration or bypass
+  Backend restrictions; activation must be an explicit user action with an in-flight guard.
+- **Client-side route protection is usability only:** Chat and Documents are accessible to
+  authenticated users with a workspace or to an active Demo guest; anonymous non-Demo visitors
+  are redirected to login. Authenticated-only pages stay `[Authorize]`; guest navigation must
+  hide account, organization, usage, subscription purchase, and admin links/actions. Do not
+  expose UI operations the Backend rejects. The Backend remains authoritative.
+- **Lifecycle without polling:** restore the protected Demo session once per circuit, revalidate
+  `GET api/demo/sessions/current` at app/navigation lifecycle points (throttled) and on explicit
+  refresh; do not create background polling loops. Client countdowns are display-only and never
+  authoritative. Any 401 from a Demo request must end the local session and clear persisted state.
+- **Generated client/API discipline:** regenerate the NSwag client from the live Backend Swagger
+  using the existing `GenerateApiClient` target; never edit generated files manually. When
+  generated methods gain optional `x_Demo_Token` parameters, pass `cancellationToken:` by name
+  at call sites so an existing cancellation token is never accidentally sent as a header. Do not
+  pass invented placeholder token values; let the handler attach the guest credential.
+- **Documentation, localization and scope:** all Demo UI strings belong in both resx files with
+  parity; the `/demo` route is private/noindex and disallowed in `robots.txt`; keep the existing
+  visual shell, theme tokens, RTL/LTR behavior and responsive patterns. Automated tests remain
+  out of scope for frontend tasks.
+
+---
+
+## 12. UI/UX Audit Refinement Rules (Task 1.12)
+
+- **Audit-first, no redesign:** review existing pages against docs and live Backend behaviour;
+  fix reproducible defects inside scope; do not add features, rewrite architecture, or perform
+  destructive legacy cleanup in an audit task.
+- **Generated-contract compatibility:** never edit generated NSwag files manually. If the live
+  Backend sends `null` for a generated non-nullable enum (for example
+  `CurrentSubscriptionModel.LatestPurchaseStatus`), add a small non-generated partial client
+  serializer compatibility setting (or regenerate after contract fix) and keep consumers guarded
+  by the contract fields (for example `latestPurchasePublicId`) instead of inventing values.
+- **Responsive header contract:** at mobile widths the authenticated/guest session area must wrap
+  onto its own row; chips must not be clipped and `document.documentElement.scrollWidth` must not
+  exceed the viewport. Preserve desktop layout and existing breakpoints.
+- **Bilingual static shells:** components outside the interactive circuit (ReconnectModal,
+  LandingLayout error UI) must not hardcode user-facing text. Render both languages with
+  `LocalizationService.GetForLanguage` and toggle through `html[lang]` (`.localized-fa` /
+  `.localized-en` in `app.css`). Interactive layouts (`EmptyLayout`, `MainLayout`) subscribe to
+  `LocalizationService.Changed`.
+- **Localized SEO metadata:** `SeoCatalog` owns EN/FA titles/descriptions and OG locale; the
+  client `SeoHeadUpdater` must stay language-aware and be mounted in both `Routes` and `Landing`.
+  Do not insert placeholder production domains: canonical/OG URLs and the sitemap depend on
+  configured `Seo:PublicBaseUrl`; document configuration requirements instead.
+- **Backend authority for permissions/quota:** hide UI actions only based on documented token
+  claims AND verify Backend responses. A hidden Edit/Delete for an account whose JWT lacks
+  `documents.delete` is correct even if it blocks manual verification; record the Backend 403 as
+  a provisioning limitation rather than bypassing it.
+- **Report Backend blockers honestly:** when a critical API path (such as SSE chat generation)
+  fails in the Backend, capture the exact endpoint/status/event evidence, do not fake client-side
+  success, and classify verification as blocked/failed. Keep known unresolved limitations (for
+  example Q&A ignoring `selectedDocumentIds` for retrieval scoping) explicitly called out.
+- **Measurement over guessing:** investigate latency (for example `GetUserChats`) by direct
+  Backend measurement before blaming the frontend; preserve bounded existing retries and avoid
+  new polling loops. Every audit must update docs plus a report under `Docs/Ai/reviews/` and
+  preserve previous history.

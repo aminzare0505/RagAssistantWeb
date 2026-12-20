@@ -48,7 +48,7 @@ public sealed class SubscriptionService : ISubscriptionService
         => ExecuteAsync(
             async token =>
             {
-                var response = await _client.SubscriptionGETAsync(token);
+                var response = await _client.SubscriptionGETAsync(cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {

@@ -158,6 +158,88 @@
     color: var(--ra-text-inverse);
 }
 
+.app-guest-session {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.app-guest-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--ra-gradient);
+    color: var(--ra-text-inverse);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.app-guest-link.is-secondary {
+    border-color: var(--ra-border);
+    background: var(--ra-surface);
+    color: var(--ra-blue-dark);
+}
+
+.app-guest-link.is-secondary:hover {
+    border-color: var(--ra-blue);
+    background: var(--ra-blue-softer);
+}
+
+.app-guest-link:focus-visible,
+.app-demo-chip:focus-visible,
+.app-signout:focus-visible,
+.app-signin:focus-visible {
+    outline: 2px solid var(--ra-blue);
+    outline-offset: 2px;
+}
+
+.app-demo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--ra-success-border);
+    border-radius: 999px;
+    background: var(--ra-success-bg);
+    color: var(--ra-success-text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-demo-chip:hover {
+    filter: brightness(0.98);
+}
+
+.app-demo-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: currentColor;
+    flex: 0 0 auto;
+}
+
+.app-demo-chip-time {
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+.auth-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 2rem 1rem;
+    color: var(--ra-text-muted);
+    font-size: 0.9rem;
+}
+
 .app-main {
     flex: 1;
     width: 100%;
@@ -200,7 +282,35 @@
     }
 
     .app-session {
-        flex-wrap: nowrap;
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        margin-inline-start: 0;
+        min-width: 0;
+    }
+
+    .app-session > * {
+        min-width: 0;
+    }
+
+    .preferences-controls {
+        margin-inline-start: auto;
+    }
+
+    .app-guest-session {
+        justify-content: flex-start;
+    }
+
+    .app-demo-chip {
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .app-demo-chip-time {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .app-brand-tagline {
@@ -224,7 +334,8 @@
 
 @media (max-width: 575.98px) {
     .app-signout,
-    .app-signin {
+    .app-signin,
+    .app-guest-link {
         padding: 0.35rem 0.75rem;
         font-size: 0.8rem;
     }

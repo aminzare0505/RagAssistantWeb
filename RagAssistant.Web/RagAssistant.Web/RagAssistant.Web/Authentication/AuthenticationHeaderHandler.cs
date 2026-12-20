@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using RagAssistant.Web.Demo;
 using RagAssistant.Web.Tenancy;
 
 namespace RagAssistant.Web.Authentication;
@@ -31,15 +32,18 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
 
     private readonly ITokenStore _tokenStore;
     private readonly ITenantSelection _tenantSelection;
+    private readonly IDemoSessionState _demoSession;
     private readonly ILogger<AuthenticationHeaderHandler> _logger;
 
     public AuthenticationHeaderHandler(
         ITokenStore tokenStore,
         ITenantSelection tenantSelection,
+        IDemoSessionState demoSession,
         ILogger<AuthenticationHeaderHandler> logger)
     {
         _tokenStore = tokenStore;
         _tenantSelection = tenantSelection;
+        _demoSession = demoSession;
         _logger = logger;
     }
 
@@ -47,8 +51,6 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        ApplyTenantHeader(request);
-
         var isAuthenticationRequest = IsAuthenticationEndpoint(request.RequestUri);
 
         string? accessToken = null;
@@ -56,17 +58,40 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
         if (!isAuthenticationRequest)
         {
             accessToken = await _tokenStore.GetValidAccessTokenAsync(cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(accessToken))
-            {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            }
         }
+
+        var demoToken = await ResolveDemoTokenAsync(
+            request,
+            accessToken,
+            isAuthenticationRequest,
+            cancellationToken);
+        var isDemoRequest = !string.IsNullOrWhiteSpace(demoToken);
+
+        ApplyRequestHeaders(request, accessToken, demoToken, isDemoRequest);
 
         var response = await base.SendAsync(request, cancellationToken);
 
+        if (isDemoRequest && response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            // A demo token has no refresh channel: 401 means the guest session is invalid,
+            // expired or revoked, so the local guest state is ended immediately.
+            var reason = _demoSession.IsClockExpired ? DemoEndReason.Expired : DemoEndReason.Invalid;
+
+            try
+            {
+                await _demoSession.MarkEndedAsync(reason, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogDebug(exception, "The demo session state could not be cleared after a 401 response.");
+            }
+
+            return response;
+        }
+
         if (response.StatusCode != HttpStatusCode.Unauthorized
             || isAuthenticationRequest
+            || isDemoRequest
             || string.IsNullOrWhiteSpace(accessToken))
         {
             return response;
@@ -98,9 +123,56 @@ public sealed class AuthenticationHeaderHandler : DelegatingHandler
         return await base.SendAsync(retryRequest, cancellationToken);
     }
 
-    private void ApplyTenantHeader(HttpRequestMessage request)
+    private async Task<string?> ResolveDemoTokenAsync(
+        HttpRequestMessage request,
+        string? accessToken,
+        bool isAuthenticationRequest,
+        CancellationToken cancellationToken)
+    {
+        if (isAuthenticationRequest
+            || !string.IsNullOrWhiteSpace(accessToken)
+            || !DemoRequestClassifier.AllowsDemoToken(request.Method, request.RequestUri))
+        {
+            return null;
+        }
+
+        try
+        {
+            var token = await _demoSession.GetTokenAsync(cancellationToken);
+            return string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogDebug(exception, "The demo session token could not be resolved for the request.");
+            return null;
+        }
+    }
+
+    private void ApplyRequestHeaders(
+        HttpRequestMessage request,
+        string? accessToken,
+        string? demoToken,
+        bool isDemoRequest)
     {
         var kind = TenantRequestClassifier.Classify(request.Method, request.RequestUri);
+
+        if (isDemoRequest)
+        {
+            // Demo requests carry only the guest credential. The backend resolves the demo
+            // workspace from the token, so no Authorization or tenant header is sent.
+            request.Headers.Remove("Authorization");
+            request.Headers.Remove(TenantRequestClassifier.HeaderName);
+            request.Headers.Remove(DemoRequestClassifier.HeaderName);
+            request.Headers.TryAddWithoutValidation(DemoRequestClassifier.HeaderName, demoToken);
+            return;
+        }
+
+        request.Headers.Remove(DemoRequestClassifier.HeaderName);
+
+        if (!string.IsNullOrWhiteSpace(accessToken))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
 
         switch (kind)
         {

@@ -1,0 +1,360 @@
+@page "/demo"
+@implements IDisposable
+@inject IDemoSessionService DemoService
+@inject IDemoSessionState DemoState
+@inject IPlanUsageService PlanUsageService
+@inject NavigationManager NavigationManager
+@inject LocalizationService Loc
+
+<div class="demo-page">
+    <header class="demo-page-header">
+        <div class="demo-page-heading">
+            <span class="demo-page-eyebrow">@Loc["Demo.Page.Eyebrow"]</span>
+            <h1>@Loc["Demo.Page.Title"]</h1>
+            <p class="demo-page-subtitle">@Loc["Demo.Page.Subtitle"]</p>
+        </div>
+        <div class="demo-page-actions">
+            <a class="demo-page-button" href="login">@Loc["SignIn"]</a>
+            <a class="demo-page-button is-primary" href="register">@Loc["Auth.CreateAccount"]</a>
+        </div>
+    </header>
+
+    @if (ShowEndedNotice)
+    {
+        <section class="demo-ended" role="status" aria-live="polite">
+            <h2>@Loc["Demo.Ended.Title"]</h2>
+            <p>@EndedMessage</p>
+            <div class="demo-page-actions">
+                <a class="demo-page-button is-primary" href="login">@Loc["SignIn"]</a>
+                <a class="demo-page-button" href="register">@Loc["Auth.CreateAccount"]</a>
+            </div>
+        </section>
+    }
+
+    @if (DemoState.IsActive)
+    {
+        <section class="demo-status-card" aria-labelledby="demo-status-title">
+            <div class="demo-status-head">
+                <div>
+                    <span class="demo-page-eyebrow">@Loc["Demo.Status.Eyebrow"]</span>
+                    <h2 id="demo-status-title">@Loc["Demo.Status.Title"]</h2>
+                </div>
+                <span class="demo-status-badge">@Loc["Demo.Status.Active"]</span>
+            </div>
+
+            <dl class="demo-status-facts">
+                <dt>@Loc["Demo.Fields.Status"]</dt>
+                <dd>@Loc["Demo.Status.Active"]</dd>
+
+                <dt>@Loc["Demo.Fields.IssuedAt"]</dt>
+                <dd>@AccountFormat.Date(DemoState.IssuedAtUtc, Loc)</dd>
+
+                <dt>@Loc["Demo.Fields.ExpiresAt"]</dt>
+                <dd>@AccountFormat.Date(DemoState.ExpiresAtUtc, Loc)</dd>
+
+                <dt>@Loc["Demo.Fields.Remaining"]</dt>
+                <dd>@DemoFormat.Remaining(DemoState.ExpiresAtUtc, Loc)</dd>
+
+                <dt>@Loc["Demo.Fields.LastActivity"]</dt>
+                <dd>@AccountFormat.Date(DemoState.LastActivityAtUtc, Loc)</dd>
+            </dl>
+
+            @if (DemoState.IsClockExpired)
+            {
+                <p class="demo-status-warning" role="status">@Loc["Demo.Active.TimeLikelyEnded"]</p>
+            }
+
+            @if (_statusError is not null)
+            {
+                <div class="demo-status-error" role="alert">@_statusError</div>
+            }
+
+            <div class="demo-page-actions">
+                <a class="demo-page-button is-primary" href="chat">@Loc["Demo.Action.ContinueChat"]</a>
+                <a class="demo-page-button" href="documents">@Loc["NavDocuments"]</a>
+                <button type="button"
+                        class="demo-page-button"
+                        @onclick="RefreshStatusAsync"
+                        disabled="@_refreshingStatus">
+                    @if (_refreshingStatus)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>@Loc["Demo.Action.RefreshingStatus"]</span>
+                    }
+                    else
+                    {
+                        <span>@Loc["Demo.Action.RefreshStatus"]</span>
+                    }
+                </button>
+                <button type="button" class="demo-page-button is-ghost" @onclick="ExitDemoAsync">
+                    @Loc["Demo.Action.Exit"]
+                </button>
+            </div>
+        </section>
+
+        <section class="demo-workspace-card" aria-labelledby="demo-workspace-title">
+            <h2 id="demo-workspace-title">@Loc["Demo.Workspace.Title"]</h2>
+            <p class="demo-workspace-note">@Loc["Demo.Workspace.Note"]</p>
+
+            @if (_summaryLoading)
+            {
+                <div class="demo-summary-loading" role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>@Loc["Demo.Workspace.Loading"]</span>
+                </div>
+            }
+            else
+            {
+                @if (_summaryError is not null)
+                {
+                    <div class="demo-status-error" role="alert">@_summaryError</div>
+                }
+
+                @if (_usage is { Dimensions.Count: > 0 } usage)
+                {
+                    <div class="demo-limit-list">
+                        @foreach (var dimension in usage.Dimensions
+                                      .Where(item => item is not null)
+                                      .OrderBy(item => (int)item.Dimension))
+                        {
+                            <div class="demo-limit-row">
+                                <span class="demo-limit-name">@AccountFormat.DimensionLabel(dimension.Dimension, Loc)</span>
+                                <span class="demo-limit-value">
+                                    @Loc["Usage.Used"]: @AccountFormat.UsedValue(dimension.Dimension, dimension.Used, Loc)
+                                    ·
+                                    @Loc["Usage.Limit"]: @AccountFormat.LimitValue(dimension.Dimension, dimension.Limit, Loc)
+                                </span>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (_limits is { Limits.Count: > 0 } limits)
+                {
+                    <div class="demo-limit-list">
+                        @foreach (var limit in limits.Limits
+                                      .Where(item => item is not null)
+                                      .OrderBy(item => (int)item.Dimension))
+                        {
+                            <div class="demo-limit-row">
+                                <span class="demo-limit-name">@AccountFormat.DimensionLabel(limit.Dimension, Loc)</span>
+                                <span class="demo-limit-value">@AccountFormat.PlanRuleValue(limit.Dimension, limit.Value, Loc)</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (!_summaryLoading && (_limits is not null || _usage is not null))
+                {
+                    <p class="demo-workspace-note">@Loc["Usage.LimitUnavailable"]</p>
+                }
+            }
+        </section>
+    }
+
+    <DemoAccessCard ShowEndedNotice="false" />
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "ended")]
+    public string? Ended { get; set; }
+
+    private bool _disposed;
+    private bool _refreshingStatus;
+    private string? _statusError;
+    private bool _summaryLoading;
+    private string? _summaryError;
+    private EffectiveLimitsModel? _limits;
+    private TenantUsageModel? _usage;
+
+    private bool ShowEndedNotice
+        => !DemoState.IsActive
+           && (string.Equals(Ended, "1", StringComparison.Ordinal)
+               || DemoState.EndReason is not DemoEndReason.None);
+
+    private string EndedMessage
+        => DemoState.EndReason == DemoEndReason.None
+            ? Loc["Demo.Msg.SessionEnded"]
+            : DemoFormat.EndMessage(DemoState.EndReason, Loc);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.Changed += HandleLanguageChanged;
+        DemoState.Changed += HandleStateChanged;
+        DemoState.SessionChanged += HandleSessionChanged;
+
+        await DemoState.EnsureRestoredAsync();
+
+        if (DemoState.IsActive)
+        {
+            await LoadWorkspaceSummaryAsync();
+        }
+    }
+
+    private void HandleLanguageChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void HandleStateChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void HandleSessionChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(HandleSessionChangedAsync);
+        }
+    }
+
+    private async Task HandleSessionChangedAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _statusError = null;
+
+        if (DemoState.IsActive)
+        {
+            await LoadWorkspaceSummaryAsync();
+        }
+        else
+        {
+            _limits = null;
+            _usage = null;
+            _summaryError = null;
+        }
+
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefreshStatusAsync()
+    {
+        if (_refreshingStatus || _disposed)
+        {
+            return;
+        }
+
+        _refreshingStatus = true;
+        _statusError = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await DemoService.GetCurrentSessionAsync();
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess)
+            {
+                _statusError = result.Message ?? Loc["Demo.Msg.StatusFailed"];
+            }
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _refreshingStatus = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task ExitDemoAsync()
+    {
+        await DemoService.EndLocalSessionAsync();
+
+        if (!_disposed)
+        {
+            NavigationManager.NavigateTo("demo?ended=1", replace: true);
+        }
+    }
+
+    private async Task LoadWorkspaceSummaryAsync()
+    {
+        if (_summaryLoading || _disposed || !DemoState.IsActive)
+        {
+            return;
+        }
+
+        _summaryLoading = true;
+        _summaryError = null;
+        StateHasChanged();
+
+        try
+        {
+            var limitsTask = PlanUsageService.GetLimitsAsync();
+            var usageTask = PlanUsageService.GetUsageAsync();
+            await Task.WhenAll(limitsTask, usageTask);
+
+            if (_disposed || !DemoState.IsActive)
+            {
+                return;
+            }
+
+            var errors = new List<string>();
+
+            var limitsResult = limitsTask.Result;
+            if (limitsResult.IsSuccess && limitsResult.Value is not null)
+            {
+                _limits = limitsResult.Value;
+            }
+            else if (!string.IsNullOrWhiteSpace(limitsResult.Message))
+            {
+                errors.Add(limitsResult.Message);
+            }
+
+            var usageResult = usageTask.Result;
+            if (usageResult.IsSuccess && usageResult.Value is not null)
+            {
+                _usage = usageResult.Value;
+            }
+            else if (!string.IsNullOrWhiteSpace(usageResult.Message))
+            {
+                errors.Add(usageResult.Message);
+            }
+
+            if (errors.Count > 0 && _limits is null && _usage is null)
+            {
+                _summaryError = errors[0];
+            }
+        }
+        catch (Exception)
+        {
+            if (!_disposed)
+            {
+                _summaryError = Loc["Demo.Msg.StatusFailed"];
+            }
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _summaryLoading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleLanguageChanged;
+        DemoState.Changed -= HandleStateChanged;
+        DemoState.SessionChanged -= HandleSessionChanged;
+    }
+}

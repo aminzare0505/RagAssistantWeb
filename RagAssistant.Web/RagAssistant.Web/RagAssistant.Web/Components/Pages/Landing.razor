@@ -4,6 +4,8 @@
 @inject LocalizationService Loc
 @implements IAsyncDisposable
 
+<SeoHeadUpdater />
+
 <HeadContent>
     @* These are attached only while this page is mounted, so the theme cannot leak into other routes.
        Title, description, canonical and Open Graph metadata are handled by the shared SEO catalog
@@ -58,6 +60,7 @@
                     <ul class="nav">
                         <li class="scroll-to-section"><a href="#top" class="active">@Loc["Landing.Nav.Home"]</a></li>
                         <li class="scroll-to-section"><a href="#services">@Loc["Landing.Nav.Features"]</a></li>
+                        <li class="scroll-to-section"><a href="#demo">@Loc["Landing.Nav.Demo"]</a></li>
                         <li class="scroll-to-section"><a href="#about">@Loc["Landing.Nav.About"]</a></li>
                         <li class="scroll-to-section"><a href="#clients">@Loc["Landing.Nav.Testimonials"]</a></li>
                         <li class="scroll-to-section"><a href="#pricing">@Loc["Landing.Nav.Plans"]</a></li>
@@ -100,6 +103,9 @@
                                 <div class="col-lg-12">
                                     <div class="white-button first-button scroll-to-section">
                                         <a href="login" data-enhance-nav="false">@Loc["Landing.Hero.SignInCta"] <i class="fa fa-sign-in"></i></a>
+                                    </div>
+                                    <div class="white-button scroll-to-section">
+                                        <a href="#demo">@Loc["Landing.Hero.DemoCta"] <i class="fa fa-play-circle"></i></a>
                                     </div>
                                     <div class="white-button scroll-to-section">
                                         <a href="#services">@Loc["Landing.Hero.FeaturesCta"] <i class="fa fa-angle-double-down"></i></a>
@@ -199,6 +205,27 @@
     </div>
 </div>
 <!-- ***** Services End ***** -->
+
+<!-- ***** Demo Start ***** -->
+<div id="demo" class="landing-demo-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2">
+                <div class="section-heading">
+                    <h4>@Loc["Landing.Demo.TitlePrefix"]<em>@Loc["Landing.Demo.TitleEmphasis"]</em></h4>
+                    <img src="landing/images/heading-line-dec.png" alt="" />
+                    <p>@Loc["Landing.Demo.Description"]</p>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-10 offset-lg-1">
+                <DemoAccessCard ValidateSession="true" />
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ***** Demo End ***** -->
 
 <!-- ***** About Us Start ***** -->
 <div id="about" class="about-us section">

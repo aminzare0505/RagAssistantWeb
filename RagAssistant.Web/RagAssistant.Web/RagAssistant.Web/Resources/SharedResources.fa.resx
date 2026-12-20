@@ -2532,4 +2532,262 @@
   <data name="Usage.Msg.LatestPurchaseLoadFailed" xml:space="preserve">
     <value>بارگذاری جزئیات آخرین خرید ناموفق بود.</value>
   </data>
+  <data name="Demo.Eyebrow" xml:space="preserve">
+    <value>نسخه نمایشی مهمان</value>
+  </data>
+  <data name="Demo.Title" xml:space="preserve">
+    <value>رگ‌اسیستنت را بدون حساب کاربری امتحان کنید</value>
+  </data>
+  <data name="Demo.Subtitle" xml:space="preserve">
+    <value>یک نشست نمایشی ناشناس را شروع کنید تا اسناد و گفتگو را در یک فضای کاری موقت تجربه کنید.</value>
+  </data>
+  <data name="Demo.Plans.Title" xml:space="preserve">
+    <value>تجربه نسخه نمایشی را امتحان کنید</value>
+  </data>
+  <data name="Demo.Plans.Description" xml:space="preserve">
+    <value>نشست نمایشی یک آزمایش موقت مهمان است، نه طرح قابل خرید. آن را در زیر شروع کنید و هر زمان آماده ادامه کار بودید وارد شوید یا ثبت‌نام کنید.</value>
+  </data>
+  <data name="Demo.Page.Eyebrow" xml:space="preserve">
+    <value>نشست نمایشی</value>
+  </data>
+  <data name="Demo.Page.Title" xml:space="preserve">
+    <value>تجربه نسخه نمایشی</value>
+  </data>
+  <data name="Demo.Page.Subtitle" xml:space="preserve">
+    <value>دسترس‌پذیری نسخه نمایشی را بررسی کنید، نشست مهمان خود را مدیریت کنید و به گفتگو یا اسناد بروید.</value>
+  </data>
+  <data name="Demo.TrialNote" xml:space="preserve">
+    <value>نسخه نمایشی یک فضای کاری موقت برای مهمان است. مدت نشست و نگهداری داده‌ها از سرور دریافت می‌شود.</value>
+  </data>
+  <data name="Demo.LoadingAvailability" xml:space="preserve">
+    <value>در حال بررسی دسترس‌پذیری نسخه نمایشی...</value>
+  </data>
+  <data name="Demo.LoadingSession" xml:space="preserve">
+    <value>در حال بارگذاری نشست نمایشی...</value>
+  </data>
+  <data name="Demo.Status.Available" xml:space="preserve">
+    <value>در دسترس</value>
+  </data>
+  <data name="Demo.Status.Unavailable" xml:space="preserve">
+    <value>در دسترس نیست</value>
+  </data>
+  <data name="Demo.Status.Active" xml:space="preserve">
+    <value>فعال</value>
+  </data>
+  <data name="Demo.Status.Eyebrow" xml:space="preserve">
+    <value>نشست مهمان</value>
+  </data>
+  <data name="Demo.Status.Title" xml:space="preserve">
+    <value>وضعیت نشست نمایشی</value>
+  </data>
+  <data name="Demo.Active.Title" xml:space="preserve">
+    <value>نشست نمایشی شما فعال است</value>
+  </data>
+  <data name="Demo.Active.TimeLikelyEnded" xml:space="preserve">
+    <value>به نظر می‌رسد زمان نشست پایان یافته است. برای تأیید از سرور، وضعیت را به‌روزرسانی کنید.</value>
+  </data>
+  <data name="Demo.Header.Badge" xml:space="preserve">
+    <value>نسخه نمایشی</value>
+  </data>
+  <data name="Demo.Header.OpenStatus" xml:space="preserve">
+    <value>باز کردن وضعیت نشست نمایشی</value>
+  </data>
+  <data name="Demo.Fields.Status" xml:space="preserve">
+    <value>وضعیت</value>
+  </data>
+  <data name="Demo.Fields.IssuedAt" xml:space="preserve">
+    <value>شروع</value>
+  </data>
+  <data name="Demo.Fields.ExpiresAt" xml:space="preserve">
+    <value>پایان</value>
+  </data>
+  <data name="Demo.Fields.Remaining" xml:space="preserve">
+    <value>باقی‌مانده</value>
+  </data>
+  <data name="Demo.Fields.LastActivity" xml:space="preserve">
+    <value>آخرین فعالیت</value>
+  </data>
+  <data name="Demo.Fields.SessionDuration" xml:space="preserve">
+    <value>مدت نشست</value>
+  </data>
+  <data name="Demo.Fields.DataRetention" xml:space="preserve">
+    <value>مدت نگهداری داده‌ها</value>
+  </data>
+  <data name="Demo.Action.Start" xml:space="preserve">
+    <value>شروع نسخه نمایشی</value>
+  </data>
+  <data name="Demo.Action.Starting" xml:space="preserve">
+    <value>در حال شروع نسخه نمایشی...</value>
+  </data>
+  <data name="Demo.Action.ContinueChat" xml:space="preserve">
+    <value>ادامه به گفتگو</value>
+  </data>
+  <data name="Demo.Action.Status" xml:space="preserve">
+    <value>وضعیت نشست</value>
+  </data>
+  <data name="Demo.Action.RefreshAvailability" xml:space="preserve">
+    <value>به‌روزرسانی دسترس‌پذیری</value>
+  </data>
+  <data name="Demo.Action.RefreshStatus" xml:space="preserve">
+    <value>به‌روزرسانی وضعیت</value>
+  </data>
+  <data name="Demo.Action.RefreshingStatus" xml:space="preserve">
+    <value>در حال به‌روزرسانی وضعیت...</value>
+  </data>
+  <data name="Demo.Action.Exit" xml:space="preserve">
+    <value>خروج از نسخه نمایشی</value>
+  </data>
+  <data name="Demo.Action.Retry" xml:space="preserve">
+    <value>تلاش مجدد</value>
+  </data>
+  <data name="Demo.Footnote.GuestOnly" xml:space="preserve">
+    <value>دسترسی نمایشی فقط برای مهمان‌ها است. برای داشتن فضای کاری خود وارد شوید یا ثبت‌نام کنید.</value>
+  </data>
+  <data name="Demo.Nav.Status" xml:space="preserve">
+    <value>وضعیت نسخه نمایشی</value>
+  </data>
+  <data name="Demo.Nav.Discover" xml:space="preserve">
+    <value>نسخه نمایشی</value>
+  </data>
+  <data name="Demo.Ended.Title" xml:space="preserve">
+    <value>نشست نمایشی پایان یافت</value>
+  </data>
+  <data name="Demo.RedirectingToStatus" xml:space="preserve">
+    <value>در حال بازگشت به صفحه وضعیت نسخه نمایشی...</value>
+  </data>
+  <data name="Demo.Workspace.Title" xml:space="preserve">
+    <value>محدودیت‌های فضای کاری نمایشی</value>
+  </data>
+  <data name="Demo.Workspace.Note" xml:space="preserve">
+    <value>این مقادیر از فضای کاری نمایشی که سرور تعیین می‌کند خوانده می‌شوند.</value>
+  </data>
+  <data name="Demo.Workspace.Loading" xml:space="preserve">
+    <value>در حال بارگذاری محدودیت‌های فضای کاری...</value>
+  </data>
+  <data name="Demo.Msg.Unavailable" xml:space="preserve">
+    <value>نسخه نمایشی در حال حاضر در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.GuestOnly" xml:space="preserve">
+    <value>نسخه نمایشی فقط برای مهمان‌ها در دسترس است. برای شروع نشست نمایشی ابتدا خارج شوید.</value>
+  </data>
+  <data name="Demo.Msg.AlreadyActive" xml:space="preserve">
+    <value>یک نشست نمایشی هم‌اکنون فعال است. نشست فعلی را ادامه دهید یا تا پایان آن صبر کنید.</value>
+  </data>
+  <data name="Demo.Msg.StartInProgress" xml:space="preserve">
+    <value>شروع یک نشست نمایشی از قبل در جریان است. لطفاً کمی صبر کنید.</value>
+  </data>
+  <data name="Demo.Msg.StartFailed" xml:space="preserve">
+    <value>نشست نمایشی شروع نشد. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.StatusFailed" xml:space="preserve">
+    <value>وضعیت نشست نمایشی بارگذاری نشد.</value>
+  </data>
+  <data name="Demo.Msg.NoActiveSession" xml:space="preserve">
+    <value>هیچ نشست نمایشی فعالی وجود ندارد.</value>
+  </data>
+  <data name="Demo.Msg.SessionExpired" xml:space="preserve">
+    <value>نشست نمایشی منقضی شده است. یک نشست جدید شروع کنید یا برای ادامه وارد شوید.</value>
+  </data>
+  <data name="Demo.Msg.SessionInvalid" xml:space="preserve">
+    <value>نشست نمایشی نامعتبر است یا لغو شده است. یک نشست جدید شروع کنید یا برای ادامه وارد شوید.</value>
+  </data>
+  <data name="Demo.Msg.SessionEnded" xml:space="preserve">
+    <value>نشست نمایشی پایان یافته است. برای ادامه وارد شوید یا ثبت‌نام کنید.</value>
+  </data>
+  <data name="Demo.Msg.Exited" xml:space="preserve">
+    <value>از نشست نمایشی خارج شدید. برای ادامه در فضای کاری خود وارد شوید یا ثبت‌نام کنید.</value>
+  </data>
+  <data name="Demo.Msg.Forbidden" xml:space="preserve">
+    <value>این عملیات در نسخه نمایشی مجاز نیست.</value>
+  </data>
+  <data name="Demo.Msg.Conflict" xml:space="preserve">
+    <value>درخواست نمایشی با وضعیت فعلی نسخه نمایشی تداخل دارد. به‌روزرسانی کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.ValidationFailed" xml:space="preserve">
+    <value>درخواست نمایشی نامعتبر بود.</value>
+  </data>
+  <data name="Demo.Msg.NotFound" xml:space="preserve">
+    <value>منبع نمایشی درخواست‌شده پیدا نشد.</value>
+  </data>
+  <data name="Demo.Msg.TooManyRequests" xml:space="preserve">
+    <value>درخواست‌های نمایشی بیش از حد است. لطفاً کمی صبر کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.ServerError" xml:space="preserve">
+    <value>سرور نتوانست درخواست نمایشی را تکمیل کند. لطفاً بعداً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.NetworkError" xml:space="preserve">
+    <value>دسترسی به سرور ممکن نیست. اتصال خود را بررسی کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.Timeout" xml:space="preserve">
+    <value>درخواست نمایشی با اتمام زمان مواجه شد. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="Demo.Msg.Cancelled" xml:space="preserve">
+    <value>درخواست نمایشی لغو شد.</value>
+  </data>
+  <data name="Demo.Msg.Unexpected" xml:space="preserve">
+    <value>خطای غیرمنتظره‌ای در پردازش درخواست نمایشی رخ داد.</value>
+  </data>
+  <data name="Demo.Time.DaysHours" xml:space="preserve">
+    <value>{0} روز و {1} ساعت</value>
+  </data>
+  <data name="Demo.Time.HoursMinutes" xml:space="preserve">
+    <value>{0} ساعت و {1} دقیقه</value>
+  </data>
+  <data name="Demo.Time.Minutes" xml:space="preserve">
+    <value>{0} دقیقه</value>
+  </data>
+  <data name="Demo.Time.Seconds" xml:space="preserve">
+    <value>{0} ثانیه</value>
+  </data>
+  <data name="Demo.Time.Expired" xml:space="preserve">
+    <value>زمان به نظر تمام شده است</value>
+  </data>
+  <data name="Landing.Nav.Demo" xml:space="preserve">
+    <value>نسخه نمایشی</value>
+  </data>
+  <data name="Landing.Hero.DemoCta" xml:space="preserve">
+    <value>امتحان نسخه نمایشی</value>
+  </data>
+  <data name="Landing.Demo.TitlePrefix" xml:space="preserve">
+    <value>تجربه </value>
+  </data>
+  <data name="Landing.Demo.TitleEmphasis" xml:space="preserve">
+    <value>نسخه نمایشی</value>
+  </data>
+  <data name="Landing.Demo.Description" xml:space="preserve">
+    <value>یک نشست نمایشی موقت و ناشناس شروع کنید تا سند بارگذاری کنید و با آن گفتگو کنید. نیازی به حساب کاربری نیست.</value>
+  </data>
+  <data name="Reconnect.FirstAttempt" xml:space="preserve">
+    <value>در حال اتصال دوباره به سرور...</value>
+  </data>
+  <data name="Reconnect.RepeatedAttemptPrefix" xml:space="preserve">
+    <value>اتصال دوباره ناموفق بود؛ تلاش مجدد تا </value>
+  </data>
+  <data name="Reconnect.RepeatedAttemptSuffix" xml:space="preserve">
+    <value> ثانیه دیگر.</value>
+  </data>
+  <data name="Reconnect.Failed" xml:space="preserve">
+    <value>اتصال دوباره برقرار نشد. لطفاً دوباره تلاش کنید یا صفحه را بازخوانی کنید.</value>
+  </data>
+  <data name="Reconnect.Retry" xml:space="preserve">
+    <value>تلاش مجدد</value>
+  </data>
+  <data name="Reconnect.Paused" xml:space="preserve">
+    <value>نشست توسط سرور متوقف شده است.</value>
+  </data>
+  <data name="Reconnect.ResumeFailed" xml:space="preserve">
+    <value>ادامه نشست ناموفق بود. لطفاً دوباره تلاش کنید یا صفحه را بازخوانی کنید.</value>
+  </data>
+  <data name="Reconnect.Resume" xml:space="preserve">
+    <value>ادامه نشست</value>
+  </data>
+  <data name="ErrorUi.Unexpected" xml:space="preserve">
+    <value>خطای غیرمنتظره‌ای رخ داد.</value>
+  </data>
+  <data name="ErrorUi.Reload" xml:space="preserve">
+    <value>بازخوانی</value>
+  </data>
+  <data name="ErrorUi.Dismiss" xml:space="preserve">
+    <value>بستن</value>
+  </data>
 </root>

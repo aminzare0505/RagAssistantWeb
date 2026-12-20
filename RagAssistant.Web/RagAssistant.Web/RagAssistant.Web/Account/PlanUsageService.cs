@@ -23,7 +23,7 @@ public sealed class PlanUsageService : IPlanUsageService
         => ExecuteAsync(
             async token =>
             {
-                var response = await _client.Limits2Async(token);
+                var response = await _client.Limits2Async(cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {
@@ -46,7 +46,7 @@ public sealed class PlanUsageService : IPlanUsageService
         => ExecuteAsync(
             async token =>
             {
-                var response = await _client.UsageAsync(token);
+                var response = await _client.UsageAsync(cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {

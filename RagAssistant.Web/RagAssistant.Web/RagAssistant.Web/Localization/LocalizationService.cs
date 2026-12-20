@@ -59,6 +59,17 @@ public sealed class LocalizationService
     public string Get(string key, params object[] arguments) => Lookup(key, arguments).Value;
 
     /// <summary>
+    /// Resolves a key for an explicit language without changing the active circuit language.
+    /// Used by static-shell components that render both languages and switch via the document
+    /// language attribute.
+    /// </summary>
+    public string GetForLanguage(string key, string? language, params object[] arguments)
+    {
+        var normalized = NormalizeLanguage(language) ?? Persian;
+        return Lookup(key, CultureFor(normalized), arguments).Value;
+    }
+
+    /// <summary>
     /// Loads the persisted language once per circuit. Safe to call repeatedly.
     /// </summary>
     public Task EnsureInitializedAsync() => _initializeTask ??= InitializeCoreAsync();
@@ -149,14 +160,17 @@ public sealed class LocalizationService
     }
 
     private LocalizedString Lookup(string key, params object[] arguments)
+        => Lookup(key, _culture, arguments);
+
+    private LocalizedString Lookup(string key, CultureInfo culture, object[] arguments)
     {
         var previousUiCulture = CultureInfo.CurrentUICulture;
         var previousCulture = CultureInfo.CurrentCulture;
 
         try
         {
-            CultureInfo.CurrentUICulture = _culture;
-            CultureInfo.CurrentCulture = _culture;
+            CultureInfo.CurrentUICulture = culture;
+            CultureInfo.CurrentCulture = culture;
 
             return arguments.Length == 0
                 ? _localizer[key]

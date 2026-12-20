@@ -4,6 +4,7 @@ using RagAssistant.Web.Chat;
 using RagAssistant.Web.Components;
 using RagAssistant.Web.Account;
 using RagAssistant.Web.Documents;
+using RagAssistant.Web.Demo;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Preferences;
 using RagAssistant.Web.Seo;
@@ -25,6 +26,9 @@ builder.Services.AddRagAssistantAuthentication();
 
 // Circuit-scoped tenant/workspace selection and discovery.
 builder.Services.AddRagAssistantTenancy();
+
+// Anonymous guest demo session state (separate protected session key) and demo use cases.
+builder.Services.AddRagAssistantDemo();
 
 // Circuit-scoped theme and language preferences (persisted in browser localStorage).
 builder.Services.AddRagAssistantTheme();

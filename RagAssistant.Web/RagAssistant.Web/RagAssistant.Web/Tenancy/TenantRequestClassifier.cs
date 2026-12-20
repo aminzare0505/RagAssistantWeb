@@ -29,7 +29,8 @@ public static class TenantRequestClassifier
             || IsExactOrChild(path, "api/platform")
             || IsExactOrChild(path, "api/roles")
             || IsExactOrChild(path, "api/permissions")
-            || IsExactOrChild(path, "api/users"))
+            || IsExactOrChild(path, "api/users")
+            || IsExactOrChild(path, "api/demo"))
         {
             return TenantRequestKind.TenantIndependent;
         }

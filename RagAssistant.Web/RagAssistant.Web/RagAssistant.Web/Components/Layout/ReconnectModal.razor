@@ -1,4 +1,6 @@
-﻿<script type="module" src="@Assets["Components/Layout/ReconnectModal.razor.js"]"></script>
+﻿@inject LocalizationService Loc
+
+<script type="module" src="@Assets["Components/Layout/ReconnectModal.razor.js"]"></script>
 
 <dialog id="components-reconnect-modal" data-nosnippet>
     <div class="components-reconnect-container">
@@ -7,25 +9,35 @@
             <div></div>
         </div>
         <p class="components-reconnect-first-attempt-visible">
-            Rejoining the server...
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.FirstAttempt", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.FirstAttempt", "en")</span>
         </p>
         <p class="components-reconnect-repeated-attempt-visible">
-            Rejoin failed... trying again in <span id="components-seconds-to-next-attempt"></span> seconds.
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.RepeatedAttemptPrefix", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.RepeatedAttemptPrefix", "en")</span>
+            <span id="components-seconds-to-next-attempt"></span>
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.RepeatedAttemptSuffix", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.RepeatedAttemptSuffix", "en")</span>
         </p>
         <p class="components-reconnect-failed-visible">
-            Failed to rejoin.<br />Please retry or reload the page.
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.Failed", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.Failed", "en")</span>
         </p>
         <button id="components-reconnect-button" class="components-reconnect-failed-visible">
-            Retry
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.Retry", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.Retry", "en")</span>
         </button>
         <p class="components-pause-visible">
-            The session has been paused by the server.
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.Paused", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.Paused", "en")</span>
         </p>
         <p class="components-resume-failed-visible">
-            Failed to resume the session.<br />Please retry or reload the page.
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.ResumeFailed", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.ResumeFailed", "en")</span>
         </p>
         <button id="components-resume-button" class="components-pause-visible components-resume-failed-visible">
-            Resume
+            <span class="localized-fa" lang="fa">@Loc.GetForLanguage("Reconnect.Resume", "fa")</span>
+            <span class="localized-en" lang="en">@Loc.GetForLanguage("Reconnect.Resume", "en")</span>
         </button>
     </div>
 </dialog>

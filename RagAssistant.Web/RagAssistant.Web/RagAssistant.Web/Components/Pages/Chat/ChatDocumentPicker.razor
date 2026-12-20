@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject IDocumentService DocumentService
 @inject ITenantContext TenantContext
+@inject IDemoSessionState DemoSession
 @inject IDocumentCatalogNotifier CatalogNotifier
 @inject LocalizationService Loc
 
@@ -186,11 +187,16 @@
 
     private bool HasMore => _totalPages > _page;
 
+    private bool HasWorkspaceContext => TenantContext.ActiveTenantPublicId is not null || DemoSession.IsActive;
+
+    private long AccessVersion => ((long)TenantContext.SelectionVersion << 32) | (uint)DemoSession.SessionVersion;
+
     private bool IsSelected(int documentId) => Selected.Any(document => document.Id == documentId);
 
     protected override void OnInitialized()
     {
         TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+        DemoSession.SessionChanged += HandleWorkspaceChanged;
         CatalogNotifier.DocumentsChanged += HandleCatalogChanged;
     }
 
@@ -238,7 +244,7 @@
             await OnSelectionChanged.InvokeAsync(new List<DocumentDto>());
         }
 
-        if (_open && TenantContext.ActiveTenantPublicId is not null)
+        if (_open && HasWorkspaceContext)
         {
             await LoadAsync(1, append: false);
         }
@@ -285,12 +291,12 @@
         if (_loading
             || _disposed
             || _lifetime.IsCancellationRequested
-            || TenantContext.ActiveTenantPublicId is null)
+            || !HasWorkspaceContext)
         {
             return;
         }
 
-        var workspaceVersion = TenantContext.SelectionVersion;
+        var workspaceVersion = AccessVersion;
         var catalogVersion = _catalogVersion;
 
         _loading = true;
@@ -301,9 +307,9 @@
         var result = await DocumentService.GetDocumentsAsync(search, page, PageSize, _lifetime.Token);
 
         if (_disposed
-            || workspaceVersion != TenantContext.SelectionVersion
+            || workspaceVersion != AccessVersion
             || catalogVersion != _catalogVersion
-            || TenantContext.ActiveTenantPublicId is null)
+            || !HasWorkspaceContext)
         {
             return;
         }
@@ -399,6 +405,7 @@
     {
         _disposed = true;
         TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        DemoSession.SessionChanged -= HandleWorkspaceChanged;
         CatalogNotifier.DocumentsChanged -= HandleCatalogChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();

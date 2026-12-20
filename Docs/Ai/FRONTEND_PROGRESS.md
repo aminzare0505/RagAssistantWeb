@@ -2126,3 +2126,219 @@ Demo display in a browser; also perform browser-level verification of the `/plan
 result dialogs, `/usage` subscription/quota dashboard, workspace switching and structured quota
 notices. Existing pending items (Account security UI, ReconnectModal translation, production SEO
 configuration, legacy template cleanup) remain.
+
+---
+
+## Anonymous Demo Guest Integration (Task 1.11 — 2026-12-20)
+
+### Status summary
+Implemented the complete anonymous guest Demo workflow against the running Task 1.10 Backend:
+live availability, explicit Demo activation, protected guest credential storage, guest Chat and
+Documents access, guest-only navigation/actions, Demo status/expiration UX, recovery redirects,
+`/plans` and Landing discovery, EN/FA localization, SEO/robots registration, and documentation.
+Authenticated login/session, workspace selection, Free/Paid plan purchase behavior and the custom
+streaming client are preserved. No Backend source, database scripts, test projects or test files
+were created, modified or executed.
+
+### NSwag regeneration and API contract
+- Regenerated the generated client with the existing workflow:
+  `dotnet msbuild RagAssistant.Client.csproj -t:GenerateApiClient` (Backend live Swagger at
+  `https://localhost:7189/swagger/v1/swagger.json`, generation succeeded).
+- Generated additions include `AvailabilityAsync`, `SessionsAsync`, `Current2Async` and optional
+  `x_Demo_Token` parameters on the demo-enabled generated operations; `RagAssistant.Client` is
+  generated output only (no manual edits).
+- Updated existing service call sites (`DocumentService`, `ChatService`, `PlanUsageService`,
+  `SubscriptionService`) to use `cancellationToken:` named arguments so existing cancellation
+  tokens are not passed as `x_Demo_Token` values.
+
+### Implemented Demo architecture
+- **New `Demo/` services (circuit-scoped):**
+  - `DemoSessionPersistence` — dedicated `ProtectedSessionStorage` key
+    `RagAssistant.Web.DemoSession` (no `localStorage`, no URLs/logs/UI exposure).
+  - `DemoSessionState` — in-memory token/metadata/end-reason/session-version state with
+    `Changed`, `SessionChanged`, `SessionEnded`; clears on auth token changes and refuses to
+    restore alongside JWT credentials.
+  - `DemoSessionService` — availability, start (in-flight guard), current status, local end;
+    maps 200/400/401/403/404/409/429/5xx/network/timeout/cancellation and typed backend envelope
+    messages into localized `DemoResult<T>` values.
+  - `DemoRequestClassifier` — exact generated demo-token route allowlist; `TenantRequestClassifier`
+    classifies `api/demo/*` as tenant-independent.
+- **HTTP/streaming:** `AuthenticationHeaderHandler` attaches `X-Demo-Token` only for allowed
+  demo routes when no JWT exists, removes `Authorization`/`X-Tenant-Id` on Demo requests, removes
+  `X-Demo-Token` on non-Demo requests, and clears Demo state on any Demo 401 (including streaming).
+  Bearer refresh/replay for authenticated requests is untouched; custom `ChatStreamingClient` and
+  SSE handling remain unchanged.
+- **Guest UI/routing:** `MainLayout` restores/validates Demo state, exposes guest header actions
+  (Demo status/remaining time, Login, Register, Exit Demo), throttles navigation revalidation,
+  gates Chat/Documents for active Demo or authenticated workspace users, and redirects ended
+  sessions to `/demo?ended=1`. `NavMenu` shows only Chat/Documents/Demo status for active guests
+  and public Plans/Demo entry for anonymous visitors; authenticated-only pages stay `[Authorize]`.
+  Chat, Documents and `ChatDocumentPicker` reuse existing pages with combined workspace/demo
+  access versions and session-change reloads.
+- **Guest pages/components:** new `/demo` public recovery/status page (status, expiry/remaining,
+  refresh, exit, recovery links, Backend limits/usage), shared `DemoAccessCard` (availability,
+  duration/retention, explicit start, loading/double-submit guard, 409/error handling, active
+  continuation links), Landing Demo CTA/section, and `/plans` anonymous Demo trial section while
+  preserving authenticated plan catalog/purchase/default selection. `/demo` added to `SeoCatalog`
+  (`noindex, nofollow`) and `robots.txt`.
+- **Localization:** added Demo and Landing Demo keys to both `SharedResources.resx` and
+  `SharedResources.fa.resx` with parity; new UI uses theme variables, RTL/LTR logical styles and
+  responsive rules.
+
+### Files created
+- `RagAssistant.Web/Demo/`: `DemoResult.cs`, `DemoApiResults.cs`, `DemoSessionPersistence.cs`,
+  `DemoEndReason.cs`, `DemoRequestClassifier.cs`, `DemoFormat.cs`, `DemoSessionState.cs`,
+  `IDemoSessionService.cs`, `DemoSessionService.cs`, `DemoExtensions.cs`.
+- `RagAssistant.Web/Components/Demo/`: `DemoAccessCard.razor`, `DemoAccessCard.razor.css`.
+- `RagAssistant.Web/Components/Pages/`: `Demo.razor`, `Demo.razor.css`.
+
+### Files modified
+- `RagAssistant.Client/Generated/RagAssistantApiClient.cs` (regenerated only).
+- `Program.cs`, `Components/_Imports.razor`, `Authentication/AuthenticationHeaderHandler.cs`,
+  `Tenancy/TenantRequestClassifier.cs`;
+  `Documents/DocumentService.cs`, `Chat/ChatService.cs`, `Account/PlanUsageService.cs`,
+  `Account/SubscriptionService.cs`;
+  `Components/Layout/MainLayout.razor` (+ `.css`), `Components/Layout/NavMenu.razor`;
+  `Components/Pages/Chat/Chat.razor`, `Components/Pages/Chat/ChatDocumentPicker.razor`,
+  `Components/Pages/Documents.razor`, `Components/Pages/Plans.razor` (+ `.css`),
+  `Components/Pages/Landing.razor`; `Seo/SeoCatalog.cs`; `wwwroot/robots.txt`;
+  `wwwroot/css/landing-theme.css`; `Resources/SharedResources.resx`,
+  `Resources/SharedResources.fa.resx`; all five required docs.
+
+### Live/manual verification performed (2026-12-20)
+- **Backend direct probes:** availability 200 (`canStart=true`, `sessionLifetimeSeconds=3600`,
+  `dataRetentionSeconds=2073600`); `POST api/demo/sessions` 201; `GET api/demo/sessions/current`
+  200 active; documents list/detail/delete-missing and chat list probes with `X-Demo-Token`;
+  duplicate `POST sessions` with active token returned 409; repeated activation eventually
+  returned 429 (Backend restriction, not bypassed).
+- **Headless browser UI verification (15 checks passed):** Landing Demo section loads live
+  availability; `/demo` renders availability and starts Demo; Start navigates to guest Chat;
+  guest nav contains only `chat,documents,demo`; guest header shows Demo badge/time, Sign in,
+  Create an account, Exit Demo; Chat document picker loads documents; Documents page renders;
+  `/demo` status shows Backend usage/limits; token storage key is in protected session storage
+  and not localStorage; Exit Demo shows ended/recovery state and removes the Demo session key;
+  anonymous `/chat` and `/account` redirect to `/login`; anonymous `/plans` shows Demo trial with
+  no purchase flow; no browser runtime exceptions observed.
+- **Request/header verification through a local capturing proxy:** availability and `POST demo
+  sessions` sent no Demo/Bearer/tenant header; `current`, Chat conversation list, Documents list,
+  limits and usage requests carried `X-Demo-Token` only (no `Authorization`, no `X-Tenant-Id`).
+  Simulated 409 surfaced a conflict error without active state/token storage; simulated 401 on
+  Documents cleared Demo state, redirected to `/demo?ended=1` with recovery message and did not
+  auto-create a new session; simulated 401 on `POST api/Chat/ChatStream` ended the guest session
+  with the same recovery behavior and carried `X-Demo-Token` only.
+- **Build:** `dotnet build RagAssistant.Web.csproj` succeeded with 0 warnings and 0 errors.
+- **Not performed:** authenticated login/purchase browser flows (no credentials/paid configuration
+  used), live document upload/delete mutation (avoided creating/deleting Backend data), and
+  automated tests (explicitly out of scope; none created/modified/run).
+
+### Known limitations / dependencies
+- Protected session storage is per-tab; opening a new tab requires starting a new Demo session.
+  If JS interop/storage is unavailable, state remains circuit-memory-only.
+- Backend 401 responses do not distinguish expired vs revoked/invalid; UI message selection uses
+  last server expiry/client clock only for wording, with Backend 401/`IsActive=false` authoritative.
+- Backend enforces Demo activation rate limits (observed 429 after repeated manual verification);
+  frontend displays the localized rate-limit/conflict error and never auto-retries.
+- Existing generated `CurrentSubscriptionModel` expects a non-null `PurchaseStatus` while the
+  live Demo subscription response contains `latestPurchaseStatus: null`; `/demo` therefore shows
+  limits/usage (both verified) and does not call subscription UI. `SubscriptionService` still
+  supports Demo header propagation for callers when Backend/contract allows it.
+- Existing `GetUserChats` backend latency/timeouts were observed during verification; Chat UI
+  remains functional but conversation load can be slow on the test Backend.
+
+### Recommended next task (after Task 1.11)
+Review the Demo workflow with real authenticated/guest browser sessions across Light/Dark and
+EN/FA RTL/LTR layouts, verify a live document upload/delete and chat streaming response for an
+active Demo guest when Backend rate limits allow, fix the Backend/generated subscription DTO
+nullable status mismatch, and continue with the remaining pending items (Account security UI,
+ReconnectModal translation, production SEO configuration, legacy template cleanup).
+
+---
+
+## Comprehensive UI/UX Audit, Bug Fixes & Browser Verification (Task 1.12 — 2026-12-20)
+
+### Status summary
+Completed a full audit of public, authenticated and anonymous Demo areas against the live
+Backend. Fixed two real frontend defects (subscription DTO null deserialization; mobile guest
+header overflow) and several localization/SEO/static-shell polish issues. Verified auth/workspace,
+Documents upload/details, Demo upload/delete and header isolation, Plans catalog/default selection,
+Free activation, Paid mock purchase, Usage updates and localized SEO/Reconnect modal. Chat
+successful SSE is blocked by a Backend generation-provider defect that returns an SSE error event;
+it is documented with exact API evidence and not worked around. Detailed findings/evidence are in
+`Docs/Ai/reviews/Task1.12-Frontend-UIUX-Audit-2026-12-20.md`.
+
+### Fixes applied
+- **High — subscription deserialization:** added non-generated partial client serializer
+  compatibility (`RagAssistant.Client/Serialization/Client.Serialization.cs`) so the live
+  `latestPurchaseStatus: null` response no longer throws ApiException HTTP 200; `/usage` and
+  `/plans` subscription cards now load. Resolves Task 1.11 subscription limitation.
+- **Medium — mobile guest header:** `MainLayout.razor.css` now gives the session row full width
+  with wrapping/min-width/ellipsis; verified 390 px viewport has no clipped guest controls and no
+  horizontal page overflow.
+- **Medium — ReconnectModal:** added EN/FA resources + `LocalizationService.GetForLanguage`,
+  bilingual static spans with global `html[lang]` toggle, fixed malformed scoped CSS nesting,
+  responsive width and focus-visible styling; verified FA/EN text.
+- **Medium — SEO localization:** `SeoPageMetadata`/`SeoCatalog` now provide EN titles/descriptions
+  and `GetOpenGraphLocale`; `SeoHeadUpdater` is language-aware/subscribed; Landing mounts it.
+  Verified EN landing/login titles, descriptions, og:locale, robots.
+- **Low — static/error UI localization:** EmptyLayout/LandingLayout error UI and Error page
+  warning now use resx keys; EmptyLayout subscribes to language changes; LandingLayout uses
+  bilingual static spans.
+- **Known pending assessment:** Account security UI is an incomplete feature (Backend
+  `change-password`/`logout-all` endpoints exist) — deferred to separate task; ReconnectModal
+  translation fixed; production SEO remains configuration (`Seo:PublicBaseUrl` empty,
+  `/sitemap.xml` 503 explicit message; no placeholder domain inserted); legacy `/counter`/
+  `/weather` template routes deferred without destructive cleanup.
+
+### Verification (live, 2026-12-20)
+- **Build:** `dotnet build RagAssistant.Web.csproj` — 0 warnings, 0 errors.
+- **Localization:** 926 EN / 926 FA keys, 0 missing referenced keys, 0 parity diffs; Register
+  validation verified localized.
+- **Auth/workspace:** Owner login success; Personal + Org A listed; Org A selected/active;
+  Account and Organization (3 members for owner) render; logout returns to login. Workspace
+  selection resets on full reload by existing circuit-scoped design (documented, not a bug).
+- **Documents:** authenticated list/upload/details verified; upload notice #48, row appears,
+  details metadata shown; Edit/Delete correctly hidden because live owner/admin JWT lacks
+  `documents.delete` and Backend DELETE returns 403 (Backend provisioning gap). Demo upload/delete
+  verified in Demo workspace: upload #49, details delete action visible, confirm removes file.
+- **Plans/purchase/usage:** live catalog Free/Demo/RA UI Test Basic/RA UI Test High; default
+  selection Free; Account UI creates + selects audit organization; Free activation success;
+  Paid ra-basic purchase success via `mock`, `isTestTransaction=true`; `/usage` reflects new plan
+  with no error.
+- **Demo:** activation reaches guest Chat; mobile header fits 390 px; Documents table contained in
+  horizontal scroll wrapper; upload/delete works; exit/recovery works. Capturing proxy re-verified
+  header isolation: availability/POST sessions no Demo/Auth/Tenant headers; current, GetUserChats,
+  documents, limits, usage carry `X-Demo-Token` only, no Authorization/X-Tenant-Id.
+- **Chat/SSE:** `POST /api/Chat/ChatStream?operation=1` returns 200 text/event-stream then
+  `event: error` / `data: "An error occurred while generating the response."` (raw API evidence).
+  Chat UI shows alert and marks turn not persisted. Successful streaming, cancellation, citations
+  and document-context behaviour are blocked by this Backend defect.
+- **Performance:** direct Backend `GetUserChats` measured 137 ms first then 43–45 ms; frontend has
+  only bounded 400 ms post-turn retry for conversation id resolution. Earlier 7–20 s latency did
+  not reproduce and is attributed to Backend cold/transient state, not Frontend/network.
+- **SEO/config:** robots includes private disallows including `/demo`; `/sitemap.xml` returns 503
+  "configure Seo:PublicBaseUrl" (expected); no runtime browser exceptions.
+- **Leftover test artifact:** one 104-byte upload (#48) remains in the original test organization;
+  cleanup delete is blocked by Backend 403 (no account with `documents.delete`); noted for admin
+  cleanup. Audit organization/purchases created through supported UI remain in test Backend.
+
+### Files changed (Task 1.12)
+- `RagAssistant.Client/Serialization/Client.Serialization.cs` (new).
+- `Components/Layout/MainLayout.razor.css`, `Components/Layout/ReconnectModal.razor` + `.css`,
+  `Localization/LocalizationService.cs`, `wwwroot/app.css`.
+- `Components/Layout/EmptyLayout.razor`, `Components/Layout/LandingLayout.razor`,
+  `Components/Pages/Error.razor`, `Seo/SeoPageMetadata.cs`, `Seo/SeoCatalog.cs`,
+  `Components/Seo/SeoHeadUpdater.razor`, `Components/Pages/Landing.razor`.
+- `Resources/SharedResources.resx`, `Resources/SharedResources.fa.resx`.
+- Docs: this file, rules, architecture, user guide, changelog, and
+  `Docs/Ai/reviews/Task1.12-Frontend-UIUX-Audit-2026-12-20.md`.
+
+### Outstanding / recommended next task (after Task 1.12)
+1. Fix Backend chat generation provider (ChatStream returns SSE error for valid requests) and
+   re-verify successful streaming/cancellation/citations/document scope.
+2. Seed/allow `documents.delete`/`documents.update` permissions for test owners/admins or use
+   admin cleanup to remove audit upload #48 and enable authenticated document delete verification.
+3. Implement Account security UI (change password/logout-all) as a separate scoped task.
+4. Configure production `Seo:PublicBaseUrl` and publish sitemap; consider server-side initial
+   language selection if SEO crawlers need English server-rendered metadata.
+5. Safe legacy template cleanup (`/counter`, `/weather`, unused assets) in a dedicated task.
+6. Optional polish: localize known role slugs and Backend English document messages if desired.

@@ -139,3 +139,20 @@
 [data-theme="dark"] .landing-page .header-area .main-nav .nav li a:hover {
     background: var(--ra-surface-hover) !important;
 }
+
+.landing-demo-section {
+    position: relative;
+    z-index: 1;
+    padding: 80px 0 20px;
+}
+
+.landing-demo-section .section-heading {
+    text-align: center;
+    margin-bottom: 36px;
+}
+
+.landing-demo-section .demo-card {
+    position: relative;
+    z-index: 2;
+}
+

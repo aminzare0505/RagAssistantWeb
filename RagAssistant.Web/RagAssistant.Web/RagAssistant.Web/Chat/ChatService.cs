@@ -44,7 +44,7 @@ public sealed class ChatService : IChatService
         return SendAsync(
             async token =>
             {
-                var response = await _client.GetUserChatsAsync(page, pageSize, token);
+                var response = await _client.GetUserChatsAsync(page, pageSize, cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {
@@ -71,7 +71,7 @@ public sealed class ChatService : IChatService
         return SendAsync(
             async token =>
             {
-                var response = await _client.GetChatDetailsAsync(conversationId, page, pageSize, token);
+                var response = await _client.GetChatDetailsAsync(conversationId, page, pageSize, cancellationToken: token);
 
                 if (response is null || !response.IsSuccess || response.Value is null)
                 {

@@ -1,0 +1,284 @@
+@implements IDisposable
+@inject IDemoSessionService DemoService
+@inject IDemoSessionState DemoState
+@inject NavigationManager NavigationManager
+@inject LocalizationService Loc
+
+<section class="demo-card" aria-labelledby="demo-card-title">
+    <header class="demo-card-head">
+        <div class="demo-card-heading">
+            <span class="demo-eyebrow">@Loc["Demo.Eyebrow"]</span>
+            <h2 id="demo-card-title" class="demo-title">@Loc["Demo.Title"]</h2>
+            <p class="demo-subtitle">@Loc["Demo.Subtitle"]</p>
+        </div>
+
+        @if (DemoState.IsActive)
+        {
+            <span class="demo-badge is-active">@Loc["Demo.Status.Active"]</span>
+        }
+        else if (_availability is { CanStart: true })
+        {
+            <span class="demo-badge is-ready">@Loc["Demo.Status.Available"]</span>
+        }
+        else if (_availability is { CanStart: false })
+        {
+            <span class="demo-badge is-unavailable">@Loc["Demo.Status.Unavailable"]</span>
+        }
+    </header>
+
+    @if (!DemoState.IsActive
+         && ShowEndedNotice
+         && DemoState.EndReason is DemoEndReason.Expired or DemoEndReason.Invalid or DemoEndReason.Ended or DemoEndReason.Exited)
+    {
+        <div class="demo-alert is-warning demo-ended-note" role="status" aria-live="polite">
+            <span>@DemoFormat.EndMessage(DemoState.EndReason, Loc)</span>
+            <span class="demo-ended-actions">
+                <a class="demo-link-button" href="login">@Loc["SignIn"]</a>
+                <a class="demo-link-button" href="register">@Loc["Auth.CreateAccount"]</a>
+            </span>
+        </div>
+    }
+
+    @if (DemoState.IsActive)
+    {
+        <div class="demo-active" role="status" aria-live="polite">
+            <p class="demo-active-title">@Loc["Demo.Active.Title"]</p>
+            <dl class="demo-facts">
+                <dt>@Loc["Demo.Fields.ExpiresAt"]</dt>
+                <dd>@AccountFormat.Date(DemoState.ExpiresAtUtc, Loc)</dd>
+
+                <dt>@Loc["Demo.Fields.Remaining"]</dt>
+                <dd>@DemoFormat.Remaining(DemoState.ExpiresAtUtc, Loc)</dd>
+            </dl>
+
+            @if (DemoState.IsClockExpired)
+            {
+                <p class="demo-hint is-warning">@Loc["Demo.Active.TimeLikelyEnded"]</p>
+            }
+
+            <div class="demo-actions">
+                <a class="demo-button is-primary" href="chat">@Loc["Demo.Action.ContinueChat"]</a>
+                <a class="demo-button" href="documents">@Loc["NavDocuments"]</a>
+                <a class="demo-button" href="demo">@Loc["Demo.Action.Status"]</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (_loadingAvailability)
+        {
+            <div class="demo-loading" role="status" aria-live="polite">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>@Loc["Demo.LoadingAvailability"]</span>
+            </div>
+        }
+        else if (_availabilityError is not null)
+        {
+            <div class="demo-alert is-error" role="alert">
+                <span>@_availabilityError</span>
+                <button type="button" class="demo-link-button" @onclick="RefreshAvailabilityAsync">@Loc["Demo.Action.Retry"]</button>
+            </div>
+        }
+        else if (_availability is { } availability)
+        {
+            <p class="demo-info">@Loc["Demo.TrialNote"]</p>
+
+            <dl class="demo-facts">
+                <dt>@Loc["Demo.Fields.SessionDuration"]</dt>
+                <dd>@DemoFormat.Duration(availability.SessionLifetimeSeconds, Loc)</dd>
+
+                <dt>@Loc["Demo.Fields.DataRetention"]</dt>
+                <dd>@DemoFormat.Duration(availability.DataRetentionSeconds, Loc)</dd>
+            </dl>
+
+            @if (!string.IsNullOrWhiteSpace(availability.Message))
+            {
+                <p class="demo-hint">@availability.Message</p>
+            }
+
+            @if (!availability.CanStart)
+            {
+                <div class="demo-alert is-warning" role="status">@Loc["Demo.Msg.Unavailable"]</div>
+            }
+
+            @if (_startError is not null)
+            {
+                <div class="demo-alert is-error" role="alert">@_startError</div>
+            }
+
+            <div class="demo-actions">
+                <button type="button"
+                        class="demo-button is-primary"
+                        @onclick="StartAsync"
+                        disabled="@(!availability.CanStart || _starting)">
+                    @if (_starting)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>@Loc["Demo.Action.Starting"]</span>
+                    }
+                    else
+                    {
+                        <span>@Loc["Demo.Action.Start"]</span>
+                    }
+                </button>
+                <button type="button"
+                        class="demo-button is-ghost"
+                        @onclick="RefreshAvailabilityAsync"
+                        disabled="@(_loadingAvailability || _starting)">
+                    @Loc["Demo.Action.RefreshAvailability"]
+                </button>
+            </div>
+
+            <p class="demo-footnote">@Loc["Demo.Footnote.GuestOnly"]</p>
+        }
+    }
+</section>
+
+@code {
+    [Parameter]
+    public bool ValidateSession { get; set; }
+
+    [Parameter]
+    public bool ShowEndedNotice { get; set; } = true;
+
+    private bool _loadingAvailability;
+    private bool _starting;
+    private bool _disposed;
+    private DemoAvailabilityModel? _availability;
+    private string? _availabilityError;
+    private string? _startError;
+
+    protected override void OnInitialized()
+    {
+        Loc.Changed += HandleStateChanged;
+        DemoState.Changed += HandleStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await DemoState.EnsureRestoredAsync();
+
+        if (ValidateSession && DemoState.HasSession && DemoState.IsActive)
+        {
+            await DemoService.GetCurrentSessionAsync();
+        }
+
+        await LoadAvailabilityAsync();
+    }
+
+    private void HandleStateChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RefreshAvailabilityAsync()
+    {
+        if (_loadingAvailability || _starting)
+        {
+            return;
+        }
+
+        _startError = null;
+        await LoadAvailabilityAsync();
+    }
+
+    private async Task LoadAvailabilityAsync()
+    {
+        if (_loadingAvailability || _disposed)
+        {
+            return;
+        }
+
+        _loadingAvailability = true;
+        _availabilityError = null;
+
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+
+        try
+        {
+            var result = await DemoService.GetAvailabilityAsync();
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                _availability = null;
+                _availabilityError = result.Message ?? Loc["Demo.Msg.Unavailable"];
+                return;
+            }
+
+            _availability = result.Value;
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _loadingAvailability = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        if (_starting || DemoState.IsActive)
+        {
+            return;
+        }
+
+        _starting = true;
+        _startError = null;
+
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+
+        try
+        {
+            var result = await DemoService.StartSessionAsync();
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess)
+            {
+                _startError = result.Message ?? Loc["Demo.Msg.StartFailed"];
+                return;
+            }
+
+            NavigationManager.NavigateTo("chat");
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _starting = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleStateChanged;
+        DemoState.Changed -= HandleStateChanged;
+    }
+}

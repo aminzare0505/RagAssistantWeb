@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject NavigationManager NavigationManager
 @inject SeoService Seo
+@inject LocalizationService Loc
 @inject IJSRuntime JS
 
 @* Renders no markup; keeps the document head in sync during client-side navigation. *@
@@ -16,11 +17,18 @@
         }
 
         NavigationManager.LocationChanged += HandleLocationChanged;
+        Loc.Changed += HandleLanguageChanged;
 
+        await Loc.EnsureInitializedAsync();
         await UpdateAsync();
     }
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _ = UpdateAsync();
+    }
+
+    private void HandleLanguageChanged()
     {
         _ = UpdateAsync();
     }
@@ -35,18 +43,19 @@
         var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
         var metadata = Seo.GetMetadataForPath(path);
         var canonical = Seo.GetCanonicalUrl(metadata);
+        var language = Loc.Language;
 
         try
         {
             await JS.InvokeVoidAsync("ragSeo.apply", new
             {
-                title = metadata.Title,
-                description = metadata.Description,
+                title = metadata.GetTitle(language),
+                description = metadata.GetDescription(language),
                 robots = metadata.Robots,
                 canonical,
                 openGraph = metadata.IncludeOpenGraph,
                 siteName = SeoCatalog.SiteName,
-                locale = SeoCatalog.OpenGraphLocale,
+                locale = SeoCatalog.GetOpenGraphLocale(language),
             });
         }
         catch (JSDisconnectedException)
@@ -64,5 +73,6 @@
     {
         _disposed = true;
         NavigationManager.LocationChanged -= HandleLocationChanged;
+        Loc.Changed -= HandleLanguageChanged;
     }
 }

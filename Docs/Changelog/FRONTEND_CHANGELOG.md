@@ -6,6 +6,124 @@
 
 ---
 
+## [Task 1.12] Comprehensive Frontend UI/UX Audit, Bug Fixes & Browser Verification
+- **Date:** 2026-12-20
+
+### Summary
+Audited public, authenticated and anonymous Demo pages against the live Backend, fixed a
+high-priority subscription deserialization defect, a mobile guest header overflow defect, and
+multiple localization/SEO/static-shell issues. Verified auth/workspace, document upload/details,
+Demo upload/delete/header isolation, plans/Free activation/Paid mock purchase/usage, localized SEO
+metadata, and ReconnectModal. Chat successful SSE remains blocked by a Backend generation error
+returning HTTP 200 with `event: error` ("An error occurred while generating the response.").
+
+### Fixes
+- Added non-generated partial client serializer compatibility (`Client.Serialization.cs`) so
+  `latestPurchaseStatus: null` no longer breaks `/usage` and `/plans` subscription loading.
+- Fixed mobile guest/authenticated header wrapping and Demo chip overflow at 390 px.
+- Localized ReconnectModal and static layout/error UI (EN/FA, `GetForLanguage`, `html[lang]`
+  toggle), fixed malformed reconnect CSS nesting/responsive width/focus styling.
+- Localized page SEO metadata/OG locale and made `SeoHeadUpdater` language-aware; mounted in
+  Landing.
+- Documented Backend SSE defect, document permission provisioning gap, transient `GetUserChats`
+  latency measurement, and remaining production SEO/legacy/security-UI items.
+
+### Files changed
+- `RagAssistant.Client/Serialization/Client.Serialization.cs` (new)
+- `Components/Layout/MainLayout.razor.css`, `Components/Layout/ReconnectModal.razor` + `.razor.css`,
+  `Localization/LocalizationService.cs`, `wwwroot/app.css`
+- `Components/Layout/EmptyLayout.razor`, `Components/Layout/LandingLayout.razor`,
+  `Components/Pages/Error.razor`, `Seo/SeoPageMetadata.cs`, `Seo/SeoCatalog.cs`,
+  `Components/Seo/SeoHeadUpdater.razor`, `Components/Pages/Landing.razor`
+- `Resources/SharedResources.resx`, `Resources/SharedResources.fa.resx`
+- Docs: `FRONTEND_RULES.md`, `FRONTEND_ARCHITECTURE.md`, `FRONTEND_PROGRESS.md`,
+  `FRONTEND_USER_GUIDE.md`, `FRONTEND_CHANGELOG.md`, and
+  `Docs/Ai/reviews/Task1.12-Frontend-UIUX-Audit-2026-12-20.md`
+
+### Known issues / limitations
+- Backend `POST api/Chat/ChatStream` returns SSE error event with no generated response; successful
+  streaming/cancellation/citations/document-context verification blocked.
+- Test owner/admin accounts lack `documents.delete`/`documents.update`; Backend returns 403, UI
+  correctly hides actions; one 104-byte audit upload remains for admin cleanup.
+- Account security UI missing (Backend change-password/logout-all exist) — deferred feature.
+- Production `Seo:PublicBaseUrl` not configured; canonical/OG URLs omitted and `/sitemap.xml`
+  returns 503 explicit configuration message; no placeholder domain added.
+- Legacy `/counter`/`/weather` template routes deferred.
+
+### Verification
+- Build succeeded (0 warnings, 0 errors); localization parity 926/926, no missing keys.
+- Manual headless-browser and direct API verification performed; full evidence in
+  `Docs/Ai/reviews/Task1.12-Frontend-UIUX-Audit-2026-12-20.md`.
+- No automated tests were created, modified, restored, or executed.
+
+---
+
+## [Task 1.11] Frontend Anonymous Demo Guest Integration
+- **Date:** 2026-12-20
+
+### Summary
+Integrated the Task 1.10 anonymous Demo Session backend into the existing Blazor frontend:
+regenerated the NSwag client, added circuit-scoped Demo state/service with protected session-storage
+token handling, central `X-Demo-Token` propagation through the shared HTTP/streaming pipeline,
+guest Chat/Documents access and route guarding, guest navigation/header actions, `/demo` recovery/
+status page, `/plans` anonymous Demo trial integration, Landing Demo discovery, EN/FA localization,
+SEO/robots updates and documentation. Existing authenticated, workspace, Free/Paid purchase and
+custom streaming behavior was preserved. No Backend files, database scripts, generated files
+(manual edits), test projects or test files were created/modified; no automated tests were run.
+
+### Files created
+- `RagAssistant.Web/Demo/DemoResult.cs`, `DemoApiResults.cs`, `DemoSessionPersistence.cs`,
+  `DemoEndReason.cs`, `DemoRequestClassifier.cs`, `DemoFormat.cs`, `DemoSessionState.cs`,
+  `IDemoSessionService.cs`, `DemoSessionService.cs`, `DemoExtensions.cs`.
+- `RagAssistant.Web/Components/Demo/DemoAccessCard.razor` (+ `.razor.css`).
+- `RagAssistant.Web/Components/Pages/Demo.razor` (+ `.razor.css`).
+
+### Files modified
+- `RagAssistant.Client/Generated/RagAssistantApiClient.cs` (regenerated with
+  `dotnet msbuild RagAssistant.Client.csproj -t:GenerateApiClient`).
+- `Program.cs`, `Components/_Imports.razor`, `Authentication/AuthenticationHeaderHandler.cs`,
+  `Tenancy/TenantRequestClassifier.cs`, `Documents/DocumentService.cs`, `Chat/ChatService.cs`,
+  `Account/PlanUsageService.cs`, `Account/SubscriptionService.cs`;
+  `Components/Layout/MainLayout.razor` (+ `.razor.css`), `NavMenu.razor`;
+  `Components/Pages/Chat/Chat.razor`, `ChatDocumentPicker.razor`, `Documents.razor`,
+  `Plans.razor` (+ `.razor.css`), `Landing.razor`; `Seo/SeoCatalog.cs`; `wwwroot/robots.txt`;
+  `wwwroot/css/landing-theme.css`; `Resources/SharedResources.resx`,
+  `Resources/SharedResources.fa.resx`; `FRONTEND_RULES.md`, `FRONTEND_ARCHITECTURE.md`,
+  `FRONTEND_PROGRESS.md`, `FRONTEND_USER_GUIDE.md`, `FRONTEND_CHANGELOG.md`.
+
+### API integrations
+- `GET api/demo/availability` (anonymous; no demo/auth/tenant header).
+- `POST api/demo/sessions` (explicit guest activation; no existing demo/auth/tenant header;
+  409 conflict/429 rate-limit surfaced).
+- `GET api/demo/sessions/current` (`X-Demo-Token` only; validates active/expired/revoked state).
+- Existing document list/detail/update/delete, chat conversation list/details/custom streaming,
+  current-workspace limits/usage/subscription reads now receive `X-Demo-Token` only when a Demo
+  guest is active and never receive `X-Tenant-Id` or `Authorization` simultaneously.
+- Backend 401 on any Demo request (including `POST api/Chat/ChatStream`) clears local Demo state
+  and redirects to `/demo?ended=1` with recovery/Login/Register actions.
+
+### Verification
+- Build: `dotnet build RagAssistant.Web.csproj` succeeded (0 warnings, 0 errors).
+- Live Backend direct probes + headless browser UI verification (15 checks passed) + local proxy
+  header/401/409 verification; see `FRONTEND_PROGRESS.md` Task 1.11 for exact results.
+- No automated tests were created, restored, modified, renamed, deleted, or executed.
+
+### Known issues / limitations
+- Protected session storage is per-tab; new tabs require a new Demo session; storage-unavailable
+  environments fall back to circuit memory.
+- Backend 401 does not distinguish expired vs revoked; UI message selection uses last server expiry
+  for wording and treats Backend 401/`IsActive=false` as authoritative.
+- Backend returned 429 after repeated manual Demo activations; frontend maps and displays it and
+  does not retry automatically.
+- Existing generated subscription DTO rejects the live Demo `latestPurchaseStatus: null`;
+  `/demo` displays limits/usage instead of subscription UI.
+
+### Testing
+No automated tests were created or executed (explicit restriction). Build and manual/browser/API
+verification only.
+
+---
+
 ## [Task 1.8] Frontend Plans, Subscription, Purchase & Usage Integration
 - **Date:** 2026-12-20
 

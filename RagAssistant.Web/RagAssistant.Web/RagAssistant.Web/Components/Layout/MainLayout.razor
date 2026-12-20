@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject IAuthenticationService AuthenticationService
 @inject ITenantContext TenantContext
+@inject IDemoSessionService DemoService
+@inject IDemoSessionState DemoState
 @inject NavigationManager NavigationManager
 @inject LocalizationService Loc
 @inject ILogger<MainLayout> Logger
@@ -9,7 +11,7 @@
 <div class="app-shell">
     <header class="app-header">
         <div class="app-header-inner">
-            <a class="app-brand" href="home" aria-label="RagAssistant">
+            <a class="app-brand" href="@BrandHref" aria-label="RagAssistant">
                 <span class="app-brand-mark" aria-hidden="true">R</span>
                 <span class="app-brand-text">
                     <span class="app-brand-name">RagAssistant</span>
@@ -37,7 +39,30 @@
                     </div>
                 </Authorized>
                 <NotAuthorized>
-                    <a class="app-signin" href="login">@Loc["SignIn"]</a>
+                    @if (DemoState.IsActive)
+                    {
+                        <div class="app-session app-guest-session">
+                            <a class="app-demo-chip"
+                               href="demo"
+                               title="@Loc["Demo.Header.OpenStatus"]">
+                                <span class="app-demo-dot" aria-hidden="true"></span>
+                                <span class="app-demo-chip-label">@Loc["Demo.Header.Badge"]</span>
+                                <span class="app-demo-chip-time">@DemoFormat.Remaining(DemoState.ExpiresAtUtc, Loc)</span>
+                            </a>
+                            <a class="app-guest-link" href="login">@Loc["SignIn"]</a>
+                            <a class="app-guest-link is-secondary" href="register">@Loc["Auth.CreateAccount"]</a>
+                            <button type="button" class="app-signout" @onclick="ExitDemoAsync">
+                                @Loc["Demo.Action.Exit"]
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="app-session app-guest-session">
+                            <a class="app-guest-link" href="login">@Loc["SignIn"]</a>
+                            <a class="app-guest-link is-secondary" href="register">@Loc["Auth.CreateAccount"]</a>
+                        </div>
+                    }
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -57,7 +82,35 @@
                     }
                 </Authorized>
                 <NotAuthorized>
-                    @Body
+                    @if (!_demoInitialized)
+                    {
+                        <div class="auth-status" role="status">
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <span>@Loc["Demo.LoadingSession"]</span>
+                        </div>
+                    }
+                    else if (RequiresWorkspace)
+                    {
+                        @if (DemoState.IsActive)
+                        {
+                            @Body
+                        }
+                        else if (DemoState.EndReason is DemoEndReason.Expired or DemoEndReason.Invalid or DemoEndReason.Ended)
+                        {
+                            <div class="auth-status" role="status">
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span>@Loc["Demo.RedirectingToStatus"]</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <RedirectToLogin />
+                        }
+                    }
+                    else
+                    {
+                        @Body
+                    }
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -74,15 +127,25 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
+    private static readonly TimeSpan DemoRevalidationInterval = TimeSpan.FromSeconds(30);
+
     private bool _disposed;
+    private bool _demoInitialized;
+    private DateTimeOffset _lastDemoValidation = DateTimeOffset.MinValue;
 
     private bool RequiresWorkspace => RouteRequiresWorkspace(
-        NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+        CurrentPath);
+
+    private string CurrentPath => GetPath(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+
+    private string BrandHref => DemoState.IsActive ? "demo" : "home";
 
     protected override void OnInitialized()
     {
         Loc.Changed += HandleLanguageChanged;
         TenantContext.Changed += HandleLanguageChanged;
+        DemoState.Changed += HandleLanguageChanged;
+        DemoState.SessionEnded += HandleDemoSessionEnded;
         NavigationManager.LocationChanged += HandleLocationChanged;
     }
 
@@ -90,6 +153,7 @@
     {
         if (AuthenticationState is null)
         {
+            _demoInitialized = true;
             return;
         }
 
@@ -97,8 +161,12 @@
 
         if (state.User.Identity?.IsAuthenticated == true)
         {
+            _demoInitialized = true;
             _ = LoadWorkspacesAsync();
+            return;
         }
+
+        await InitializeDemoAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -129,15 +197,115 @@
         }
     }
 
-    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
-        => HandleLanguageChanged();
+    private async Task InitializeDemoAsync()
+    {
+        try
+        {
+            await DemoState.EnsureRestoredAsync();
 
-    private static bool RouteRequiresWorkspace(string relativePath)
+            if (DemoState.HasSession && DemoState.IsActive)
+            {
+                _lastDemoValidation = DateTimeOffset.UtcNow;
+                await DemoService.GetCurrentSessionAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Demo session initialization failed.");
+        }
+        finally
+        {
+            _demoInitialized = true;
+
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        HandleLanguageChanged();
+
+        if (!_disposed)
+        {
+            _ = InvokeAsync(RevalidateDemoAsync);
+        }
+    }
+
+    private async Task RevalidateDemoAsync()
+    {
+        if (_disposed
+            || !_demoInitialized
+            || !DemoState.IsActive
+            || DateTimeOffset.UtcNow - _lastDemoValidation < DemoRevalidationInterval)
+        {
+            return;
+        }
+
+        _lastDemoValidation = DateTimeOffset.UtcNow;
+
+        try
+        {
+            await DemoService.GetCurrentSessionAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogDebug(exception, "Demo session revalidation failed.");
+        }
+    }
+
+    private void HandleDemoSessionEnded()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            var reason = DemoState.EndReason;
+            var path = CurrentPath;
+
+            if (reason is DemoEndReason.Expired or DemoEndReason.Invalid or DemoEndReason.Ended
+                && !path.Equals("demo", StringComparison.Ordinal)
+                && !path.StartsWith("demo/", StringComparison.Ordinal))
+            {
+                NavigationManager.NavigateTo("demo?ended=1", replace: true);
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private async Task ExitDemoAsync()
+    {
+        await DemoService.EndLocalSessionAsync();
+
+        if (!_disposed)
+        {
+            NavigationManager.NavigateTo("demo?ended=1", replace: true);
+        }
+    }
+
+    private static string GetPath(string relativePath)
     {
         var path = relativePath
             .Split('?', '#')[0]
             .Trim('/')
             .ToLowerInvariant();
+        return path;
+    }
+
+    private static bool RouteRequiresWorkspace(string relativePath)
+    {
+        var path = GetPath(relativePath);
 
         return path.Equals("documents", StringComparison.Ordinal)
                || path.StartsWith("documents/", StringComparison.Ordinal)
@@ -161,6 +329,8 @@
         _disposed = true;
         Loc.Changed -= HandleLanguageChanged;
         TenantContext.Changed -= HandleLanguageChanged;
+        DemoState.Changed -= HandleLanguageChanged;
+        DemoState.SessionEnded -= HandleDemoSessionEnded;
         NavigationManager.LocationChanged -= HandleLocationChanged;
     }
 }

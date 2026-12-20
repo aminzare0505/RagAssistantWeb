@@ -22,7 +22,7 @@
 
 #components-reconnect-modal {
     background-color: var(--ra-surface);
-    width: 20rem;
+    width: min(20rem, calc(100vw - 2rem));
     margin: 20vh auto;
     padding: 2rem;
     border: 0;
@@ -31,13 +31,12 @@
     opacity: 0;
     transition: display 0.5s allow-discrete, overlay 0.5s allow-discrete;
     animation: components-reconnect-modal-fadeOutOpacity 0.5s both;
-    &[open]
-
-{
-    animation: components-reconnect-modal-slideUp 1.5s cubic-bezier(.05, .89, .25, 1.02) 0.3s, components-reconnect-modal-fadeInOpacity 0.5s ease-in-out 0.3s;
-    animation-fill-mode: both;
 }
 
+#components-reconnect-modal[open] {
+    animation: components-reconnect-modal-slideUp 1.5s cubic-bezier(.05, .89, .25, 1.02) 0.3s,
+        components-reconnect-modal-fadeInOpacity 0.5s ease-in-out 0.3s;
+    animation-fill-mode: both;
 }
 
 #components-reconnect-modal::backdrop {
@@ -94,6 +93,12 @@
     color: var(--ra-text-inverse);
     padding: 4px 24px;
     border-radius: 4px;
+    cursor: pointer;
+}
+
+#components-reconnect-modal button:focus-visible {
+    outline: 2px solid var(--ra-blue);
+    outline-offset: 2px;
 }
 
     #components-reconnect-modal button:hover {

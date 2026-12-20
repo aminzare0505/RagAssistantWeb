@@ -1,9 +1,9 @@
 @page "/documents"
-@attribute [Authorize]
 @implements IDisposable
 @inject IDocumentService DocumentService
 @inject IAuthenticationService AuthenticationService
 @inject ITenantContext TenantContext
+@inject IDemoSessionState DemoSession
 @inject LocalizationService Loc
 
 <div class="documents-page">
@@ -855,6 +855,10 @@
 
     private bool CanGoNext => _pageData is not null && _page < _pageData.TotalPages;
 
+    private bool HasWorkspaceContext => TenantContext.ActiveTenantPublicId is not null || DemoSession.IsActive;
+
+    private long AccessVersion => ((long)TenantContext.SelectionVersion << 32) | (uint)DemoSession.SessionVersion;
+
     private bool IsOrganizationWorkspace => TenantContext.ActiveWorkspace is { } workspace
         && !workspace.IsPersonal
         && (int)workspace.TenantType == 2;
@@ -885,7 +889,9 @@
     {
         Loc.Changed += HandleLanguageChanged;
         TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+        DemoSession.SessionChanged += HandleWorkspaceChanged;
 
+        await DemoSession.EnsureRestoredAsync();
         var user = await AuthenticationService.GetCurrentUserAsync();
 
         // UI gating only. When the token carries no permission claims the actions stay visible and
@@ -895,7 +901,7 @@
         _canUpdate = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Update);
         _canDelete = !_permissionsKnown || user!.HasPermission(DocumentPermissions.Delete);
 
-        if (TenantContext.ActiveTenantPublicId is null)
+        if (!HasWorkspaceContext)
         {
             return;
         }
@@ -905,13 +911,13 @@
 
     private async Task LoadAsync(bool keepNotice = false)
     {
-        if (TenantContext.ActiveTenantPublicId is null)
+        if (!HasWorkspaceContext)
         {
             return;
         }
 
         var version = ++_loadVersion;
-        var workspaceVersion = TenantContext.SelectionVersion;
+        var workspaceVersion = AccessVersion;
 
         _listCts?.Cancel();
         _listCts?.Dispose();
@@ -937,8 +943,8 @@
 
         if (_disposed
             || version != _loadVersion
-            || workspaceVersion != TenantContext.SelectionVersion
-            || TenantContext.ActiveTenantPublicId is null)
+            || workspaceVersion != AccessVersion
+            || !HasWorkspaceContext)
         {
             // A newer request or workspace superseded this one.
             return;
@@ -1015,7 +1021,7 @@
 
         StateHasChanged();
 
-        if (!_disposed && TenantContext.ActiveTenantPublicId is not null)
+        if (!_disposed && HasWorkspaceContext)
         {
             await LoadAsync();
         }
@@ -1173,7 +1179,7 @@
             return;
         }
 
-        var workspaceVersion = TenantContext.SelectionVersion;
+        var workspaceVersion = AccessVersion;
         _uploadErrors.Clear();
         _uploadQuota = null;
         _uploadQuotaMessage = null;
@@ -1232,7 +1238,7 @@
                     _uploadFile.ContentType),
                 cts.Token);
 
-            if (workspaceVersion != TenantContext.SelectionVersion)
+            if (workspaceVersion != AccessVersion)
             {
                 return;
             }
@@ -1269,14 +1275,14 @@
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            if (workspaceVersion == TenantContext.SelectionVersion)
+            if (workspaceVersion == AccessVersion)
             {
                 _uploadErrors.Add(Loc["Doc.Msg.Cancelled"]);
             }
         }
         catch (IOException)
         {
-            if (workspaceVersion == TenantContext.SelectionVersion)
+            if (workspaceVersion == AccessVersion)
             {
                 // OpenReadStream throws when the browser file exceeds the transport guard.
                 _uploadErrors.Add(Loc["Doc.Msg.FileTooLarge"]);
@@ -1291,7 +1297,7 @@
 
             cts.Dispose();
 
-            if (workspaceVersion == TenantContext.SelectionVersion)
+            if (workspaceVersion == AccessVersion)
             {
                 _isUploading = false;
             }
@@ -1337,7 +1343,7 @@
 
     private async Task OpenDetailsAsync(DocumentDto document)
     {
-        var workspaceVersion = TenantContext.SelectionVersion;
+        var workspaceVersion = AccessVersion;
         _showDetails = true;
         _detailsDocument = document;
         _detailsError = null;
@@ -1346,8 +1352,8 @@
 
         var result = await DocumentService.GetDocumentAsync(document.Id);
 
-        if (workspaceVersion != TenantContext.SelectionVersion
-            || TenantContext.ActiveTenantPublicId is null)
+        if (workspaceVersion != AccessVersion
+            || !HasWorkspaceContext)
         {
             return;
         }
@@ -1414,7 +1420,7 @@
             return;
         }
 
-        var workspaceVersion = TenantContext.SelectionVersion;
+        var workspaceVersion = AccessVersion;
         _isSaving = true;
         _editError = null;
         _editErrors.Clear();
@@ -1436,7 +1442,7 @@
                 _editModel.SizeInBytes,
                 visibility);
 
-            if (workspaceVersion != TenantContext.SelectionVersion)
+            if (workspaceVersion != AccessVersion)
             {
                 return;
             }
@@ -1454,7 +1460,7 @@
         }
         finally
         {
-            if (workspaceVersion == TenantContext.SelectionVersion)
+            if (workspaceVersion == AccessVersion)
             {
                 _isSaving = false;
             }
@@ -1514,7 +1520,7 @@
             return;
         }
 
-        var workspaceVersion = TenantContext.SelectionVersion;
+        var workspaceVersion = AccessVersion;
         _isDeleting = true;
         _deleteError = null;
 
@@ -1522,7 +1528,7 @@
         {
             var result = await DocumentService.DeleteAsync(_deleteTarget.Id);
 
-            if (workspaceVersion != TenantContext.SelectionVersion)
+            if (workspaceVersion != AccessVersion)
             {
                 return;
             }
@@ -1548,7 +1554,7 @@
         }
         finally
         {
-            if (workspaceVersion == TenantContext.SelectionVersion)
+            if (workspaceVersion == AccessVersion)
             {
                 _isDeleting = false;
             }
@@ -1656,6 +1662,7 @@
         _disposed = true;
         Loc.Changed -= HandleLanguageChanged;
         TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        DemoSession.SessionChanged -= HandleWorkspaceChanged;
         _searchCts?.Cancel();
         _searchCts?.Dispose();
         _listCts?.Cancel();
