@@ -162,7 +162,8 @@ Middleware pipeline (`Program.cs`):
 | `/chat` | `Pages/Chat/Chat.razor` | `MainLayout` | `[Authorize]` + workspace gate | RAG chat with SSE streaming; gated by active workspace selection |
 | `/account` | `Pages/Account.razor` | `MainLayout` | `[Authorize]` | Signed-in identity, active/available workspaces, switch action, create organization form; noindex |
 | `/organization` | `Pages/Organization.razor` | `MainLayout` | `[Authorize]` | Active organization summary, member list/add/remove and conditional role editing; uses `WorkspaceStatePanel` when no workspace; noindex |
-| `/usage` | `Pages/Usage.razor` | `MainLayout` | `[Authorize]` | Plan, serviceability, limits and usage with unavailable/exhausted states and Jalali dates; uses `WorkspaceStatePanel` when no workspace; noindex |
+| `/usage` | `Pages/Usage.razor` | `MainLayout` | `[Authorize]` | Subscription dashboard (plan/type/state/dates/billing period/source/latest purchase), serviceability, six quota dimensions with percentage/exhausted states and Jalali dates; uses `WorkspaceStatePanel` when no workspace; noindex |
+| `/plans` | `Pages/Plans.razor` | `MainLayout` | `[Authorize]` + workspace gate | Live plan catalog, plan comparison, default/current highlighting, Free/Paid confirmation + simulated Mock Payment purchase workflow, Demo plan information, workspace owner gating; uses `WorkspaceStatePanel` when no workspace; noindex |
 | `/counter` | `Pages/Counter.razor` | `MainLayout` | `[Authorize]` | Template page (legacy) |
 | `/weather` | `Pages/Weather.razor` | `MainLayout` | `[Authorize]` | Template page (legacy) |
 | `/not-found` | `Pages/NotFound.razor` | `MainLayout` | Public | Status-code re-execute target |
@@ -174,6 +175,8 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 > the `MainLayout` header; `/documents` and `/chat` are gated by `MainLayout` until a workspace is
 > selected. `/account`, `/organization` and `/usage` are authenticated pages added in Task 1.4;
 > `/organization` and `/usage` render `WorkspaceStatePanel` when no workspace is active.
+> **Task 1.8** added `/plans` (also uses `WorkspaceStatePanel` when no workspace) and expanded
+> `/usage` with the subscription dashboard and six-dimension quota UX.
 > **Not yet implemented:** account security (change password/logout all), platform plan/role/user
 > administration screens, and organization settings (Backend has no such endpoints). Any new
 > private route must also be added to `SeoCatalog`, `robots.txt` and localization resources per
@@ -229,8 +232,15 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
   (`WorkspacesAsync`, Task 1.2), documents (list/details/update/delete via generated client; upload
   via `IDocumentUploadApi`, Task 1.3), chat (list/details/stream), account/organization/usage
   (`TenantsAsync`, `MembersGETAsync`/`POST`/`DELETE`, `RolesPUT2Async`, `RolesGETAsync` for the
-  role catalog, `Limits2Async`, `UsageAsync`; Task 1.4). Chat streaming uses a custom SSE client
-  because the generated `ChatStreamAsync` discards the response body.
+  role catalog, `Limits2Async`, `UsageAsync`; Task 1.4), and plans/purchases/subscription
+  (`PlansGETAsync` → `GET api/account/plans`; `PurchasesPOSTAsync` → `POST api/account/purchases`;
+  `PurchasesGETAsync` → `GET api/account/purchases/{id}`; `SubscriptionGETAsync` →
+  `GET api/account/workspaces/current/subscription`; Task 1.8). Chat streaming uses a custom SSE
+  client because the generated `ChatStreamAsync` discards the response body.
+- **Task 1.8 contract check:** the generated client already contained the Task 1.6/1.7 plan,
+  purchase, subscription and `QuotaExceededDetail` DTOs/operations; live Swagger at
+  `https://localhost:7189/swagger/v1/swagger.json` was compared with the generated operations and
+  no regeneration or generated-file edits were required.
 - **Generated operations not used by the app:** `DocumentsPOSTAsync` (replaced by the upload
   adapter, §5.7), `CurrentAsync` (workspace selection is validated against the workspace list),
   account security (`LogoutAllAsync`, `ChangePasswordAsync`), platform plans/limits/subscriptions/
@@ -262,8 +272,10 @@ Unknown routes render `Pages/NotFound` (set as `NotFoundPage` on the `Router`).
 | `ITenantSelection` → `TenantSelectionState` | scoped | Minimal active tenant GUID read by the HTTP handler (breaks DI cycle); updated only by `TenantContextService` |
 | `IAccountService` → `AccountService` | scoped | Create-organization use case (`POST api/tenants`) with local name validation and error mapping |
 | `IOrganizationService` → `OrganizationService` | scoped | Member list/add/role-replace/remove and assignable-role catalog (GET roles filtered to Backend tenant-role policy); localized error mapping |
-| `IPlanUsageService` → `PlanUsageService` | scoped | Tenant limits (`Limits2Async`) and usage (`UsageAsync`) reads with error mapping |
-| `WorkspaceRoles` / `AccountFormat` | static | Organization/role helpers and display formatting (labels, bytes/counts, Jalali/Gregorian Asia/Tehran dates) |
+| `IPlanUsageService` → `PlanUsageService` | scoped | Tenant limits (`Limits2Async`) and usage (`UsageAsync`) reads with error/quota mapping |
+| `ISubscriptionService` → `SubscriptionService` | scoped | Plan catalog (`PlansGETAsync`), workspace subscription (`SubscriptionGETAsync`), purchase (`PurchasesPOSTAsync`), purchase details (`PurchasesGETAsync`) with local validation, envelope/exception/quota mapping |
+| `ISubscriptionNotifier` → `SubscriptionNotifier` | scoped | Circuit-local `Changed` signal fired after a successful activation/purchase; Usage reloads subscription/limits/usage |
+| `WorkspaceRoles` / `AccountFormat` / `QuotaExceededParser` | static | Organization/role helpers; display formatting (labels, plan/subscription/purchase/period/bytes/counts, Jalali/Gregorian Asia/Tehran dates); structured quota JSON parsing from Backend envelopes/exceptions |
 
 No component performs HTTP directly; components call services.
 
@@ -277,14 +289,17 @@ No component performs HTTP directly; components call services.
   Workspace Integration (Task 1.2)" for the capability mapping, roadmap and live verification table.
 - **Tenant-aware API shift:** all document routes (`api/documents*`), all chat routes
   (`api/Chat/*`), current workspace (`api/account/workspaces/current`), limits/usage
-  (`api/account/workspaces/current/limits`, `.../usage`) and organization member routes
-  (`api/tenants/current/members*`) are `[RequireTenantContext]`. They require the
-  **`X-Tenant-Id`** header carrying the workspace `PublicId` (GUID). Missing/malformed selection →
-  `400`; unusable/foreign workspace → `404`.
-- **Tenant-independent API surface:** `api/auth/*`, `api/account/workspaces` (discovery),
-  `POST api/tenants` (create organization), `api/platform/*`, `api/roles`, `api/permissions`,
-  `api/users` and debug `api/test/*`. A present header is still resolved on these routes, so do not
-  send a stale selection to them.
+  (`api/account/workspaces/current/limits`, `.../usage`), current subscription
+  (`api/account/workspaces/current/subscription`), purchases (`api/account/purchases`,
+  `api/account/purchases/{id}`) and organization member routes
+  (`api/tenants/current/members*`) require the **`X-Tenant-Id`** header carrying the workspace
+  `PublicId` (GUID). Missing/malformed selection → `400`; unusable/foreign workspace → `404`.
+- **Tenant-independent API surface:** `api/auth/*`, `GET api/account/plans` (Task 1.8),
+  `GET api/account/workspaces` (discovery), `POST api/tenants` (create organization),
+  `api/platform/*`, `api/roles`, `api/permissions`, `api/users` and debug `api/test/*`. A present
+  header is still resolved on these routes, so do not send a stale selection to them.
+  `TenantRequestClassifier` classifies `GET api/account/plans` as tenant-independent and
+  `api/account/purchases*`/`api/account/workspaces/current*` as tenant-required.
 - **Workspace/identity model:** `GET api/account/workspaces` returns active memberships/tenants
   (`TenantPublicId`, `Name`, `TenantType`, `TenantStatus`, `MembershipStatus`, `IsOwner`,
   `IsPersonal`, `Roles`) and may be empty; `GET api/account/workspaces/current` requires the header.
@@ -587,6 +602,81 @@ No component performs HTTP directly; components call services.
   event; Q&A not document-scoped; Analysis/KeyPoints unimplemented (501); history request body is
   limited to messages currently loaded in the UI page.
 
+### 5.10 Plans, subscription, purchase and quota architecture (Task 1.8)
+
+- **Service/API integration:** `ISubscriptionService`/`SubscriptionService` wraps the generated
+  operations without modifying generated files: `PlansGETAsync` (`GET api/account/plans`,
+  tenant-independent — no `X-Tenant-Id`), `SubscriptionGETAsync`
+  (`GET api/account/workspaces/current/subscription`, tenant-scoped), `PurchasesPOSTAsync`
+  (`POST api/account/purchases` with non-null `PlanCode` and optional idempotency key,
+  tenant-scoped) and `PurchasesGETAsync` (`GET api/account/purchases/{id}`, tenant-scoped). Local
+  validation rejects blank plan codes and over-long idempotency keys; envelope, API-exception,
+  tenant-required, cancellation, timeout, transport and unexpected errors map to `AccountResult`
+  with localized messages and optional `QuotaExceededDetail`. `SubscriptionNotifier` broadcasts
+  successful activations/purchases so `/usage` reloads.
+- **Plan catalog UX (`/plans`):** requires an active workspace (`WorkspaceStatePanel` otherwise),
+  loads catalog + subscription concurrently with CTS and selection/load version guards. All plans
+  from Backend are rendered (cards + comparison table) with name, description, type badge
+  (Free/Demo/Paid), code, price/currency, billing period/months, validity duration, configured
+  rules/legacy limits for all six dimensions, current-plan badge, default-selection badge, and
+  Demo session notes. No price or quota is hardcoded. Provisional test/demo pricing and simulated
+  payment notices are always visible. **Default selection:** first plan with
+  `IsDefaultSelection=true`; otherwise Free if present, then a purchasable Paid plan, then first
+  plan; selection is purely UI state and never sends a request until confirmation. Current plan
+  matching compares `PlanCatalogItemModel.Code` with `CurrentSubscriptionModel.PlanCode`.
+- **Activation/purchase workflow:** selecting a plan shows a summary; activation opens a
+  confirmation dialog (focus moved to the dialog, Escape closes when not submitting). Free plans
+  use the same `POST api/account/purchases` contract (no fake payment transaction). Paid plans
+  require the Backend plan flags/pricing (`IsPurchasable`, price > 0, currency, billing period and
+  months) only as UI gating; the confirmation explicitly labels the Mock Payment/simulated test
+  transaction; Backend remains authoritative. Demo plans are displayed with available
+  session/interval rules but are never purchasable from the frontend (Backend rejects Demo
+  purchases). Non-owner members and Demo workspaces are blocked in UI with clear reasons.
+  An in-flight flag disables repeated submit, a stable idempotency key is generated per
+  confirmation, and the result is fetched again through `GET purchases/{id}` when possible.
+  Purchase statuses `Pending=1`, `Succeeded=2`, `Failed=3`, `Cancelled=4`, `Expired=5` each render
+  distinct result panels; success is shown only when the Backend response has `isSuccess=true`
+  and status `Succeeded`; failed/cancelled/expired states show Backend failure fields and never
+  claim activation. On success, catalog/subscription reload and `SubscriptionNotifier` fires.
+- **Subscription dashboard (`/usage`):** loads limits, usage, subscription (tenant-scoped) and
+  catalog (tenant-independent, best-effort for plan billing metadata) concurrently; if the
+  subscription has `LatestPurchasePublicId`, `GET purchases/{id}` loads full latest-purchase
+  details. Displays plan name/code/type, subscription state (Free/Active/Pending/Suspended/
+  Cancelled/Expired/Demo/Unavailable), serviceability from Backend, starts/ends dates (or no
+  expiration), billing period from matched catalog plan/latest purchase, source, latest purchase
+  status/details, and action link to `/plans` labeled per state (view/upgrade/change/renew).
+  Non-serviceable states show explanations and never assume paid features.
+- **Quota dimensions and errors:** `/usage` renders all six dimensions from Backend
+  (`MaxDocuments=1`, `MaxFileSizeBytes=2`, `MaxTotalStorageBytes=3`, `MaxMembers=4`,
+  `MaxChatMessages=5`, `MaxDocumentUploads=6`), including multiple rules per dimension, used/limit/
+  remaining, percentage badge, ARIA progress bar, period/start/end/next-reset, clamped maximum,
+  zero/unavailable notes (non-positive or unserviceable = unavailable, never unlimited) and
+  exhausted explanation with upgrade/renew link. `QuotaExceededParser` reads the additive
+  `quota` object from envelopes and API exception bodies; `AccountResult`, `DocumentResult`,
+  `ChatResult`, `ChatServiceException`, `ChatStreamingException`, `DocumentUploadApiResult`
+  preserve it. Shared `Components/Account/QuotaExceededNotice` displays localized dimension,
+  used/limit/remaining, period/reset, recommended action and a `/plans` action; integrated into
+  document upload (200 envelope), organization add-member, chat stream (409 envelope) and
+  usage/subscription load errors; generic messages are suppressed when quota details exist.
+  Non-quota error handling is unchanged.
+- **Workspace isolation:** `/plans` and `/usage` subscribe to `ITenantContext.ActiveWorkspaceChanged`;
+  both cancel in-flight CTS, increment load/selection versions, clear previous workspace
+  plans/subscription/latest purchase/limits/usage/errors/confirmation/result state and reload only
+  for the new workspace; stale responses are discarded. `TenantRequestClassifier` adds
+  `GET api/account/plans` as tenant-independent and `api/account/purchases*` as tenant-required;
+  existing workspace-scoped header propagation is preserved.
+- **Localization/theme/SEO:** all new strings are in neutral and Persian `.resx` files (840 keys
+  each, parity verified); new CSS uses the shared `--ra-*` theme tokens, logical layout and
+  responsive breakpoints for RTL/LTR and light/dark. `NavMenu` has a Plans link, Account card
+  links to plans, `SeoCatalog` includes `/plans` noindex/nofollow and `robots.txt` disallows
+  `/plans`.
+- **Backend contract notes (no Backend changes):** live catalog currently exposes no Demo duration
+  or expiry timestamp fields (only rule periods/intervals), so the UI shows the available Demo
+  session rules and explicitly notes that no fixed expiry is returned. Live `ra-basic`/`ra-high`
+  Paid plans have zero price/unset billing/purchasable=false, so the UI disables them and live Paid
+  Mock Payment purchase remains pending until those plans are configured with pricing through
+  supported platform APIs; no Demo plan is currently in the catalog.
+
 ---
 
 ## 6. Authentication flow
@@ -798,20 +888,21 @@ No component performs HTTP directly; components call services.
   assets are present.
 - **Login/Register:** unique titles and descriptions, `meta name="robots" content="noindex, follow"`,
   no canonical / Open Graph.
-- **Authenticated pages** (`/home`, `/chat`, `/documents`, `/counter`, `/weather`) and system pages
-  (`/not-found`, `/Error`): `noindex, nofollow`, no descriptions/canonical/OG, no user-specific
-  metadata. Unknown paths fall back to `noindex, nofollow`.
+- **Authenticated pages** (`/home`, `/chat`, `/documents`, `/account`, `/organization`, `/usage`,
+  `/plans`, `/counter`, `/weather`) and system pages (`/not-found`, `/Error`): `noindex, nofollow`,
+  no descriptions/canonical/OG, no user-specific metadata. Unknown paths fall back to `noindex,
+  nofollow`.
 - Metadata is Persian to match the current Persian page content (localization of page content is
   still incomplete); `og:locale` is `fa_IR`. Root `lang`/`dir` continue to be managed by Task 0.2.
 
 ### 9.3 robots.txt and sitemap
 
 - `wwwroot/robots.txt`: allows `/`, disallows authenticated/system routes (`/home`, `/chat`,
-  `/documents`, `/counter`, `/weather`, `/not-found`, `/Error`), and intentionally leaves `/login`
-  and `/register` crawlable so crawlers can read their `noindex` directives. It is not access
-  control. The `Sitemap:` line is left as a commented placeholder because the absolute domain is
-  not configured by default; add `Sitemap: https://<domain>/sitemap.xml` after configuring
-  `Seo:PublicBaseUrl`.
+  `/documents`, `/account`, `/organization`, `/usage`, `/plans`, `/counter`, `/weather`,
+  `/not-found`, `/Error`), and intentionally leaves `/login` and `/register` crawlable so crawlers
+  can read their `noindex` directives. It is not access control. The `Sitemap:` line is left as a
+  commented placeholder because the absolute domain is not configured by default; add
+  `Sitemap: https://<domain>/sitemap.xml` after configuring `Seo:PublicBaseUrl`.
 - `/sitemap.xml` (minimal endpoint in `Program.cs`): when `Seo:PublicBaseUrl` is configured,
   returns `application/xml` with absolute URLs for `SeoCatalog.Pages.Where(Indexable)` — currently
   only `/`. Authenticated pages, Login/Register and user-specific URLs are never included. When
@@ -826,7 +917,7 @@ No component performs HTTP directly; components call services.
 |---|---|---|
 | Public, indexable | `/` | title, description, OG, canonical/og:url only when `Seo:PublicBaseUrl` set; in sitemap when configured |
 | Public auth pages, `noindex` | `/login`, `/register` | unique title/description, `noindex, follow`; not in sitemap; not disallowed in robots.txt |
-| Private (auth required) | `/home`, `/chat`, `/documents`, `/counter`, `/weather` | `noindex, nofollow`; disallowed in robots.txt; not in sitemap |
+| Private (auth required) | `/home`, `/chat`, `/documents`, `/account`, `/organization`, `/usage`, `/plans`, `/counter`, `/weather` | `noindex, nofollow`; disallowed in robots.txt; not in sitemap |
 | System | `/not-found`, `/Error`, unknown paths | `noindex, nofollow`; disallowed/fallback |
 
 Any SEO change must first evaluate the rendering constraint (§2) and be approved; see

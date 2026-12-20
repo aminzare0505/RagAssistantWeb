@@ -39,6 +39,11 @@ public static class TenantRequestClassifier
             return TenantRequestKind.TenantIndependent;
         }
 
+        if (method == HttpMethod.Get && path.Equals("api/account/plans", StringComparison.Ordinal))
+        {
+            return TenantRequestKind.TenantIndependent;
+        }
+
         if (method == HttpMethod.Post && path.Equals("api/tenants", StringComparison.Ordinal))
         {
             return TenantRequestKind.TenantIndependent;
@@ -47,6 +52,7 @@ public static class TenantRequestClassifier
         if (IsExactOrChild(path, "api/documents")
             || IsExactOrChild(path, "api/chat")
             || IsExactOrChild(path, "api/account/workspaces/current")
+            || IsExactOrChild(path, "api/account/purchases")
             || IsExactOrChild(path, "api/tenants/current/members"))
         {
             return TenantRequestKind.TenantRequired;

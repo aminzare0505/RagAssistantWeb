@@ -3,6 +3,8 @@
 @implements IDisposable
 @inject ITenantContext TenantContext
 @inject IPlanUsageService PlanUsageService
+@inject ISubscriptionService SubscriptionService
+@inject ISubscriptionNotifier SubscriptionNotifier
 @inject LocalizationService Loc
 
 <div class="usage-page">
@@ -13,6 +15,7 @@
             <p class="usage-subtitle">@Loc["Usage.Subtitle"]</p>
         </div>
         <div class="usage-header-actions">
+            <a class="usage-button is-primary" href="plans">@Loc["Usage.ManagePlan"]</a>
             <button type="button" class="usage-button is-ghost" @onclick="LoadAsync" disabled="@_loading">
                 @Loc["Usage.Refresh"]
             </button>
@@ -49,7 +52,7 @@
             </section>
         }
 
-        @if (_loading && _limits is null && _usage is null)
+        @if (_loading && _limits is null && _usage is null && _subscription is null)
         {
             <section class="usage-card usage-loading" role="status">
                 <span class="spinner-border" aria-hidden="true"></span>
@@ -74,6 +77,18 @@
         }
         else
         {
+            @if (_limitsQuota is not null)
+            {
+                <QuotaExceededNotice Quota="_limitsQuota" Message="@_limitsQuotaMessage" />
+            }
+            @if (_usageQuota is not null)
+            {
+                <QuotaExceededNotice Quota="_usageQuota" Message="@_usageQuotaMessage" />
+            }
+            @if (_subscriptionQuota is not null)
+            {
+                <QuotaExceededNotice Quota="_subscriptionQuota" Message="@_subscriptionQuotaMessage" />
+            }
             @if (_limitsError is not null)
             {
                 <div class="usage-alert is-error" role="alert">@_limitsError</div>
@@ -82,6 +97,166 @@
             {
                 <div class="usage-alert is-error" role="alert">@_usageError</div>
             }
+
+            <section class="usage-card usage-subscription-card">
+                <div class="usage-section-head">
+                    <div>
+                        <h2>@Loc["Usage.SubscriptionTitle"]</h2>
+                        <p class="usage-card-text">@Loc["Usage.SubscriptionDescription"]</p>
+                    </div>
+                    <div class="usage-form-actions">
+                        <a class="usage-button is-primary is-small" href="plans">@SubscriptionActionLabel()</a>
+                    </div>
+                </div>
+
+                @if (_subscriptionError is not null)
+                {
+                    <div class="usage-alert is-error" role="alert">@_subscriptionError</div>
+                }
+
+                @if (_subscription is not { } subscription)
+                {
+                    @if (!_loading)
+                    {
+                        <p class="usage-hint">@Loc["Usage.SubscriptionUnavailable"]</p>
+                    }
+                }
+                else
+                {
+                    var stateClass = SubscriptionStateCss(subscription.SubscriptionState);
+
+                    <div class="usage-sub-status-row">
+                        <span class="usage-badge @stateClass">@AccountFormat.SubscriptionStateLabel(subscription.SubscriptionState, Loc)</span>
+                        @if (subscription.IsServiceable)
+                        {
+                            <span class="usage-badge is-ready">@Loc["Usage.Serviceable"]</span>
+                        }
+                        else
+                        {
+                            <span class="usage-badge is-unavailable">@Loc["Usage.NotServiceable"]</span>
+                        }
+                        <span class="usage-badge is-type">@AccountFormat.PlanTypeLabel(subscription.PlanType, Loc)</span>
+                    </div>
+
+                    <dl class="usage-facts">
+                        <dt>@Loc["Usage.PlanName"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(subscription.PlanName) ? Loc["Usage.PlanUnavailable"] : subscription.PlanName)</dd>
+
+                        <dt>@Loc["Usage.PlanCode"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(subscription.PlanCode) ? Loc["Common.Unavailable"] : subscription.PlanCode)</dd>
+
+                        <dt>@Loc["Usage.PlanType"]</dt>
+                        <dd>@AccountFormat.PlanTypeLabel(subscription.PlanType, Loc)</dd>
+
+                        <dt>@Loc["Usage.SubscriptionStatus"]</dt>
+                        <dd>@AccountFormat.SubscriptionStateLabel(subscription.SubscriptionState, Loc)</dd>
+
+                        <dt>@Loc["Usage.ActivationDate"]</dt>
+                        <dd>
+                            @(subscription.StartsAtUtc is not null
+                                ? AccountFormat.Date(subscription.StartsAtUtc, Loc)
+                                : Loc["Common.Unavailable"])
+                        </dd>
+
+                        <dt>@Loc["Usage.ExpirationDate"]</dt>
+                        <dd>
+                            @(subscription.EndsAtUtc is not null
+                                ? AccountFormat.Date(subscription.EndsAtUtc, Loc)
+                                : Loc["Usage.NoExpiration"])
+                        </dd>
+
+                        <dt>@Loc["Usage.BillingPeriod"]</dt>
+                        <dd>@CurrentPlanBillingPeriodLabel(subscription)</dd>
+
+                        <dt>@Loc["Usage.SubscriptionSource"]</dt>
+                        <dd>@AccountFormat.SubscriptionSourceLabel(subscription.SubscriptionSource, Loc)</dd>
+
+                        @if (subscription.LatestPurchasePublicId is { } latestId && latestId != Guid.Empty)
+                        {
+                            <dt>@Loc["Usage.LatestPurchase"]</dt>
+                            <dd>
+                                <code>@latestId</code>
+                                <span class="usage-badge @PurchaseStatusBadgeCss(subscription.LatestPurchaseStatus)">
+                                    @AccountFormat.PurchaseStatusLabel(subscription.LatestPurchaseStatus, Loc)
+                                </span>
+                            </dd>
+                        }
+                    </dl>
+
+                    @if (!string.IsNullOrWhiteSpace(SubscriptionStateNotice(subscription)))
+                    {
+                        <div class="usage-alert is-warning" role="status">@SubscriptionStateNotice(subscription)</div>
+                    }
+                }
+
+                @if (_subscription?.LatestPurchasePublicId is { } latestPurchaseId && latestPurchaseId != Guid.Empty)
+                {
+                    <div class="usage-latest-purchase">
+                        <h3>@Loc["Usage.LatestPurchaseTitle"]</h3>
+                        @if (_latestPurchase is { } purchase)
+                        {
+                            <dl class="usage-facts is-compact">
+                                <dt>@Loc["Usage.PurchaseId"]</dt>
+                                <dd><code>@purchase.PublicId</code></dd>
+
+                                <dt>@Loc["Usage.PurchaseStatus"]</dt>
+                                <dd>@AccountFormat.PurchaseStatusLabel(purchase.Status, Loc)</dd>
+
+                                <dt>@Loc["Usage.PurchasePlan"]</dt>
+                                <dd>
+                                    @(string.IsNullOrWhiteSpace(purchase.PlanName) ? Loc["Common.Unavailable"] : purchase.PlanName)
+                                    @if (!string.IsNullOrWhiteSpace(purchase.PlanCode))
+                                    {
+                                        <span class="usage-muted"> (@purchase.PlanCode)</span>
+                                    }
+                                </dd>
+
+                                <dt>@Loc["Usage.PurchaseAmount"]</dt>
+                                <dd>@AccountFormat.PlanPriceText(purchase.PriceAmount, purchase.Currency, Loc)</dd>
+
+                                <dt>@Loc["Usage.BillingPeriod"]</dt>
+                                <dd>@AccountFormat.BillingPeriodLabel(purchase.BillingPeriodType, purchase.BillingPeriodMonths, Loc)</dd>
+
+                                <dt>@Loc["Usage.PurchaseProvider"]</dt>
+                                <dd>@(string.IsNullOrWhiteSpace(purchase.PaymentProvider) ? Loc["Common.Unavailable"] : purchase.PaymentProvider)</dd>
+
+                                <dt>@Loc["Usage.PurchaseTestTransaction"]</dt>
+                                <dd>@(purchase.IsTestTransaction ? Loc["Plans.TestTransaction.Yes"] : Loc["Plans.TestTransaction.No"])</dd>
+
+                                <dt>@Loc["Usage.PurchaseCreatedAt"]</dt>
+                                <dd>@AccountFormat.Date(purchase.CreatedAtUtc, Loc)</dd>
+
+                                @if (purchase.CompletedAtUtc is not null)
+                                {
+                                    <dt>@Loc["Usage.PurchaseCompletedAt"]</dt>
+                                    <dd>@AccountFormat.Date(purchase.CompletedAtUtc, Loc)</dd>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(purchase.FailureMessage))
+                                {
+                                    <dt>@Loc["Usage.PurchaseFailure"]</dt>
+                                    <dd>@purchase.FailureMessage</dd>
+                                }
+                            </dl>
+                        }
+                        else
+                        {
+                            <p class="usage-hint">
+                                @if (_subscription is { } subSummary)
+                                {
+                                    @Loc["Usage.LatestPurchaseSummary",
+                                        subSummary.LatestPurchasePublicId,
+                                        AccountFormat.PurchaseStatusLabel(subSummary.LatestPurchaseStatus, Loc)]
+                                }
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(_latestPurchaseError))
+                            {
+                                <p class="usage-hint">@_latestPurchaseError</p>
+                            }
+                        }
+                    </div>
+                }
+            </section>
 
             <section class="usage-card">
                 <h2>@Loc["Usage.PlanTitle"]</h2>
@@ -175,6 +350,10 @@
                                     {
                                         <span class="usage-badge is-ready">@Loc["Usage.Available"]</span>
                                     }
+                                    @if (progressKnown)
+                                    {
+                                        <span class="usage-badge is-percent">@Loc["Usage.PercentUsed", ProgressPercent(row)]</span>
+                                    }
                                     @if (row.Source is { } source)
                                     {
                                         <span class="usage-badge">@AccountFormat.SourceLabel(source, Loc)</span>
@@ -210,9 +389,23 @@
                                           style="@ProgressStyle(row)"></span>
                                 </div>
                             }
+                            else if (!limitKnown)
+                            {
+                                <p class="usage-row-note">
+                                    @(row.IsServiceable ? Loc["Usage.ZeroLimitNote"] : Loc["Usage.UnavailableQuotaNote"])
+                                </p>
+                            }
                             else
                             {
                                 <p class="usage-row-note">@Loc["Usage.ProgressUnavailableNote"]</p>
+                            }
+
+                            @if (exhausted)
+                            {
+                                <div class="usage-row-exhausted" role="status">
+                                    <p>@ExhaustedExplanation(row)</p>
+                                    <a class="usage-button is-primary is-small" href="plans">@Loc["Usage.Action.UpgradeOrRenew"]</a>
+                                </div>
                             }
 
                             <div class="usage-row-meta">
@@ -249,9 +442,20 @@
     private bool _disposed;
     private EffectiveLimitsModel? _limits;
     private TenantUsageModel? _usage;
+    private CurrentSubscriptionModel? _subscription;
+    private PurchaseModel? _latestPurchase;
+    private IReadOnlyList<PlanCatalogItemModel> _catalog = [];
     private bool _loading;
     private string? _limitsError;
     private string? _usageError;
+    private string? _subscriptionError;
+    private string? _latestPurchaseError;
+    private QuotaExceededDetail? _limitsQuota;
+    private string? _limitsQuotaMessage;
+    private QuotaExceededDetail? _usageQuota;
+    private string? _usageQuotaMessage;
+    private QuotaExceededDetail? _subscriptionQuota;
+    private string? _subscriptionQuotaMessage;
     private int _loadVersion;
     private CancellationTokenSource? _loadCts;
 
@@ -259,13 +463,17 @@
         ? _limits!.PlanName
         : !string.IsNullOrWhiteSpace(_usage?.PlanName)
             ? _usage!.PlanName
-            : null;
+            : !string.IsNullOrWhiteSpace(_subscription?.PlanName)
+                ? _subscription!.PlanName
+                : null;
 
     private string? PlanCode => !string.IsNullOrWhiteSpace(_limits?.PlanCode)
         ? _limits!.PlanCode
         : !string.IsNullOrWhiteSpace(_usage?.PlanCode)
             ? _usage!.PlanCode
-            : null;
+            : !string.IsNullOrWhiteSpace(_subscription?.PlanCode)
+                ? _subscription!.PlanCode
+                : null;
 
     private bool? Serviceable
     {
@@ -332,6 +540,7 @@
     {
         Loc.Changed += HandleChanged;
         TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+        SubscriptionNotifier.Changed += HandleSubscriptionChanged;
 
         if (TenantContext.ActiveTenantPublicId is not null)
         {
@@ -357,6 +566,16 @@
         _ = InvokeAsync(HandleWorkspaceChangedAsync);
     }
 
+    private void HandleSubscriptionChanged()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(LoadAsync);
+    }
+
     private async Task HandleWorkspaceChangedAsync()
     {
         if (_disposed)
@@ -368,9 +587,20 @@
         _loadVersion++;
         _limits = null;
         _usage = null;
+        _subscription = null;
+        _latestPurchase = null;
+        _catalog = [];
         _loading = false;
         _limitsError = null;
         _usageError = null;
+        _subscriptionError = null;
+        _latestPurchaseError = null;
+        _limitsQuota = null;
+        _limitsQuotaMessage = null;
+        _usageQuota = null;
+        _usageQuotaMessage = null;
+        _subscriptionQuota = null;
+        _subscriptionQuotaMessage = null;
         StateHasChanged();
 
         if (!_disposed && TenantContext.ActiveTenantPublicId is not null)
@@ -401,11 +631,21 @@
         _loading = true;
         _limitsError = null;
         _usageError = null;
+        _subscriptionError = null;
+        _latestPurchaseError = null;
+        _limitsQuota = null;
+        _limitsQuotaMessage = null;
+        _usageQuota = null;
+        _usageQuotaMessage = null;
+        _subscriptionQuota = null;
+        _subscriptionQuotaMessage = null;
         StateHasChanged();
 
         var limitsTask = PlanUsageService.GetLimitsAsync(cts.Token);
         var usageTask = PlanUsageService.GetUsageAsync(cts.Token);
-        await Task.WhenAll(limitsTask, usageTask);
+        var subscriptionTask = SubscriptionService.GetSubscriptionAsync(cts.Token);
+        var catalogTask = SubscriptionService.GetPlansAsync(cts.Token);
+        await Task.WhenAll(limitsTask, usageTask, subscriptionTask, catalogTask);
 
         if (_disposed
             || version != _loadVersion
@@ -414,8 +654,6 @@
         {
             return;
         }
-
-        _loading = false;
 
         var limitsResult = limitsTask.Result;
 
@@ -426,7 +664,16 @@
         else
         {
             _limits = null;
-            _limitsError = limitsResult.Message ?? Loc["Usage.Msg.LimitsLoadFailed"];
+
+            if (limitsResult.Quota is not null)
+            {
+                _limitsQuota = limitsResult.Quota;
+                _limitsQuotaMessage = limitsResult.Message;
+            }
+            else
+            {
+                _limitsError = limitsResult.Message ?? Loc["Usage.Msg.LimitsLoadFailed"];
+            }
         }
 
         var usageResult = usageTask.Result;
@@ -438,8 +685,71 @@
         else
         {
             _usage = null;
-            _usageError = usageResult.Message ?? Loc["Usage.Msg.UsageLoadFailed"];
+
+            if (usageResult.Quota is not null)
+            {
+                _usageQuota = usageResult.Quota;
+                _usageQuotaMessage = usageResult.Message;
+            }
+            else
+            {
+                _usageError = usageResult.Message ?? Loc["Usage.Msg.UsageLoadFailed"];
+            }
         }
+
+        var subscriptionResult = subscriptionTask.Result;
+
+        if (subscriptionResult.IsSuccess && subscriptionResult.Value is not null)
+        {
+            _subscription = subscriptionResult.Value;
+            _subscriptionError = null;
+        }
+        else
+        {
+            _subscription = null;
+
+            if (subscriptionResult.Quota is not null)
+            {
+                _subscriptionQuota = subscriptionResult.Quota;
+                _subscriptionQuotaMessage = subscriptionResult.Message;
+            }
+            else
+            {
+                _subscriptionError = subscriptionResult.Message ?? Loc["Usage.Msg.SubscriptionLoadFailed"];
+            }
+        }
+
+        var catalogResult = catalogTask.Result;
+        _catalog = catalogResult.IsSuccess && catalogResult.Value is not null
+            ? catalogResult.Value.ToArray()
+            : [];
+
+        _latestPurchase = null;
+        _latestPurchaseError = null;
+
+        if (_subscription?.LatestPurchasePublicId is { } purchaseId && purchaseId != Guid.Empty)
+        {
+            var purchaseResult = await SubscriptionService.GetPurchaseAsync(purchaseId, cts.Token);
+
+            if (_disposed
+                || version != _loadVersion
+                || workspaceVersion != TenantContext.SelectionVersion
+                || TenantContext.ActiveTenantPublicId is null)
+            {
+                return;
+            }
+
+            if (purchaseResult.IsSuccess && purchaseResult.Value is not null)
+            {
+                _latestPurchase = purchaseResult.Value;
+            }
+            else
+            {
+                _latestPurchaseError = purchaseResult.Message ?? Loc["Usage.Msg.LatestPurchaseLoadFailed"];
+            }
+        }
+
+        _loading = false;
     }
 
     private IReadOnlyList<UsageRow> BuildRows()
@@ -481,9 +791,9 @@
                 continue;
             }
 
-            var limitInfo = limitEntries.FirstOrDefault(limit => limit.Dimension == dimension);
+            var matchingLimits = limitEntries.Where(limit => limit.Dimension == dimension).ToList();
 
-            if (limitInfo is null)
+            if (matchingLimits.Count == 0)
             {
                 rows.Add(new UsageRow
                 {
@@ -494,23 +804,26 @@
                 continue;
             }
 
-            var serviceable = _limits?.IsServiceable == true && limitInfo.Value > 0;
-
-            rows.Add(new UsageRow
+            foreach (var limitInfo in matchingLimits)
             {
-                Dimension = dimension,
-                Limit = serviceable ? limitInfo.Value : null,
-                Used = null,
-                Remaining = null,
-                IsServiceable = serviceable,
-                Source = limitInfo.Source,
-                PeriodType = limitInfo.PeriodType,
-                PeriodStart = limitInfo.PeriodStartUtc,
-                PeriodEnd = limitInfo.PeriodEndUtc,
-                NextReset = limitInfo.NextResetUtc,
-                IsClamped = limitInfo.IsClamped,
-                SystemMaximum = limitInfo.SystemMaximum,
-            });
+                var serviceable = _limits?.IsServiceable == true && limitInfo.Value > 0;
+
+                rows.Add(new UsageRow
+                {
+                    Dimension = dimension,
+                    Limit = serviceable ? limitInfo.Value : null,
+                    Used = null,
+                    Remaining = null,
+                    IsServiceable = serviceable,
+                    Source = limitInfo.Source,
+                    PeriodType = limitInfo.PeriodType,
+                    PeriodStart = limitInfo.PeriodStartUtc,
+                    PeriodEnd = limitInfo.PeriodEndUtc,
+                    NextReset = limitInfo.NextResetUtc,
+                    IsClamped = limitInfo.IsClamped,
+                    SystemMaximum = limitInfo.SystemMaximum,
+                });
+            }
         }
 
         return rows;
@@ -544,6 +857,95 @@
         return FormattableString.Invariant($"width: {percent:0.#}%");
     }
 
+    private string ExhaustedExplanation(UsageRow row)
+    {
+        var dimension = AccountFormat.DimensionLabel(row.Dimension, Loc);
+
+        return row.NextReset is not null
+            ? Loc["Usage.ExhaustedExplanationWithReset", dimension, AccountFormat.Date(row.NextReset, Loc)]
+            : Loc["Usage.ExhaustedExplanation", dimension];
+    }
+
+    private string SubscriptionActionLabel()
+    {
+        if (_subscription is not { } subscription)
+        {
+            return Loc["Usage.Action.ViewPlans"];
+        }
+
+        var state = (int)subscription.SubscriptionState;
+
+        if (state is 4 or 5 or 6)
+        {
+            return Loc["Usage.Action.RenewPlan"];
+        }
+
+        if ((int)subscription.PlanType is 1 or 3)
+        {
+            return Loc["Usage.Action.UpgradePlan"];
+        }
+
+        return subscription.IsServiceable
+            ? Loc["Usage.Action.ChangePlan"]
+            : Loc["Usage.Action.RenewPlan"];
+    }
+
+    private string CurrentPlanBillingPeriodLabel(CurrentSubscriptionModel subscription)
+    {
+        var code = subscription.PlanCode?.Trim();
+        var plan = !string.IsNullOrWhiteSpace(code)
+            ? _catalog.FirstOrDefault(item => string.Equals(item.Code?.Trim(), code, StringComparison.OrdinalIgnoreCase))
+            : null;
+
+        if (plan is not null)
+        {
+            return AccountFormat.BillingPeriodLabel(plan.BillingPeriodType, plan.BillingPeriodMonths, Loc);
+        }
+
+        if (_latestPurchase is { } purchase
+            && string.Equals(purchase.PlanCode?.Trim(), code, StringComparison.OrdinalIgnoreCase))
+        {
+            return AccountFormat.BillingPeriodLabel(purchase.BillingPeriodType, purchase.BillingPeriodMonths, Loc);
+        }
+
+        return Loc["Common.Unavailable"];
+    }
+
+    private string? SubscriptionStateNotice(CurrentSubscriptionModel subscription)
+    {
+        if (subscription.IsServiceable)
+        {
+            return null;
+        }
+
+        return (int)subscription.SubscriptionState switch
+        {
+            0 => Loc["Usage.StateNotice.Unavailable"],
+            3 => Loc["Usage.StateNotice.Pending"],
+            4 => Loc["Usage.StateNotice.Suspended"],
+            5 => Loc["Usage.StateNotice.Cancelled"],
+            6 => Loc["Usage.StateNotice.Expired"],
+            _ => Loc["Usage.UnavailableExplanation"],
+        };
+    }
+
+    private static string SubscriptionStateCss(SubscriptionState state)
+        => (int)state switch
+        {
+            1 or 2 or 7 => "is-ready",
+            3 => "is-pending",
+            4 or 5 or 6 => "is-exhausted",
+            _ => "is-unavailable",
+        };
+
+    private static string PurchaseStatusBadgeCss(PurchaseStatus status)
+        => (int)status switch
+        {
+            2 => "is-ready",
+            1 => "is-pending",
+            _ => "is-exhausted",
+        };
+
     private string WorkspaceInitial(UserWorkspaceModel workspace)
     {
         var name = WorkspaceDisplay.Name(workspace, Loc).Trim();
@@ -555,6 +957,7 @@
         _disposed = true;
         Loc.Changed -= HandleChanged;
         TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        SubscriptionNotifier.Changed -= HandleSubscriptionChanged;
         _loadCts?.Cancel();
         _loadCts?.Dispose();
     }

@@ -12,7 +12,8 @@ internal static class AccountApiResults
         string? message,
         IReadOnlyList<string>? errors,
         string fallbackMessage,
-        LocalizationService loc)
+        LocalizationService loc,
+        RagAssistant.Client.Generated.QuotaExceededDetail? quota = null)
     {
         var errorList = errors ?? [];
 
@@ -21,31 +22,38 @@ internal static class AccountApiResults
             (int)HttpStatusCode.BadRequest => AccountResult<T>.Failure(
                 First(message, loc["Account.Msg.ValidationFailed"]),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.Unauthorized => AccountResult<T>.Failure(
                 loc["Account.Msg.SessionExpired"],
                 null,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.Forbidden => AccountResult<T>.Failure(
                 loc["Account.Msg.Forbidden"],
                 null,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.NotFound => AccountResult<T>.Failure(
                 First(message, loc["Account.Msg.NotFound"]),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.Conflict => AccountResult<T>.Failure(
                 First(message, loc["Account.Msg.Conflict"]),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
             >= 500 => AccountResult<T>.Failure(
                 loc["Account.Msg.ServerError"],
                 null,
-                statusCode),
+                statusCode,
+                quota),
             _ => AccountResult<T>.Failure(
                 First(message, fallbackMessage),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
         };
     }
 

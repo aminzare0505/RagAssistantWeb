@@ -82,6 +82,13 @@ public static class SeoCatalog
         Robots: "noindex, nofollow",
         Indexable: false);
 
+    public static SeoPageMetadata Plans { get; } = new(
+        Path: "/plans",
+        Title: "طرح‌ها و خرید | RagAssistant",
+        Description: null,
+        Robots: "noindex, nofollow",
+        Indexable: false);
+
     public static SeoPageMetadata Counter { get; } = new(
         Path: "/counter",
         Title: "Counter",
@@ -129,6 +136,7 @@ public static class SeoCatalog
         Account,
         Organization,
         Usage,
+        Plans,
         Counter,
         Weather,
         Error,

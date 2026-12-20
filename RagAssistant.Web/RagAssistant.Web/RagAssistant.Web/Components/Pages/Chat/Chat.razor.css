@@ -40,6 +40,10 @@
 
 /* Header */
 
+.chat-quota-notice-wrap {
+    padding: 0 clamp(0.8rem, 2vw, 1.15rem);
+}
+
 .chat-main-header {
     display: flex;
     align-items: center;

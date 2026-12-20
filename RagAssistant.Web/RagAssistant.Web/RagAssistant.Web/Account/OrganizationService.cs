@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using RagAssistant.Client.Generated;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Tenancy;
@@ -32,7 +32,8 @@ public sealed class OrganizationService : IOrganizationService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Org.Msg.MembersLoadFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 IReadOnlyList<TenantMemberModel> members = response.Value?.ToArray() ?? [];
@@ -77,7 +78,8 @@ public sealed class OrganizationService : IOrganizationService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Org.Msg.AddMemberFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 return AccountResult<TenantMemberModel>.Success(response.Value, response.Message);
@@ -118,7 +120,8 @@ public sealed class OrganizationService : IOrganizationService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Org.Msg.UpdateRolesFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 return AccountResult<TenantMemberModel>.Success(response.Value, response.Message);
@@ -148,7 +151,8 @@ public sealed class OrganizationService : IOrganizationService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Org.Msg.RemoveMemberFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 return AccountResult<TenantMemberModel>.Success(response.Value, response.Message);
@@ -177,7 +181,8 @@ public sealed class OrganizationService : IOrganizationService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Org.Msg.RolesLoadFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 IReadOnlyList<RoleModel> roles = (response.Value.Items ?? [])
@@ -203,6 +208,7 @@ public sealed class OrganizationService : IOrganizationService
         catch (ApiException exception)
         {
             var (message, errors) = AccountApiResults.Extract(exception);
+            var quota = QuotaExceededParser.FromApiException(exception);
 
             if (exception.StatusCode != (int)HttpStatusCode.Unauthorized)
             {
@@ -216,7 +222,8 @@ public sealed class OrganizationService : IOrganizationService
                 message,
                 errors,
                 fallbackMessage,
-                _loc);
+                _loc,
+                quota);
         }
         catch (TenantContextRequiredException)
         {
@@ -277,3 +284,4 @@ public sealed class OrganizationService : IOrganizationService
         return 2;
     }
 }
+

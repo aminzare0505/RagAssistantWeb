@@ -48,11 +48,12 @@ public sealed class ChatStreamingClient : IChatStreamingClient
 
         if (!response.IsSuccessStatusCode)
         {
-            var message = await ReadErrorMessageAsync(response, cancellationToken).ConfigureAwait(false);
+            var (message, quota) = await ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
 
             throw new ChatStreamingException(
                 message ?? $"The chat request failed with HTTP {(int)response.StatusCode}.",
-                (int)response.StatusCode);
+                (int)response.StatusCode,
+                quota: quota);
         }
 
         await using var stream = await response.Content
@@ -139,7 +140,7 @@ public sealed class ChatStreamingClient : IChatStreamingClient
         hasQuery = true;
     }
 
-    private static async Task<string?> ReadErrorMessageAsync(
+    private static async Task<(string? Message, QuotaExceededDetail? Quota)> ReadErrorAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
     {
@@ -149,7 +150,7 @@ public sealed class ChatStreamingClient : IChatStreamingClient
 
             if (string.IsNullOrWhiteSpace(body))
             {
-                return null;
+                return (null, null);
             }
 
             if (body.Length > MaxErrorBodyLength)
@@ -159,11 +160,41 @@ public sealed class ChatStreamingClient : IChatStreamingClient
 
             var envelope = JsonSerializer.Deserialize<ConversationListApiResponse>(body, JsonOptions);
 
-            return string.IsNullOrWhiteSpace(envelope?.Message) ? null : envelope.Message.Trim();
+            var message = string.IsNullOrWhiteSpace(envelope?.Message) ? null : envelope.Message.Trim();
+            var quota = envelope?.Quota ?? ReadQuotaFromBody(body);
+
+            return (message, quota);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or NotSupportedException)
         {
-            return null;
+            return (null, null);
         }
+    }
+
+    private static QuotaExceededDetail? ReadQuotaFromBody(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (string.Equals(property.Name, "quota", StringComparison.OrdinalIgnoreCase)
+                    && property.Value.ValueKind == JsonValueKind.Object)
+                {
+                    return property.Value.Deserialize<QuotaExceededDetail>(JsonOptions);
+                }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
     }
 }

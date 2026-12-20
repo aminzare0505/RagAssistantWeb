@@ -1,6 +1,7 @@
-using System.Net;
+﻿using System.Net;
 using Microsoft.Extensions.Logging;
 using RagAssistant.Client.Generated;
+using RagAssistant.Web.Account;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Tenancy;
 
@@ -53,7 +54,8 @@ public sealed class DocumentService : IDocumentService
                         response?.IsSuccess == false ? response.Message : null,
                         response?.Errors,
                         response?.StatusCode,
-                        _loc["Doc.Msg.ListFailed"]);
+                        _loc["Doc.Msg.ListFailed"],
+                        response?.Quota);
                 }
 
                 return DocumentResult<DocumentDtoPagedResult>.Success(response.Value);
@@ -77,7 +79,8 @@ public sealed class DocumentService : IDocumentService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        _loc["Doc.Msg.DetailsFailed"]);
+                        _loc["Doc.Msg.DetailsFailed"],
+                        response?.Quota);
                 }
 
                 return DocumentResult<DocumentDto>.Success(response.Value);
@@ -114,14 +117,16 @@ public sealed class DocumentService : IDocumentService
                         return DocumentResult<DocumentUploadReceipt>.Failure(
                             FirstMessage(apiResult.Message, _loc["Doc.Msg.UploadFailed"]),
                             apiResult.Errors,
-                            apiResult.StatusCode);
+                            apiResult.StatusCode,
+                            apiResult.Quota);
 
                     case DocumentUploadOutcome.HttpFailure:
                         return MapHttpFailure<DocumentUploadReceipt>(
                             apiResult.StatusCode ?? 0,
                             apiResult.Message,
                             apiResult.Errors,
-                            _loc["Doc.Msg.UploadFailed"]);
+                            _loc["Doc.Msg.UploadFailed"],
+                            apiResult.Quota);
 
                     default:
                         return DocumentResult<DocumentUploadReceipt>.Failure(
@@ -169,7 +174,8 @@ public sealed class DocumentService : IDocumentService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        _loc["Doc.Msg.UpdateFailed"]);
+                        _loc["Doc.Msg.UpdateFailed"],
+                        response?.Quota);
                 }
 
                 _catalogNotifier.NotifyChanged();
@@ -194,7 +200,8 @@ public sealed class DocumentService : IDocumentService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        _loc["Doc.Msg.DeleteFailed"]);
+                        _loc["Doc.Msg.DeleteFailed"],
+                        response?.Quota);
                 }
 
                 _catalogNotifier.NotifyChanged();
@@ -252,15 +259,17 @@ public sealed class DocumentService : IDocumentService
     private DocumentResult<T> ApiFailure<T>(ApiException exception, string fallbackMessage)
     {
         var (message, errors) = ExtractEnvelope(exception);
+        var quota = QuotaExceededParser.FromApiException(exception);
 
-        return MapHttpFailure<T>(exception.StatusCode, message, errors, fallbackMessage);
+        return MapHttpFailure<T>(exception.StatusCode, message, errors, fallbackMessage, quota);
     }
 
     private DocumentResult<T> MapHttpFailure<T>(
         int statusCode,
         string? message,
         IReadOnlyList<string>? errors,
-        string fallbackMessage)
+        string fallbackMessage,
+        QuotaExceededDetail? quota = null)
     {
         var errorList = errors ?? [];
 
@@ -269,31 +278,38 @@ public sealed class DocumentService : IDocumentService
             (int)HttpStatusCode.BadRequest => DocumentResult<T>.Failure(
                 FirstMessage(message, _loc["Doc.Msg.ValidationFailed"]),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.Unauthorized => DocumentResult<T>.Failure(
                 _loc["Doc.Msg.SessionExpired"],
                 null,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.Forbidden => DocumentResult<T>.Failure(
                 _loc["Doc.Msg.Forbidden"],
                 null,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.NotFound => DocumentResult<T>.Failure(
                 FirstMessage(message, _loc["Doc.Msg.NotFound"]),
                 null,
-                statusCode),
+                statusCode,
+                quota),
             (int)HttpStatusCode.Conflict => DocumentResult<T>.Failure(
                 FirstMessage(message, _loc["Doc.Msg.Conflict"]),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
             >= 500 => DocumentResult<T>.Failure(
                 _loc["Doc.Msg.ServerError"],
                 null,
-                statusCode),
+                statusCode,
+                quota),
             _ => DocumentResult<T>.Failure(
                 FirstMessage(message, fallbackMessage),
                 errorList,
-                statusCode),
+                statusCode,
+                quota),
         };
     }
 
@@ -318,9 +334,11 @@ public sealed class DocumentService : IDocumentService
         string? message,
         ICollection<string>? errors,
         int? statusCode,
-        string fallbackMessage)
-        => MapHttpFailure<T>(statusCode ?? 0, message, ToErrors(errors), fallbackMessage);
+        string fallbackMessage,
+        QuotaExceededDetail? quota = null)
+        => MapHttpFailure<T>(statusCode ?? 0, message, ToErrors(errors), fallbackMessage, quota);
 
     private static string FirstMessage(string? message, string fallback)
         => string.IsNullOrWhiteSpace(message) ? fallback : message.Trim();
 }
+

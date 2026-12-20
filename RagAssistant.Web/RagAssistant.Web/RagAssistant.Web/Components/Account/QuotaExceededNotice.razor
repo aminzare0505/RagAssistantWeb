@@ -1,0 +1,149 @@
+@implements IDisposable
+@inject LocalizationService Loc
+
+@if (Quota is not null)
+{
+    var quota = Quota;
+    var dimensionKnown = AccountFormat.TryParseQuotaDimension(quota.Dimension, out var dimension);
+    var limitKnown = quota.Limit > 0;
+    var exhausted = quota.IsExhausted || (limitKnown && quota.CurrentUsage >= quota.Limit);
+    var dimensionLabel = AccountFormat.QuotaDimensionLabel(quota.Dimension, Loc);
+
+    <section class="quota-notice @(exhausted ? "is-exhausted" : "is-unavailable")" role="alert" aria-live="assertive">
+        <div class="quota-notice-head">
+            <span class="quota-notice-icon" aria-hidden="true">@(exhausted ? "!" : "i")</span>
+            <div class="quota-notice-heading">
+                <h3>@(exhausted ? Loc["Quota.Title.Exhausted", dimensionLabel] : Loc["Quota.Title.Unavailable", dimensionLabel])</h3>
+                @if (!string.IsNullOrWhiteSpace(Message))
+                {
+                    <p class="quota-notice-message">@Message</p>
+                }
+            </div>
+            @if (Dismissible)
+            {
+                <button type="button" class="quota-notice-dismiss" @onclick="Dismiss">
+                    @Loc["Common.Close"]
+                </button>
+            }
+        </div>
+
+        <dl class="quota-notice-facts">
+            <dt>@Loc["Quota.Dimension"]</dt>
+            <dd>@dimensionLabel</dd>
+
+            @if (limitKnown)
+            {
+                <dt>@Loc["Usage.Used"]</dt>
+                <dd>
+                    @(dimensionKnown
+                        ? AccountFormat.UsedValue(dimension, quota.CurrentUsage, Loc)
+                        : AccountFormat.FormatNumber(quota.CurrentUsage))
+                </dd>
+
+                <dt>@Loc["Usage.Limit"]</dt>
+                <dd>
+                    @(dimensionKnown
+                        ? AccountFormat.LimitValue(dimension, quota.Limit, Loc)
+                        : AccountFormat.FormatNumber(quota.Limit))
+                </dd>
+
+                <dt>@Loc["Usage.Remaining"]</dt>
+                <dd>
+                    @(dimensionKnown
+                        ? AccountFormat.UsedValue(dimension, quota.Remaining, Loc)
+                        : AccountFormat.FormatNumber(quota.Remaining))
+                </dd>
+            }
+            else
+            {
+                <dt>@Loc["Usage.Limit"]</dt>
+                <dd>@Loc["Common.Unavailable"]</dd>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(quota.PeriodType))
+            {
+                <dt>@Loc["Usage.Period"]</dt>
+                <dd>@AccountFormat.QuotaPeriodLabel(quota.PeriodType, Loc)</dd>
+            }
+
+            @if (quota.PeriodStartUtc is not null)
+            {
+                <dt>@Loc["Usage.PeriodStart"]</dt>
+                <dd>@AccountFormat.Date(quota.PeriodStartUtc, Loc)</dd>
+            }
+
+            @if (quota.PeriodEndUtc is not null)
+            {
+                <dt>@Loc["Usage.PeriodEnd"]</dt>
+                <dd>@AccountFormat.Date(quota.PeriodEndUtc, Loc)</dd>
+            }
+
+            @if (quota.NextResetUtc is not null)
+            {
+                <dt>@Loc["Usage.NextReset"]</dt>
+                <dd>@AccountFormat.Date(quota.NextResetUtc, Loc)</dd>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(quota.RecommendedAction))
+            {
+                <dt>@Loc["Quota.RecommendedAction"]</dt>
+                <dd>@AccountFormat.QuotaRecommendedAction(quota.RecommendedAction, Loc)</dd>
+            }
+        </dl>
+
+        <p class="quota-notice-text">
+            @(exhausted
+                ? (quota.NextResetUtc is not null
+                    ? Loc["Quota.Explanation.ExhaustedWithReset", AccountFormat.Date(quota.NextResetUtc, Loc)]
+                    : Loc["Quota.Explanation.Exhausted"])
+                : Loc["Quota.Explanation.Unavailable"])
+        </p>
+
+        @if (ShowViewPlans)
+        {
+            <div class="quota-notice-actions">
+                <a class="quota-notice-button" href="plans">@Loc["Quota.Action.ViewPlans"]</a>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private bool _disposed;
+
+    [Parameter]
+    public QuotaExceededDetail? Quota { get; set; }
+
+    [Parameter]
+    public string? Message { get; set; }
+
+    [Parameter]
+    public bool ShowViewPlans { get; set; } = true;
+
+    [Parameter]
+    public bool Dismissible { get; set; }
+
+    [Parameter]
+    public EventCallback OnDismiss { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Loc.Changed += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private Task Dismiss() => OnDismiss.InvokeAsync();
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleLanguageChanged;
+    }
+}

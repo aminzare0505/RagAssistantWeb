@@ -265,3 +265,52 @@ Rules:
 - If a future approved task requires database changes, generate the necessary SQL scripts for
   manual execution by the user, and update the cumulative database data dictionary and relevant
   SQL Server extended-property documentation when approved changes are introduced.
+
+---
+
+## 10. Plans, Subscription, Purchase and Quota Rules (Task 1.8)
+
+These rules apply to every future change touching plans, purchases, subscriptions or quota UI:
+
+- **Tenant classification is mandatory:** `GET api/account/plans` is tenant-independent and must
+  never receive an `X-Tenant-Id` header. `GET api/account/workspaces/current/subscription`,
+  `POST api/account/purchases` and `GET api/account/purchases/{id}` are workspace-scoped and must
+  receive the selected workspace header through `ITenantContext` /
+  `TenantRequestClassifier`. Do not invent endpoints or bypass the classifier.
+- **Backend catalog is the only source of plans:** never hardcode plan prices, currencies, billing
+  periods, demo duration, limits or quota values in Razor/CSS/JS. Read them from
+  `GET api/account/plans` and format returned values. Provisional/test prices and simulated
+  payments must be clearly labeled; they are not final commercial pricing.
+- **No frontend payment simulation:** Paid plan purchases must go through the Backend Mock Payment
+  provider via `POST api/account/purchases`. Never display success before a successful Backend
+  response and a succeeded purchase status. Free plans use the same Backend purchase/activation
+  contract; Demo plans must never be purchased, activated or faked from the frontend. Payment
+  result statuses (`Pending`, `Succeeded`, `Failed`, `Cancelled`, `Expired`) must be handled
+  individually and shown from Backend data.
+- **Confirmation and duplicate protection:** every activation/purchase requires an explicit
+  confirmation step. Guard with an in-flight flag, disable repeated actions while submitting, and
+  send a stable idempotency key per confirmation attempt. Only the workspace owner may purchase or
+  change the subscription; UI gating is advisory and the Backend remains authoritative (403).
+- **Subscription and usage are workspace-scoped:** always clear and reload subscription, latest
+  purchase, limits, usage and catalog state on workspace change with CTS cancellation and
+  selection/load version guards. Never display stale data from a previous workspace. Show the
+  effective subscription state and serviceability returned by the Backend; never assume a
+  cancelled, suspended, expired, pending or unavailable subscription still has paid access.
+- **All six quota dimensions are required:** `MaxDocuments`, `MaxFileSizeBytes`,
+  `MaxTotalStorageBytes`, `MaxMembers`, `MaxChatMessages`, `MaxDocumentUploads`. Display only
+  Backend values (limit/used/remaining/period/reset). `0`/non-positive or unserviceable limits are
+  **unavailable**, never unlimited. Do not calculate missing resets or quota values. Exhausted
+  quotas need readable explanations and an upgrade/renew action linking to `/plans`.
+- **Structured quota errors:** preserve and display the Backend `quota` object from failure
+  envelopes (including the upload 200 envelope and chat 409 envelope) across services/results.
+  Use the shared `QuotaExceededNotice` to show dimension, used, limit, remaining, period, reset
+  and recommended action with a link to plans. Do not replace structured quota details with a
+  generic error message; keep existing non-quota handling unchanged.
+- **Generated client discipline:** the NSwag-generated client must not be edited manually. Add
+  adapters/services around it when needed and keep authentication/token refresh/tenant-context and
+  Chat streaming behavior unchanged. If the live contract differs, document the exact endpoint,
+  request, response and needed Backend correction; do not modify Backend code in frontend tasks.
+- **Localization and private-route hygiene:** all new UI strings must exist in both
+  `SharedResources.resx` and `SharedResources.fa.resx` with parity, support RTL/LTR and
+  light/dark themes, and new private routes must be registered in `SeoCatalog` (`noindex,
+  nofollow`) and `robots.txt`.

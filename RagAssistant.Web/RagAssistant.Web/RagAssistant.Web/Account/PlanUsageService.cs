@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using RagAssistant.Client.Generated;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Tenancy;
@@ -32,7 +32,8 @@ public sealed class PlanUsageService : IPlanUsageService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Usage.Msg.LimitsLoadFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 return AccountResult<EffectiveLimitsModel>.Success(response.Value, response.Message);
@@ -54,7 +55,8 @@ public sealed class PlanUsageService : IPlanUsageService
                         response?.Message,
                         AccountApiResults.ToErrors(response?.Errors),
                         _loc["Usage.Msg.UsageLoadFailed"],
-                        _loc);
+                        _loc,
+                        response?.Quota);
                 }
 
                 return AccountResult<TenantUsageModel>.Success(response.Value, response.Message);
@@ -74,6 +76,7 @@ public sealed class PlanUsageService : IPlanUsageService
         catch (ApiException exception)
         {
             var (message, errors) = AccountApiResults.Extract(exception);
+            var quota = QuotaExceededParser.FromApiException(exception);
 
             if (exception.StatusCode != (int)HttpStatusCode.Unauthorized)
             {
@@ -87,7 +90,8 @@ public sealed class PlanUsageService : IPlanUsageService
                 message,
                 errors,
                 fallbackMessage,
-                _loc);
+                _loc,
+                quota);
         }
         catch (TenantContextRequiredException)
         {
@@ -116,3 +120,4 @@ public sealed class PlanUsageService : IPlanUsageService
         }
     }
 }
+

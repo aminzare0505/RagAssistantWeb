@@ -38,6 +38,8 @@ builder.Services.AddRagAssistantSeo(builder.Configuration);
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IOrganizationService, OrganizationService>();
 builder.Services.AddScoped<IPlanUsageService, PlanUsageService>();
+builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddScoped<ISubscriptionNotifier, SubscriptionNotifier>();
 builder.Services.AddScoped<IDocumentUploadApi, DocumentUploadApi>();
 builder.Services.AddScoped<IDocumentCatalogNotifier, DocumentCatalogNotifier>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();

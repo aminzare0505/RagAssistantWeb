@@ -77,10 +77,20 @@
    501). Build clean (0 warnings); live read-only API checks passed for conversation list/details
    (4 existing `amin` messages, 0 sources), 404 missing conversation, 400 missing-tenant/empty
    history, Org A empty list, and cross-tenant 404; no Chat data was created.
+   **Task 1.8 (2026-12-20)** implemented the complete plans/subscription/purchase/quota frontend
+   workflow against the live Backend: `/plans` catalog/comparison/default preselection/confirmation
+   dialog and Backend-authoritative Free/Paid/Demo-aware purchase workflow with simulated Mock Payment
+   notice; subscription dashboard and six-dimension quota UX with percentages/exhausted explanations
+   and upgrade links on `/usage`; structured `QuotaExceededNotice` across upload/chat/member/usage
+   errors; workspace-isolated reloads and tenant-classifier updates. Live verification passed for
+   catalog/subscription/limits/usage, Free activation + purchase GET, structured quota refusal,
+   non-owner 403 and cross-tenant purchase 404. Live Paid Mock Payment and Demo plan verification
+   remain pending because current Paid plans have no pricing/purchasable configuration and no Demo plan
+   is seeded in the live catalog. Build clean (0 warnings, 0 errors); EN/FA resource parity 840/840.
 2. **What has been completed?** See "Completed baseline", "Backend integration assessment (Task 1.0)",
    "Tenant Context & Workspace Integration (Task 1.2)", "Document Management Integration (Task 1.3)",
-   "Account, Organization & Usage Management (Task 1.4)", "Chat Experience & Main Workflow (Task 1.5)"
-   and "Task 0.2"–"Task 1.5" below.
+   "Account, Organization & Usage Management (Task 1.4)", "Chat Experience & Main Workflow (Task 1.5)",
+   "Plans, Subscription, Purchase & Usage Integration (Task 1.8)" and "Task 0.2"–"Task 1.8" below.
 3. **What is still incomplete?** The Backend exposes no tenant-scoped role catalog (GET api/roles
    requires global `roles.read`), so workspace managers cannot list/choose role IDs in the UI;
    role-change controls are implemented but disabled with an explanation for them, while add-member
@@ -89,8 +99,11 @@
    `organization_owner` membership role. Other Backend gaps remain: email invitations/user lookup,
    organization rename/archive/delete, member paging/suspend, effective tenant-permission endpoint,
    server-side document filters/reindex/download, Chat Analysis/KeyPoints (501), usage history,
-   subscription status in tenant limits. Account security (change-password/logout-all) UI is not
-   implemented. No browser verification was performed; UI interaction/rendering is static only,
+   subscription status in tenant limits. Task 1.8 now provides subscription status/dashboard, plan
+   catalog/purchase workflow, structured quota errors and live Free activation; live Paid Mock Payment
+   purchase and Demo plan display/activation remain pending because the current Paid plans have no
+   pricing/purchasable configuration and no Demo plan is seeded in the live catalog. Account security
+   (change-password/logout-all) UI is not implemented. No browser verification was performed; UI interaction/rendering is static only,
    while API behavior was live-verified. Chat live **SSE token streaming** and source-citation
    rendering still require browser/manual end-to-end verification (read-only list/details/404/
    validation checks passed in Task 1.5; no conversation created). Existing pending items remain
@@ -1958,3 +1971,158 @@ assessment (Task 1.0)" §5.
   0 warnings**.
 - **Tests:** No automated tests were written, modified, deleted or executed; no Test Project was
   created or recreated; no testing frameworks/packages added.
+
+---
+
+## Plans, Subscription, Purchase & Usage Integration (Task 1.8 — 2026-12-20)
+
+### Status summary
+- **Implemented:** `/plans` plan catalog/comparison/selection/confirmation/purchase workflow;
+  `/usage` subscription dashboard + enhanced six-dimension quota UX; shared structured quota notice;
+  `ISubscriptionService`/`SubscriptionNotifier`; quota propagation in account/document/chat results
+  and streaming exceptions; tenant classifier updates; navigation/Account/SEO/robots updates; EN/FA
+  localization (184 new keys each; 840 total parity).
+- **Build Verified:** `dotnet build RagAssistant.Web.csproj --nologo -v minimal` → Build succeeded,
+  0 warnings, 0 errors.
+- **Static Verified:** resource key parity 840 EN / 840 FA and 0 missing keys used by code;
+  `GET api/account/plans` tenant-independent; purchases/subscription tenant-required; generated client
+  unchanged; no Backend/database/SQL/test files modified.
+- **Live API Verified:** catalog, subscription, limits/usage, Free activation + purchase GET,
+  structured quota error from upload, owner restriction 403, cross-tenant purchase lookup 404.
+- **Pending / Blocked:** live Paid Mock Payment purchase (blocked by current Paid plan configuration:
+  price=0, billing period unset, `isPurchasable=false` → HTTP 400 `This plan is not available for
+  purchase.`); live Demo plan display/activation (no Demo plan in current catalog; Demo purchases are
+  rejected by Backend); browser-level runtime UI interaction/rendering (static/build only).
+
+### Actual API contracts integrated (live Swagger + generated client compared)
+- `GET api/account/plans` — `PlansGETAsync`, tenant-independent; returns
+  `PlanCatalogItemModelIReadOnlyListApiResponse` with `PlanCatalogItemModel` (code, name, description,
+  planType 1 Free/2 Paid/3 Demo, sortOrder, priceAmount, currency, billingPeriodType,
+  billingPeriodMonths, isPurchasable, isDefaultSelection, limits[], rules[] with ruleKey/dimension/
+  periodType/value/intervalMonths/intervalDays). No Demo expiry/duration fields in contract.
+- `GET api/account/workspaces/current/subscription` — `SubscriptionGETAsync`, tenant-scoped; returns
+  `CurrentSubscriptionModel` (planCode, planName, planType, subscriptionState 0..7, subscriptionSource
+  0..4, startsAtUtc, endsAtUtc, isServiceable, latestPurchasePublicId, latestPurchaseStatus).
+- `POST api/account/purchases` — `PurchasesPOSTAsync`, tenant-scoped; body `CreatePurchaseRequest`
+  (`planCode`, optional `idempotencyKey`); returns `PurchaseModel` (publicId, plan fields, price,
+  currency, billing period/months, status 1 Pending/2 Succeeded/3 Failed/4 Cancelled/5 Expired,
+  paymentProvider, isTestTransaction, createdAtUtc, completedAtUtc, subscriptionStartsAtUtc/EndsAtUtc,
+  failureCode, failureMessage). Owner-only (non-owner 403); Demo rejected; Paid requires configured
+  purchasable pricing; Free activates with provider `none`.
+- `GET api/account/purchases/{id}` — `PurchasesGETAsync`, tenant-scoped; tenant-isolated (foreign
+  purchase → 404).
+- Existing `GET api/account/workspaces/current/limits` and `.../usage` unchanged; generated NSwag
+  client already matched live Swagger; no regeneration/manual edits.
+- Structured quota detail (`QuotaExceededDetail`): dimension string (e.g. `MaxFileSizeBytes`),
+  currentUsage, limit, remaining, periodType string, periodStartUtc, periodEndUtc, nextResetUtc,
+  isExhausted, recommendedAction (`WaitForReset`, `RenewPlan`, `Retry`, `ActivatePlan`). Present
+  additively in failure envelopes including document upload 200 envelope and chat 409 envelope.
+
+### Implemented behavior
+- **Plan catalog/default selection:** all Backend plans rendered (cards + comparison table); no
+  hardcoded price/quota; Free/Demo/Paid differentiated; Demo session info displayed when rule data
+  exists with explicit note that catalog returns no fixed expiry; current plan highlighted by
+  `PlanCode`; default preselection = first `IsDefaultSelection=true`, else Free, else purchasable Paid,
+  else first plan; selection is UI-only and never auto-activates.
+- **Purchase/activation:** confirmation dialog with focus/Escape; explicit provisional test/demo
+  pricing and simulated Mock Payment notice for Paid; Free states no payment transaction; owner/Demo
+  workspace gating; in-flight guard + stable idempotency key per confirmation; submits Backend request,
+  refetches purchase via `GET purchases/{id}` when possible, interprets Pending/Succeeded/Failed/
+  Cancelled/Expired distinctly; never shows success before Backend succeeds; failure panel shows
+  failure code/message; pending has refresh status action; successful activation reloads catalog +
+  subscription and notifies `SubscriptionNotifier` so `/usage` reloads.
+- **Subscription dashboard (`/usage`):** plan name/code/type, subscription state (Unavailable/Free/
+  Active/Pending/Suspended/Cancelled/Expired/Demo), serviceability from Backend, start date,
+  expiration or no-expiration, billing period from matched catalog plan/latest purchase, source,
+  latest purchase id/status and full latest-purchase details via `GET purchases/{id}`, state
+  explanations for inactive/unserviceable states, action link to plans labeled view/upgrade/change/
+  renew. Non-serviceable subscriptions never assumed to have paid access.
+- **Six quota dimensions:** all six with used/limit/remaining, percentage, ARIA progress bar, source,
+  period/start/end/next reset, clamped system maximum, multiple rule rows per dimension, zero/
+  unavailable note (`0`/non-positive or unserviceable = unavailable, never unlimited), exhausted
+  explanation with upgrade/renew link; no guessed values/resets; Jalali/Gregorian Asia/Tehran dates.
+- **Quota error handling:** `QuotaExceededParser` parses raw envelope `quota`; result/exception types
+  carry `QuotaExceededDetail`; shared `QuotaExceededNotice` displays localized dimension/used/limit/
+  remaining/period/reset/recommended action/plans link inline where quota errors occur (Documents
+  upload dialog, Organization add member, Chat stream notice) and on usage/subscription load errors;
+  generic message suppressed when structured quota exists; non-quota errors unchanged.
+- **Workspace isolation:** Planner/Usage subscribe to `ActiveWorkspaceChanged`, cancel CTS, increment
+  load/selection versions, clear previous workspace state (catalog, subscription, latest purchase,
+  limits, usage, errors, confirmation, purchase result) and discard stale responses; classifier
+  updated (`GET api/account/plans` independent; `api/account/purchases*` required; current
+  workspaces/subscription required); existing header propagation preserved.
+- **Localization/theme/SEO:** all new UI uses resource keys (EN/FA), logical CSS + `--ra-*` tokens,
+  responsive layouts; `/plans` added to `NavMenu`, Account card, `SeoCatalog` noindex/nofollow and
+  `robots.txt` disallow.
+
+### Live verification operations performed (2026-12-20)
+- Registered `ra_ui_sub_test_20261220120229` (ID 7; Personal tenant
+  `1b746845-3dd3-497f-8907-231a4be6aa26`), `ra_ui_member_test_20261220120229` (ID 8), and
+  `ra_ui_quota_test_20261220120715`; created organization
+  `RA-UI-Subscription-Test-Org-20261220120229` (tenant `1e7c0fb5-791e-4ceb-b03a-8d2952d79f5c`) and
+  added member ID 8 with default `user` role. No existing data modified/deleted; no credentials/tokens
+  stored in source or docs.
+- **Reads:** `GET api/account/plans` (no tenant header) HTTP 200, 3 plans (`free`, `ra-high`,
+  `ra-basic`); `GET subscription` HTTP 200 Free/serviceable; `GET limits` + `GET usage` HTTP 200 with
+  all six dimensions (multi-rule rows for chat messages/uploads, periods and resets); `GET workspace`
+  list HTTP 200.
+- **Free flow:** `POST api/account/purchases {planCode:"free", idempotencyKey}` HTTP 200,
+  `isSuccess=true`, purchase status 2 Succeeded, provider `none`, `isTestTransaction=false`;
+  `GET purchases/{publicId}` HTTP 200 same record; subscription latestPurchaseId/status updated.
+- **Paid flow:** skipped purchase because catalog `ra-high`/`ra-basic` have `priceAmount=0`,
+  `billingPeriodType=0`, `billingPeriodMonths=null`, `isPurchasable=false`; attempt on `ra-high`
+  returned HTTP 400 `The request is invalid.` / `["This plan is not available for purchase."]`.
+  Mock Payment live purchase pending pricing configuration.
+- **Demo flow:** no Demo plan in catalog; skipped live attempt. UI displays Demo metadata if present
+  and never activates/purchases Demo plans.
+- **Quota error:** multipart `POST api/documents` with 3 MiB PDF in Free workspace (limit 2 MiB)
+  returned HTTP 200 `isSuccess=false`, message `The file exceeds the workspace file-size limit.`,
+  `quota` = `{dimension:"MaxFileSizeBytes", currentUsage:3145728, limit:2097152, remaining:0,
+  periodType:"Current", isExhausted:true, recommendedAction:"RenewPlan"}`.
+- **Tenant isolation:** `GET api/account/purchases/{personalPurchaseId}` with organization tenant
+  header returned HTTP 404 `The purchase was not found.`.
+- **Owner restriction:** member workspace lookup showed org workspace `isOwner=false`; member
+  `GET subscription` HTTP 200; member `POST api/account/purchases` HTTP 403 `Only the workspace owner
+  can purchase or change the workspace subscription.`.
+- **Not performed:** browser/UI runtime interaction or browser automation; live Paid success path and
+  live Demo catalog display due to environment data gaps above.
+
+### Backend issues / missing capabilities (recorded, not modified)
+1. `GET api/account/plans` does not return explicit Demo duration/expiration timestamp fields; only
+   rule period/interval data. UI shows available Demo session rules and states no fixed expiry is
+   returned; add explicit demo expiry metadata to the catalog contract if required.
+2. Paid plans `ra-basic`/`ra-high` lack pricing/billing/purchasable configuration, blocking live Paid
+   Mock Payment purchase (HTTP 400 `This plan is not available for purchase.`). Configure via supported
+   platform APIs to enable live verification.
+3. No Demo plan is seeded in the live catalog; Demo purchase is rejected by Backend purchase workflow
+   (confirmed from Backend contract/code; not modified) and no Demo workspace creation API exists in
+   frontend scope.
+4. No purchase-history endpoint; only `GET purchases/{id}` and latest-purchase fields in subscription
+   are available, so UI fetches latest purchase by id.
+
+### Files
+- **Created:** `Account/QuotaExceededParser.cs`, `Account/ISubscriptionService.cs`,
+  `Account/SubscriptionService.cs`, `Account/SubscriptionNotifier.cs`,
+  `Components/Account/QuotaExceededNotice.razor` (+ `.razor.css`),
+  `Components/Pages/Plans.razor` (+ `.razor.css`).
+- **Modified:** `Account/AccountFormat.cs`, `AccountResult.cs`, `AccountApiResults.cs`,
+  `AccountService.cs`, `OrganizationService.cs`, `PlanUsageService.cs`; `Documents/DocumentResult.cs`,
+  `DocumentService.cs`, `DocumentUploadApi.cs`; `Chat/ChatResult.cs`, `ChatService.cs`,
+  `ChatServiceException.cs`; `RagAssistant.Client/Streaming/ChatStreamingClient.cs`,
+  `ChatStreamingException.cs`; `Tenancy/TenantRequestClassifier.cs`; `Program.cs`;
+  `Components/_Imports.razor`; `Components/Layout/NavMenu.razor`; `Components/Pages/Account.razor`,
+  `Usage.razor` (+ `.razor.css`), `Documents.razor`, `Organization.razor`,
+  `Chat/Chat.razor` (+ `.razor.css`); `Seo/SeoCatalog.cs`; `wwwroot/robots.txt`;
+  `Resources/SharedResources.resx`, `SharedResources.fa.resx`; docs (`FRONTEND_RULES.md`,
+  `FRONTEND_ARCHITECTURE.md`, `FRONTEND_PROGRESS.md`, `FRONTEND_USER_GUIDE.md`,
+  `FRONTEND_CHANGELOG.md`).
+- **Not modified:** Backend source, database schema, SQL scripts, generated NSwag files, test
+  projects/files.
+
+### Recommended next task
+Configure a purchasable Paid plan with provisional test pricing/billing period (and optionally seed a
+Demo plan) through supported platform APIs, then verify the live Paid Mock Payment purchase flow and
+Demo display in a browser; also perform browser-level verification of the `/plans` confirmation/
+result dialogs, `/usage` subscription/quota dashboard, workspace switching and structured quota
+notices. Existing pending items (Account security UI, ReconnectModal translation, production SEO
+configuration, legacy template cleanup) remain.

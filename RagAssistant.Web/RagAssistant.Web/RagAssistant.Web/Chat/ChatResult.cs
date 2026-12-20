@@ -1,8 +1,11 @@
+using RagAssistant.Client.Generated;
+
 namespace RagAssistant.Web.Chat;
 
 /// <summary>
 /// Outcome of a chat use case, mirroring the documents result pattern: user-facing message,
-/// backend validation errors and HTTP status, so the UI never inspects exceptions.
+/// backend validation errors, HTTP status and optional structured quota detail, so the UI never
+/// inspects exceptions.
 /// </summary>
 public sealed class ChatResult<T>
 {
@@ -11,13 +14,15 @@ public sealed class ChatResult<T>
         T? value,
         string? message,
         IReadOnlyList<string> errors,
-        int? statusCode)
+        int? statusCode,
+        QuotaExceededDetail? quota)
     {
         IsSuccess = isSuccess;
         Value = value;
         Message = message;
         Errors = errors;
         StatusCode = statusCode;
+        Quota = quota;
     }
 
     public bool IsSuccess { get; }
@@ -30,11 +35,14 @@ public sealed class ChatResult<T>
 
     public int? StatusCode { get; }
 
-    public static ChatResult<T> Success(T value) => new(true, value, null, [], null);
+    public QuotaExceededDetail? Quota { get; }
+
+    public static ChatResult<T> Success(T value) => new(true, value, null, [], null, null);
 
     public static ChatResult<T> Failure(
         string message,
         IReadOnlyList<string>? errors = null,
-        int? statusCode = null)
-        => new(false, default, message, errors ?? [], statusCode);
+        int? statusCode = null,
+        QuotaExceededDetail? quota = null)
+        => new(false, default, message, errors ?? [], statusCode, quota);
 }

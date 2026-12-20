@@ -1980,4 +1980,556 @@
   <data name="Usage.Msg.UsageLoadFailed" xml:space="preserve">
     <value>Could not load workspace usage.</value>
   </data>
+  <data name="NavPlans" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Account.OpenPlans" xml:space="preserve">
+    <value>Plans &amp; purchase</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Plans.Eyebrow" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Plans.Title" xml:space="preserve">
+    <value>Plans and purchase</value>
+  </data>
+  <data name="Plans.Subtitle" xml:space="preserve">
+    <value>Compare available plans, review your current subscription, and activate a plan for the selected workspace.</value>
+  </data>
+  <data name="Plans.OpenUsage" xml:space="preserve">
+    <value>View usage</value>
+  </data>
+  <data name="Plans.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Plans.Notice.ProvisionalPricing" xml:space="preserve">
+    <value>Prices shown here are provisional test/demo pricing and are not final commercial prices.</value>
+  </data>
+  <data name="Plans.Notice.SimulatedPayment" xml:space="preserve">
+    <value>Paid plan purchases use the simulated test payment provider in this environment. No real money is transferred.</value>
+  </data>
+  <data name="Plans.Notice.OwnerCanChange" xml:space="preserve">
+    <value>You can change the subscription for this workspace.</value>
+  </data>
+  <data name="Plans.Notice.OwnerOnly" xml:space="preserve">
+    <value>Only the workspace owner can purchase or activate a plan for this workspace.</value>
+  </data>
+  <data name="Plans.Notice.DemoWorkspace" xml:space="preserve">
+    <value>This is a Demo workspace. Plans cannot be purchased or changed for Demo workspaces.</value>
+  </data>
+  <data name="Plans.Loading" xml:space="preserve">
+    <value>Loading plans and subscription...</value>
+  </data>
+  <data name="Plans.LoadFailedTitle" xml:space="preserve">
+    <value>Could not load plans</value>
+  </data>
+  <data name="Plans.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Plans.Result.Eyebrow" xml:space="preserve">
+    <value>Purchase result</value>
+  </data>
+  <data name="Plans.Fields.PurchaseId" xml:space="preserve">
+    <value>Purchase ID</value>
+  </data>
+  <data name="Plans.Fields.Plan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Plans.Fields.PlanType" xml:space="preserve">
+    <value>Plan type</value>
+  </data>
+  <data name="Plans.Fields.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Plans.Fields.BillingPeriod" xml:space="preserve">
+    <value>Billing period</value>
+  </data>
+  <data name="Plans.Fields.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Plans.Fields.PaymentProvider" xml:space="preserve">
+    <value>Payment provider</value>
+  </data>
+  <data name="Plans.Fields.TestTransaction" xml:space="preserve">
+    <value>Test transaction</value>
+  </data>
+  <data name="Plans.Fields.CreatedAt" xml:space="preserve">
+    <value>Created at</value>
+  </data>
+  <data name="Plans.Fields.CompletedAt" xml:space="preserve">
+    <value>Completed at</value>
+  </data>
+  <data name="Plans.Fields.SubscriptionStart" xml:space="preserve">
+    <value>Subscription start</value>
+  </data>
+  <data name="Plans.Fields.SubscriptionEnd" xml:space="preserve">
+    <value>Subscription end</value>
+  </data>
+  <data name="Plans.Fields.FailureCode" xml:space="preserve">
+    <value>Failure code</value>
+  </data>
+  <data name="Plans.Fields.FailureMessage" xml:space="preserve">
+    <value>Failure message</value>
+  </data>
+  <data name="Plans.Fields.ValidityDuration" xml:space="preserve">
+    <value>Validity duration</value>
+  </data>
+  <data name="Plans.Fields.Purchasable" xml:space="preserve">
+    <value>Available for activation/purchase</value>
+  </data>
+  <data name="Plans.Fields.Workspace" xml:space="preserve">
+    <value>Workspace</value>
+  </data>
+  <data name="Plans.TestTransaction.Yes" xml:space="preserve">
+    <value>Yes (simulated test payment)</value>
+  </data>
+  <data name="Plans.TestTransaction.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Plans.Price.Unknown" xml:space="preserve">
+    <value>Price unavailable</value>
+  </data>
+  <data name="Plans.Type.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Plans.Type.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Plans.Type.Demo" xml:space="preserve">
+    <value>Demo</value>
+  </data>
+  <data name="Plans.Type.Unknown" xml:space="preserve">
+    <value>Unknown plan type</value>
+  </data>
+  <data name="Plans.Billing.None" xml:space="preserve">
+    <value>No billing period</value>
+  </data>
+  <data name="Plans.Billing.Monthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="Plans.Billing.Quarterly" xml:space="preserve">
+    <value>Quarterly</value>
+  </data>
+  <data name="Plans.Billing.Yearly" xml:space="preserve">
+    <value>Yearly</value>
+  </data>
+  <data name="Plans.Billing.CustomMonths" xml:space="preserve">
+    <value>Custom ({0} months)</value>
+  </data>
+  <data name="Plans.Billing.Custom" xml:space="preserve">
+    <value>Custom interval</value>
+  </data>
+  <data name="Plans.Billing.Unknown" xml:space="preserve">
+    <value>Unknown billing period</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Succeeded" xml:space="preserve">
+    <value>Succeeded</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Unknown" xml:space="preserve">
+    <value>Unknown status</value>
+  </data>
+  <data name="Plans.Result.PendingTitle" xml:space="preserve">
+    <value>Purchase is pending</value>
+  </data>
+  <data name="Plans.Result.SucceededTitle" xml:space="preserve">
+    <value>Purchase succeeded</value>
+  </data>
+  <data name="Plans.Result.FailedTitle" xml:space="preserve">
+    <value>Purchase failed</value>
+  </data>
+  <data name="Plans.Result.CancelledTitle" xml:space="preserve">
+    <value>Purchase cancelled</value>
+  </data>
+  <data name="Plans.Result.ExpiredTitle" xml:space="preserve">
+    <value>Purchase expired</value>
+  </data>
+  <data name="Plans.Result.UnknownTitle" xml:space="preserve">
+    <value>Purchase status unavailable</value>
+  </data>
+  <data name="Plans.Result.PendingText" xml:space="preserve">
+    <value>The Backend is still processing the purchase for {0}. Use refresh status to check again.</value>
+  </data>
+  <data name="Plans.Result.FreeSucceededText" xml:space="preserve">
+    <value>The {0} plan was activated by the Backend for this workspace.</value>
+  </data>
+  <data name="Plans.Result.SucceededText" xml:space="preserve">
+    <value>The {0} plan was activated and its subscription was updated by the Backend.</value>
+  </data>
+  <data name="Plans.Result.FailedText" xml:space="preserve">
+    <value>The Backend did not complete the purchase for {0}. The workspace subscription was not changed.</value>
+  </data>
+  <data name="Plans.Result.CancelledText" xml:space="preserve">
+    <value>The purchase for {0} was cancelled. The workspace subscription was not changed.</value>
+  </data>
+  <data name="Plans.Result.ExpiredText" xml:space="preserve">
+    <value>The purchase for {0} expired before completion. The workspace subscription was not changed.</value>
+  </data>
+  <data name="Plans.Result.UnknownText" xml:space="preserve">
+    <value>The purchase result could not be interpreted. Check the purchase details and usage page.</value>
+  </data>
+  <data name="Plans.Result.Refreshing" xml:space="preserve">
+    <value>Refreshing...</value>
+  </data>
+  <data name="Plans.Result.RefreshStatus" xml:space="preserve">
+    <value>Refresh purchase status</value>
+  </data>
+  <data name="Plans.EmptyTitle" xml:space="preserve">
+    <value>No plans available</value>
+  </data>
+  <data name="Plans.EmptyText" xml:space="preserve">
+    <value>The Backend returned no plans for the catalog yet.</value>
+  </data>
+  <data name="Plans.CatalogTitle" xml:space="preserve">
+    <value>Available plans</value>
+  </data>
+  <data name="Plans.CatalogDescription" xml:space="preserve">
+    <value>All plans below come from the live Backend catalog. Limits and prices are not hardcoded in the UI.</value>
+  </data>
+  <data name="Plans.CurrentPlanBadge" xml:space="preserve">
+    <value>Current plan: {0}</value>
+  </data>
+  <data name="Plans.CurrentPlanBadgeShort" xml:space="preserve">
+    <value>Current plan</value>
+  </data>
+  <data name="Plans.DefaultBadge" xml:space="preserve">
+    <value>Default suggestion</value>
+  </data>
+  <data name="Plans.ProvisionalPriceNote" xml:space="preserve">
+    <value>Provisional test/demo price — not final commercial pricing.</value>
+  </data>
+  <data name="Plans.Demo.Info" xml:space="preserve">
+    <value>Demo plans belong to Demo workspaces and cannot be purchased through the purchase workflow.</value>
+  </data>
+  <data name="Plans.Demo.IntervalNote" xml:space="preserve">
+    <value>Demo interval information is included in the plan rules below.</value>
+  </data>
+  <data name="Plans.Demo.NoExpiryProvided" xml:space="preserve">
+    <value>The plan catalog does not return a fixed expiry timestamp for the Demo plan; the Demo session period applies.</value>
+  </data>
+  <data name="Plans.Demo.NotPurchasable" xml:space="preserve">
+    <value>Demo plans cannot be purchased or activated from this page.</value>
+  </data>
+  <data name="Plans.Purchasable.Yes" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="Plans.Purchasable.No" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="Plans.NoLimitsConfigured" xml:space="preserve">
+    <value>No quota limits are configured for this plan.</value>
+  </data>
+  <data name="Plans.SelectButton" xml:space="preserve">
+    <value>Select plan</value>
+  </data>
+  <data name="Plans.SelectedButton" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="Plans.SelectedTitle" xml:space="preserve">
+    <value>Selected plan</value>
+  </data>
+  <data name="Plans.SelectedDescription" xml:space="preserve">
+    <value>Review the selected plan and continue to a confirmation step. Nothing is activated until you confirm and the Backend succeeds.</value>
+  </data>
+  <data name="Plans.SelectedHint" xml:space="preserve">
+    <value>You will see a confirmation step before any request is sent.</value>
+  </data>
+  <data name="Plans.Action.ActivateFree" xml:space="preserve">
+    <value>Activate Free plan</value>
+  </data>
+  <data name="Plans.Action.ActivateFreeAgain" xml:space="preserve">
+    <value>Activate Free plan again</value>
+  </data>
+  <data name="Plans.Action.BuyPaid" xml:space="preserve">
+    <value>Buy Paid plan (simulated payment)</value>
+  </data>
+  <data name="Plans.Action.RenewPaid" xml:space="preserve">
+    <value>Renew or buy again (simulated payment)</value>
+  </data>
+  <data name="Plans.Action.DemoUnavailable" xml:space="preserve">
+    <value>Demo plan unavailable</value>
+  </data>
+  <data name="Plans.Confirm.Eyebrow" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+  <data name="Plans.Confirm.Title" xml:space="preserve">
+    <value>Confirm plan activation or purchase</value>
+  </data>
+  <data name="Plans.Confirm.SimulatedPayment" xml:space="preserve">
+    <value>Simulated payment: this is a test transaction through the Backend Mock Payment provider. No real money will be charged.</value>
+  </data>
+  <data name="Plans.Confirm.ProvisionalPrice" xml:space="preserve">
+    <value>The displayed price is provisional test/demo pricing, not final commercial pricing.</value>
+  </data>
+  <data name="Plans.Confirm.FreeNoPayment" xml:space="preserve">
+    <value>No payment transaction will be created. The Backend will activate the Free plan directly.</value>
+  </data>
+  <data name="Plans.Confirm.BackendAuthoritative" xml:space="preserve">
+    <value>The Backend is the only source of truth for activation and purchase results. Success is shown only after a successful Backend response.</value>
+  </data>
+  <data name="Plans.Confirm.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Plans.Confirm.Submitting" xml:space="preserve">
+    <value>Submitting...</value>
+  </data>
+  <data name="Plans.CompareTitle" xml:space="preserve">
+    <value>Compare plans</value>
+  </data>
+  <data name="Plans.CompareDescription" xml:space="preserve">
+    <value>Compare pricing and all six quota dimensions returned by the Backend catalog.</value>
+  </data>
+  <data name="Plans.CompareFeature" xml:space="preserve">
+    <value>Feature</value>
+  </data>
+  <data name="Plans.Rule.IntervalMonths" xml:space="preserve">
+    <value>{0} month(s)</value>
+  </data>
+  <data name="Plans.Rule.IntervalDays" xml:space="preserve">
+    <value>{0} day(s)</value>
+  </data>
+  <data name="Plans.MonthsCount" xml:space="preserve">
+    <value>{0} month(s)</value>
+  </data>
+  <data name="Plans.Msg.CatalogLoadFailed" xml:space="preserve">
+    <value>Could not load the plan catalog.</value>
+  </data>
+  <data name="Plans.Msg.SubscriptionLoadFailed" xml:space="preserve">
+    <value>Could not load the current workspace subscription.</value>
+  </data>
+  <data name="Plans.Msg.PlanCodeRequired" xml:space="preserve">
+    <value>A plan code is required.</value>
+  </data>
+  <data name="Plans.Msg.IdempotencyInvalid" xml:space="preserve">
+    <value>The purchase request key is invalid.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseFailed" xml:space="preserve">
+    <value>The purchase request failed.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseNotFound" xml:space="preserve">
+    <value>Purchase was not found.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseLoadFailed" xml:space="preserve">
+    <value>Could not load purchase details.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseLookupFailed" xml:space="preserve">
+    <value>Purchase details could not be refreshed: {0}</value>
+  </data>
+  <data name="Plans.Msg.PaidNotPurchasable" xml:space="preserve">
+    <value>This paid plan is not available for purchase.</value>
+  </data>
+  <data name="Plans.Msg.PricingUnavailable" xml:space="preserve">
+    <value>This plan does not have complete pricing configured.</value>
+  </data>
+  <data name="Plans.Msg.ActionUnavailable" xml:space="preserve">
+    <value>This plan cannot be activated or purchased.</value>
+  </data>
+  <data name="Quota.Title.Exhausted" xml:space="preserve">
+    <value>Quota exhausted: {0}</value>
+  </data>
+  <data name="Quota.Title.Unavailable" xml:space="preserve">
+    <value>Quota unavailable: {0}</value>
+  </data>
+  <data name="Quota.Dimension" xml:space="preserve">
+    <value>Quota</value>
+  </data>
+  <data name="Quota.RecommendedAction" xml:space="preserve">
+    <value>Recommended action</value>
+  </data>
+  <data name="Quota.Explanation.ExhaustedWithReset" xml:space="preserve">
+    <value>Operations that require this quota are blocked until it resets on {0} or the workspace plan is changed.</value>
+  </data>
+  <data name="Quota.Explanation.Exhausted" xml:space="preserve">
+    <value>Operations that require this quota are blocked until it resets or the workspace plan is changed.</value>
+  </data>
+  <data name="Quota.Explanation.Unavailable" xml:space="preserve">
+    <value>The Backend reports that this quota is unavailable for the current workspace subscription.</value>
+  </data>
+  <data name="Quota.Action.WaitForReset" xml:space="preserve">
+    <value>Wait for quota reset</value>
+  </data>
+  <data name="Quota.Action.RenewPlan" xml:space="preserve">
+    <value>Renew or change the workspace plan</value>
+  </data>
+  <data name="Quota.Action.Retry" xml:space="preserve">
+    <value>Retry the operation later</value>
+  </data>
+  <data name="Quota.Action.ActivatePlan" xml:space="preserve">
+    <value>Activate a suitable plan</value>
+  </data>
+  <data name="Quota.Action.ViewPlans" xml:space="preserve">
+    <value>View available plans</value>
+  </data>
+  <data name="Usage.ManagePlan" xml:space="preserve">
+    <value>Manage plan</value>
+  </data>
+  <data name="Usage.SubscriptionTitle" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="Usage.SubscriptionDescription" xml:space="preserve">
+    <value>Current workspace subscription and entitlement state returned by the Backend.</value>
+  </data>
+  <data name="Usage.SubscriptionUnavailable" xml:space="preserve">
+    <value>Subscription information is not available for this workspace.</value>
+  </data>
+  <data name="Usage.PlanType" xml:space="preserve">
+    <value>Plan type</value>
+  </data>
+  <data name="Usage.SubscriptionStatus" xml:space="preserve">
+    <value>Subscription status</value>
+  </data>
+  <data name="Usage.ActivationDate" xml:space="preserve">
+    <value>Activation / start date</value>
+  </data>
+  <data name="Usage.ExpirationDate" xml:space="preserve">
+    <value>Expiration date</value>
+  </data>
+  <data name="Usage.NoExpiration" xml:space="preserve">
+    <value>No expiration date</value>
+  </data>
+  <data name="Usage.BillingPeriod" xml:space="preserve">
+    <value>Billing period</value>
+  </data>
+  <data name="Usage.SubscriptionSource" xml:space="preserve">
+    <value>Subscription source</value>
+  </data>
+  <data name="Usage.LatestPurchase" xml:space="preserve">
+    <value>Latest purchase</value>
+  </data>
+  <data name="Usage.LatestPurchaseTitle" xml:space="preserve">
+    <value>Latest purchase details</value>
+  </data>
+  <data name="Usage.PurchaseId" xml:space="preserve">
+    <value>Purchase ID</value>
+  </data>
+  <data name="Usage.PurchaseStatus" xml:space="preserve">
+    <value>Purchase status</value>
+  </data>
+  <data name="Usage.PurchasePlan" xml:space="preserve">
+    <value>Purchased plan</value>
+  </data>
+  <data name="Usage.PurchaseAmount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Usage.PurchaseProvider" xml:space="preserve">
+    <value>Payment provider</value>
+  </data>
+  <data name="Usage.PurchaseTestTransaction" xml:space="preserve">
+    <value>Test transaction</value>
+  </data>
+  <data name="Usage.PurchaseCreatedAt" xml:space="preserve">
+    <value>Created at</value>
+  </data>
+  <data name="Usage.PurchaseCompletedAt" xml:space="preserve">
+    <value>Completed at</value>
+  </data>
+  <data name="Usage.PurchaseFailure" xml:space="preserve">
+    <value>Failure</value>
+  </data>
+  <data name="Usage.LatestPurchaseSummary" xml:space="preserve">
+    <value>Latest purchase {0} — status: {1}</value>
+  </data>
+  <data name="Usage.PercentUsed" xml:space="preserve">
+    <value>{0}% used</value>
+  </data>
+  <data name="Usage.ZeroLimitNote" xml:space="preserve">
+    <value>The current plan defines a zero or unavailable limit for this quota.</value>
+  </data>
+  <data name="Usage.UnavailableQuotaNote" xml:space="preserve">
+    <value>This quota is unavailable for the current workspace subscription and effective access is determined by the Backend.</value>
+  </data>
+  <data name="Usage.ExhaustedExplanationWithReset" xml:space="preserve">
+    <value>The {0} quota is exhausted. Related operations are blocked until {1} or until the workspace plan is upgraded or renewed.</value>
+  </data>
+  <data name="Usage.ExhaustedExplanation" xml:space="preserve">
+    <value>The {0} quota is exhausted. Related operations are blocked until the quota resets or the workspace plan is upgraded or renewed.</value>
+  </data>
+  <data name="Usage.Action.ViewPlans" xml:space="preserve">
+    <value>View plans</value>
+  </data>
+  <data name="Usage.Action.RenewPlan" xml:space="preserve">
+    <value>Renew plan</value>
+  </data>
+  <data name="Usage.Action.UpgradePlan" xml:space="preserve">
+    <value>Upgrade plan</value>
+  </data>
+  <data name="Usage.Action.ChangePlan" xml:space="preserve">
+    <value>Change plan</value>
+  </data>
+  <data name="Usage.Action.UpgradeOrRenew" xml:space="preserve">
+    <value>Upgrade or renew</value>
+  </data>
+  <data name="Usage.State.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Usage.State.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Usage.State.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Usage.State.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="Usage.State.Suspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="Usage.State.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Usage.State.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Usage.State.Demo" xml:space="preserve">
+    <value>Demo</value>
+  </data>
+  <data name="Usage.StateNotice.Unavailable" xml:space="preserve">
+    <value>No usable subscription is available for this workspace.</value>
+  </data>
+  <data name="Usage.StateNotice.Pending" xml:space="preserve">
+    <value>The subscription is pending activation. Paid features are not assumed until the Backend reports the subscription as serviceable.</value>
+  </data>
+  <data name="Usage.StateNotice.Suspended" xml:space="preserve">
+    <value>The subscription is suspended. Paid features are not available until it is renewed or reactivated.</value>
+  </data>
+  <data name="Usage.StateNotice.Cancelled" xml:space="preserve">
+    <value>The subscription is cancelled. Paid features are not available until a new plan is activated.</value>
+  </data>
+  <data name="Usage.StateNotice.Expired" xml:space="preserve">
+    <value>The subscription has expired. Renew a plan to restore paid features.</value>
+  </data>
+  <data name="Usage.SubSource.None" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="Usage.SubSource.FreePlan" xml:space="preserve">
+    <value>Free plan</value>
+  </data>
+  <data name="Usage.SubSource.DemoPlan" xml:space="preserve">
+    <value>Demo plan</value>
+  </data>
+  <data name="Usage.SubSource.ManualAdminTest" xml:space="preserve">
+    <value>Manual or test assignment</value>
+  </data>
+  <data name="Usage.SubSource.Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Usage.Msg.SubscriptionLoadFailed" xml:space="preserve">
+    <value>Could not load workspace subscription.</value>
+  </data>
+  <data name="Usage.Msg.LatestPurchaseLoadFailed" xml:space="preserve">
+    <value>Could not load latest purchase details.</value>
+  </data>
 </root>

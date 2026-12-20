@@ -10,6 +10,7 @@ Disallow: /documents
 Disallow: /account
 Disallow: /organization
 Disallow: /usage
+Disallow: /plans
 Disallow: /counter
 Disallow: /weather
 Disallow: /not-found

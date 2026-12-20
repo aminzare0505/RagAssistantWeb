@@ -1,0 +1,1209 @@
+@page "/plans"
+@attribute [Authorize]
+@implements IDisposable
+@inject ITenantContext TenantContext
+@inject ISubscriptionService SubscriptionService
+@inject ISubscriptionNotifier SubscriptionNotifier
+@inject LocalizationService Loc
+
+<div class="plans-page">
+    <header class="plans-header">
+        <div class="plans-heading">
+            <span class="plans-eyebrow">@Loc["Plans.Eyebrow"]</span>
+            <h1>@Loc["Plans.Title"]</h1>
+            <p class="plans-subtitle">@Loc["Plans.Subtitle"]</p>
+        </div>
+        <div class="plans-header-actions">
+            <a class="plans-button is-ghost" href="usage">@Loc["Plans.OpenUsage"]</a>
+            <button type="button" class="plans-button is-ghost" @onclick="LoadAsync" disabled="@_loading">
+                @Loc["Plans.Refresh"]
+            </button>
+        </div>
+    </header>
+
+    @if (TenantContext.ActiveTenantPublicId is null)
+    {
+        <WorkspaceStatePanel />
+    }
+    else
+    {
+        @if (TenantContext.ActiveWorkspace is { } workspace)
+        {
+            <section class="plans-workspace-card">
+                <div class="plans-workspace-head">
+                    <span class="plans-workspace-avatar" aria-hidden="true">@WorkspaceInitial(workspace)</span>
+                    <div>
+                        <span class="plans-eyebrow">@Loc["Account.ActiveWorkspaceTitle"]</span>
+                        <h2 class="plans-workspace-name">@WorkspaceDisplay.Name(workspace, Loc)</h2>
+                        <div class="plans-badges">
+                            <span class="plans-badge is-type">@WorkspaceDisplay.TypeLabel(workspace, Loc)</span>
+                            <span class="plans-badge">@(workspace.IsOwner ? Loc["Workspace.UI.Owner"] : Loc["Account.Member"])</span>
+                            @if (_subscription is { } sub && !string.IsNullOrWhiteSpace(sub.PlanName))
+                            {
+                                <span class="plans-badge is-current">@Loc["Plans.CurrentPlanBadge", sub.PlanName]</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                @if (workspace.IsOwner)
+                {
+                    <span class="plans-workspace-note">@Loc["Plans.Notice.OwnerCanChange"]</span>
+                }
+            </section>
+        }
+
+        <div class="plans-alert is-info" role="note">@Loc["Plans.Notice.ProvisionalPricing"]</div>
+        <div class="plans-alert is-info" role="note">@Loc["Plans.Notice.SimulatedPayment"]</div>
+
+        @if (ActiveWorkspace is { IsOwner: false })
+        {
+            <div class="plans-alert is-warning" role="status">@Loc["Plans.Notice.OwnerOnly"]</div>
+        }
+        else if (IsDemoWorkspace)
+        {
+            <div class="plans-alert is-warning" role="status">@Loc["Plans.Notice.DemoWorkspace"]</div>
+        }
+
+        @if (_loading && _plans.Count == 0 && _subscription is null)
+        {
+            <section class="plans-card plans-loading" role="status">
+                <span class="spinner-border" aria-hidden="true"></span>
+                <h2>@Loc["Plans.Loading"]</h2>
+            </section>
+        }
+        else if (_catalogError is not null && _plans.Count == 0 && _subscriptionError is not null && _subscription is null)
+        {
+            <section class="plans-card plans-error-card" role="alert">
+                <h2>@Loc["Plans.LoadFailedTitle"]</h2>
+                <p>@_catalogError</p>
+                @if (!string.Equals(_catalogError, _subscriptionError, StringComparison.Ordinal))
+                {
+                    <p>@_subscriptionError</p>
+                }
+                <div class="plans-actions-row">
+                    <button type="button" class="plans-button is-primary" @onclick="LoadAsync">
+                        @Loc["Plans.Retry"]
+                    </button>
+                </div>
+            </section>
+        }
+        else
+        {
+            @if (_catalogError is not null)
+            {
+                <div class="plans-alert is-error" role="alert">@_catalogError</div>
+            }
+            @if (_subscriptionError is not null)
+            {
+                <div class="plans-alert is-error" role="alert">@_subscriptionError</div>
+            }
+
+            @if (_actionQuota is not null)
+            {
+                <QuotaExceededNotice Quota="_actionQuota" Message="@_actionQuotaMessage" Dismissible="true" OnDismiss="DismissActionError" />
+            }
+            @if (_actionError is not null)
+            {
+                <div class="plans-alert is-error" role="alert">
+                    <span>@_actionError</span>
+                    <button type="button" class="plans-link-button" @onclick="DismissActionError">@Loc["Common.Close"]</button>
+                </div>
+            }
+
+            @if (_purchaseResult is { } purchaseResult)
+            {
+                var resultStatus = (int)purchaseResult.Status;
+                var resultSucceeded = resultStatus == 2;
+
+                <section class="plans-result @ResultCssClass(resultStatus)" role="@(resultSucceeded ? "status" : "alert")">
+                    <div class="plans-result-head">
+                        <div>
+                            <span class="plans-eyebrow">@Loc["Plans.Result.Eyebrow"]</span>
+                            <h2>@ResultTitle(resultStatus)</h2>
+                        </div>
+                        <button type="button" class="plans-link-button" @onclick="DismissPurchaseResult">@Loc["Common.Close"]</button>
+                    </div>
+                    <p class="plans-result-text">@ResultMessage(purchaseResult)</p>
+
+                    <dl class="plans-facts">
+                        <dt>@Loc["Plans.Fields.PurchaseId"]</dt>
+                        <dd><code>@purchaseResult.PublicId</code></dd>
+
+                        <dt>@Loc["Plans.Fields.Plan"]</dt>
+                        <dd>
+                            @(string.IsNullOrWhiteSpace(purchaseResult.PlanName) ? Loc["Common.Unavailable"] : purchaseResult.PlanName)
+                            @if (!string.IsNullOrWhiteSpace(purchaseResult.PlanCode))
+                            {
+                                <span class="plans-muted"> (@purchaseResult.PlanCode)</span>
+                            }
+                        </dd>
+
+                        <dt>@Loc["Plans.Fields.PlanType"]</dt>
+                        <dd>@AccountFormat.PlanTypeLabel(purchaseResult.PlanType, Loc)</dd>
+
+                        <dt>@Loc["Plans.Fields.Price"]</dt>
+                        <dd>
+                            @AccountFormat.PlanPriceText(purchaseResult.PriceAmount, purchaseResult.Currency, Loc)
+                        </dd>
+
+                        <dt>@Loc["Plans.Fields.BillingPeriod"]</dt>
+                        <dd>@AccountFormat.BillingPeriodLabel(purchaseResult.BillingPeriodType, purchaseResult.BillingPeriodMonths, Loc)</dd>
+
+                        <dt>@Loc["Plans.Fields.Status"]</dt>
+                        <dd>@AccountFormat.PurchaseStatusLabel(purchaseResult.Status, Loc)</dd>
+
+                        <dt>@Loc["Plans.Fields.PaymentProvider"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(purchaseResult.PaymentProvider) ? Loc["Common.Unavailable"] : purchaseResult.PaymentProvider)</dd>
+
+                        <dt>@Loc["Plans.Fields.TestTransaction"]</dt>
+                        <dd>@(purchaseResult.IsTestTransaction ? Loc["Plans.TestTransaction.Yes"] : Loc["Plans.TestTransaction.No"])</dd>
+
+                        <dt>@Loc["Plans.Fields.CreatedAt"]</dt>
+                        <dd>@AccountFormat.Date(purchaseResult.CreatedAtUtc, Loc)</dd>
+
+                        @if (purchaseResult.CompletedAtUtc is not null)
+                        {
+                            <dt>@Loc["Plans.Fields.CompletedAt"]</dt>
+                            <dd>@AccountFormat.Date(purchaseResult.CompletedAtUtc, Loc)</dd>
+                        }
+
+                        @if (purchaseResult.SubscriptionStartsAtUtc is not null)
+                        {
+                            <dt>@Loc["Plans.Fields.SubscriptionStart"]</dt>
+                            <dd>@AccountFormat.Date(purchaseResult.SubscriptionStartsAtUtc, Loc)</dd>
+                        }
+
+                        @if (purchaseResult.SubscriptionEndsAtUtc is not null)
+                        {
+                            <dt>@Loc["Plans.Fields.SubscriptionEnd"]</dt>
+                            <dd>@AccountFormat.Date(purchaseResult.SubscriptionEndsAtUtc, Loc)</dd>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(purchaseResult.FailureCode))
+                        {
+                            <dt>@Loc["Plans.Fields.FailureCode"]</dt>
+                            <dd><code>@purchaseResult.FailureCode</code></dd>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(purchaseResult.FailureMessage))
+                        {
+                            <dt>@Loc["Plans.Fields.FailureMessage"]</dt>
+                            <dd>@purchaseResult.FailureMessage</dd>
+                        }
+                    </dl>
+
+                    @if (!string.IsNullOrWhiteSpace(_purchaseLookupWarning))
+                    {
+                        <p class="plans-result-note">@_purchaseLookupWarning</p>
+                    }
+
+                    <div class="plans-actions-row">
+                        @if (resultStatus == 1)
+                        {
+                            <button type="button"
+                                    class="plans-button"
+                                    @onclick="RefreshPurchaseStatusAsync"
+                                    disabled="@_refreshingPurchase">
+                                @(_refreshingPurchase ? Loc["Plans.Result.Refreshing"] : Loc["Plans.Result.RefreshStatus"])
+                            </button>
+                        }
+                        <a class="plans-button is-primary" href="usage">@Loc["Plans.OpenUsage"]</a>
+                    </div>
+                </section>
+            }
+
+            @if (_plans.Count == 0)
+            {
+                <section class="plans-card plans-empty">
+                    <h2>@Loc["Plans.EmptyTitle"]</h2>
+                    <p>@Loc["Plans.EmptyText"]</p>
+                    <div class="plans-actions-row">
+                        <button type="button" class="plans-button is-primary" @onclick="LoadAsync">@Loc["Plans.Retry"]</button>
+                    </div>
+                </section>
+            }
+            else
+            {
+                <section class="plans-card">
+                    <div class="plans-section-head">
+                        <div>
+                            <h2>@Loc["Plans.CatalogTitle"]</h2>
+                            <p class="plans-card-text">@Loc["Plans.CatalogDescription"]</p>
+                        </div>
+                    </div>
+
+                    <div class="plans-grid">
+                        @foreach (var plan in _plans)
+                        {
+                            var isSelected = IsSelected(plan);
+                            var isCurrent = IsCurrentPlan(plan);
+                            var isDemo = (int)plan.PlanType == 3;
+
+                            <article class="plans-plan-card @PlanCardCss(plan) @(isSelected ? "is-selected" : string.Empty)">
+                                <div class="plans-plan-head">
+                                    <div>
+                                        <h3>@PlanName(plan)</h3>
+                                        <div class="plans-badges">
+                                            <span class="plans-badge @PlanTypeBadgeCss(plan)">@AccountFormat.PlanTypeLabel(plan.PlanType, Loc)</span>
+                                            @if (isCurrent)
+                                            {
+                                                <span class="plans-badge is-current">@Loc["Plans.CurrentPlanBadgeShort"]</span>
+                                            }
+                                            @if (plan.IsDefaultSelection)
+                                            {
+                                                <span class="plans-badge is-default">@Loc["Plans.DefaultBadge"]</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(plan.Code))
+                                    {
+                                        <code class="plans-code">@plan.Code</code>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(plan.Description))
+                                {
+                                    <p class="plans-plan-desc">@plan.Description</p>
+                                }
+
+                                <div class="plans-price-row">
+                                    <strong class="plans-price">@AccountFormat.PlanPriceText(plan.PriceAmount, plan.Currency, Loc)</strong>
+                                    <span class="plans-period">@AccountFormat.BillingPeriodLabel(plan.BillingPeriodType, plan.BillingPeriodMonths, Loc)</span>
+                                </div>
+
+                                @if ((int)plan.PlanType == 2)
+                                {
+                                    <p class="plans-provisional">@Loc["Plans.ProvisionalPriceNote"]</p>
+                                }
+
+                                @if (isDemo)
+                                {
+                                    <div class="plans-demo-note">
+                                        <p>@Loc["Plans.Demo.Info"]</p>
+                                        @if (HasDemoInterval(plan))
+                                        {
+                                            <p>@Loc["Plans.Demo.IntervalNote"]</p>
+                                        }
+                                        else
+                                        {
+                                            <p>@Loc["Plans.Demo.NoExpiryProvided"]</p>
+                                        }
+                                    </div>
+                                }
+
+                                <dl class="plans-plan-facts">
+                                    @if (plan.BillingPeriodMonths is > 0)
+                                    {
+                                        <dt>@Loc["Plans.Fields.ValidityDuration"]</dt>
+                                        <dd>@Loc["Plans.MonthsCount", plan.BillingPeriodMonths.Value]</dd>
+                                    }
+                                    <dt>@Loc["Plans.Fields.Purchasable"]</dt>
+                                    <dd>@(IsPlanActionAllowed(plan) ? Loc["Plans.Purchasable.Yes"] : Loc["Plans.Purchasable.No"])</dd>
+                                </dl>
+
+                                <div class="plans-limit-list">
+                                    @foreach (var dimension in Dimensions)
+                                    {
+                                        var items = PlanLimitItems(plan, dimension);
+
+                                        if (items.Count == 0)
+                                        {
+                                            continue;
+                                        }
+
+                                        <div class="plans-limit-row">
+                                            <span class="plans-limit-name">@AccountFormat.DimensionLabel(dimension, Loc)</span>
+                                            <span class="plans-limit-values">
+                                                @foreach (var item in items)
+                                                {
+                                                    <span>@item</span>
+                                                }
+                                            </span>
+                                        </div>
+                                    }
+                                    @if (!HasAnyLimit(plan))
+                                    {
+                                        <p class="plans-muted">@Loc["Plans.NoLimitsConfigured"]</p>
+                                    }
+                                </div>
+
+                                <div class="plans-plan-actions">
+                                    <button type="button"
+                                            class="plans-button @(isSelected ? "is-primary" : string.Empty)"
+                                            @onclick="() => SelectPlan(plan.Code)"
+                                            aria-pressed="@(isSelected ? "true" : "false")">
+                                        @(isSelected ? Loc["Plans.SelectedButton"] : Loc["Plans.SelectButton"])
+                                    </button>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </section>
+
+                @if (SelectedPlan is { } selectedPlan)
+                {
+                    var allowed = IsPlanActionAllowed(selectedPlan);
+
+                    <section class="plans-card plans-selected-card">
+                        <div class="plans-section-head">
+                            <div>
+                                <h2>@Loc["Plans.SelectedTitle"]</h2>
+                                <p class="plans-card-text">@Loc["Plans.SelectedDescription"]</p>
+                            </div>
+                        </div>
+
+                        <div class="plans-selected-body">
+                            <div>
+                                <h3>@PlanName(selectedPlan)</h3>
+                                <div class="plans-badges">
+                                    <span class="plans-badge @PlanTypeBadgeCss(selectedPlan)">@AccountFormat.PlanTypeLabel(selectedPlan.PlanType, Loc)</span>
+                                    @if (IsCurrentPlan(selectedPlan))
+                                    {
+                                        <span class="plans-badge is-current">@Loc["Plans.CurrentPlanBadgeShort"]</span>
+                                    }
+                                    @if (selectedPlan.IsDefaultSelection)
+                                    {
+                                        <span class="plans-badge is-default">@Loc["Plans.DefaultBadge"]</span>
+                                    }
+                                </div>
+                                <p class="plans-selected-summary">
+                                    @AccountFormat.PlanPriceText(selectedPlan.PriceAmount, selectedPlan.Currency, Loc)
+                                    · @AccountFormat.BillingPeriodLabel(selectedPlan.BillingPeriodType, selectedPlan.BillingPeriodMonths, Loc)
+                                </p>
+                                @if ((int)selectedPlan.PlanType == 2)
+                                {
+                                    <p class="plans-provisional">@Loc["Plans.ProvisionalPriceNote"]</p>
+                                }
+                                @if ((int)selectedPlan.PlanType == 3)
+                                {
+                                    <p class="plans-muted">@Loc["Plans.Demo.NotPurchasable"]</p>
+                                }
+                            </div>
+
+                            <div class="plans-selected-action">
+                                @if (!allowed)
+                                {
+                                    <p class="plans-unavailable-reason">@ActionUnavailableReason(selectedPlan)</p>
+                                }
+                                <button type="button"
+                                        class="plans-button is-primary is-large"
+                                        @onclick="() => OpenConfirmation(selectedPlan)"
+                                        disabled="@(!allowed || _purchasing)">
+                                    @ActionLabel(selectedPlan)
+                                </button>
+                                <p class="plans-hint">@Loc["Plans.SelectedHint"]</p>
+                            </div>
+                        </div>
+                    </section>
+                }
+
+                <section class="plans-card">
+                    <div class="plans-section-head">
+                        <div>
+                            <h2>@Loc["Plans.CompareTitle"]</h2>
+                            <p class="plans-card-text">@Loc["Plans.CompareDescription"]</p>
+                        </div>
+                    </div>
+                    <div class="plans-compare-scroll">
+                        <table class="plans-compare-table">
+                            <caption class="visually-hidden">@Loc["Plans.CompareTitle"]</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Loc["Plans.CompareFeature"]</th>
+                                    @foreach (var plan in _plans)
+                                    {
+                                        <th scope="col">
+                                            <span class="plans-compare-plan">@PlanName(plan)</span>
+                                            <span class="plans-compare-type">@AccountFormat.PlanTypeLabel(plan.PlanType, Loc)</span>
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row">@Loc["Plans.Fields.Price"]</th>
+                                    @foreach (var plan in _plans)
+                                    {
+                                        <td>
+                                            <span>@AccountFormat.PlanPriceText(plan.PriceAmount, plan.Currency, Loc)</span>
+                                            <span class="plans-compare-sub">@AccountFormat.BillingPeriodLabel(plan.BillingPeriodType, plan.BillingPeriodMonths, Loc)</span>
+                                        </td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <th scope="row">@Loc["Plans.Fields.Status"]</th>
+                                    @foreach (var plan in _plans)
+                                    {
+                                        <td>
+                                            @if (IsCurrentPlan(plan))
+                                            {
+                                                <span class="plans-badge is-current">@Loc["Plans.CurrentPlanBadgeShort"]</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="plans-muted">@Loc["Common.Unavailable"]</span>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                                @foreach (var dimension in Dimensions)
+                                {
+                                    <tr>
+                                        <th scope="row">@AccountFormat.DimensionLabel(dimension, Loc)</th>
+                                        @foreach (var plan in _plans)
+                                        {
+                                            var items = PlanLimitItems(plan, dimension);
+                                            <td>
+                                                @if (items.Count == 0)
+                                                {
+                                                    <span class="plans-muted">@Loc["Common.Unavailable"]</span>
+                                                }
+                                                else
+                                                {
+                                                    @foreach (var item in items)
+                                                    {
+                                                        <span class="plans-compare-sub">@item</span>
+                                                    }
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
+    }
+</div>
+
+@if (_confirming && _confirmPlan is { } confirmPlan)
+{
+    <div class="plans-dialog-backdrop" role="presentation" @onclick="CloseConfirmation">
+        <div class="plans-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="plans-confirm-title"
+             tabindex="-1"
+             @onclick:stopPropagation="true"
+             @onkeydown="HandleDialogKeyDown">
+            <header class="plans-dialog-head">
+                <div>
+                    <span class="plans-eyebrow">@Loc["Plans.Confirm.Eyebrow"]</span>
+                    <h2 id="plans-confirm-title">@Loc["Plans.Confirm.Title"]</h2>
+                </div>
+                <button type="button"
+                        class="plans-dialog-close"
+                        aria-label="@Loc["Common.Close"]"
+                        @ref="_confirmCloseRef"
+                        @onclick="CloseConfirmation"
+                        disabled="@_purchasing">
+                    &#10005;
+                </button>
+            </header>
+
+            <div class="plans-dialog-body">
+                <dl class="plans-facts">
+                    <dt>@Loc["Plans.Fields.Plan"]</dt>
+                    <dd>@PlanName(confirmPlan)</dd>
+
+                    <dt>@Loc["Plans.Fields.PlanType"]</dt>
+                    <dd>@AccountFormat.PlanTypeLabel(confirmPlan.PlanType, Loc)</dd>
+
+                    <dt>@Loc["Plans.Fields.Price"]</dt>
+                    <dd>@AccountFormat.PlanPriceText(confirmPlan.PriceAmount, confirmPlan.Currency, Loc)</dd>
+
+                    <dt>@Loc["Plans.Fields.BillingPeriod"]</dt>
+                    <dd>@AccountFormat.BillingPeriodLabel(confirmPlan.BillingPeriodType, confirmPlan.BillingPeriodMonths, Loc)</dd>
+
+                    @if (confirmPlan.BillingPeriodMonths is > 0)
+                    {
+                        <dt>@Loc["Plans.Fields.ValidityDuration"]</dt>
+                        <dd>@Loc["Plans.MonthsCount", confirmPlan.BillingPeriodMonths.Value]</dd>
+                    }
+
+                    @if (TenantContext.ActiveWorkspace is { } confirmWorkspace)
+                    {
+                        <dt>@Loc["Plans.Fields.Workspace"]</dt>
+                        <dd>@WorkspaceDisplay.Name(confirmWorkspace, Loc)</dd>
+                    }
+                </dl>
+
+                @if ((int)confirmPlan.PlanType == 2)
+                {
+                    <div class="plans-alert is-warning" role="note">@Loc["Plans.Confirm.SimulatedPayment"]</div>
+                    <p class="plans-dialog-note">@Loc["Plans.Confirm.ProvisionalPrice"]</p>
+                }
+                else if ((int)confirmPlan.PlanType == 1)
+                {
+                    <div class="plans-alert is-info" role="note">@Loc["Plans.Confirm.FreeNoPayment"]</div>
+                }
+
+                <p class="plans-dialog-note">@Loc["Plans.Confirm.BackendAuthoritative"]</p>
+            </div>
+
+            <footer class="plans-dialog-footer">
+                <button type="button"
+                        class="plans-button is-ghost"
+                        @onclick="CloseConfirmation"
+                        disabled="@_purchasing">
+                    @Loc["Plans.Confirm.Cancel"]
+                </button>
+                <button type="button"
+                        class="plans-button is-primary"
+                        @onclick="ConfirmPurchaseAsync"
+                        disabled="@(_purchasing || !IsPlanActionAllowed(confirmPlan))">
+                    @if (_purchasing)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>@Loc["Plans.Confirm.Submitting"]</span>
+                    }
+                    else
+                    {
+                        <span>@ActionLabel(confirmPlan)</span>
+                    }
+                </button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly PlanLimitDimension[] Dimensions =
+    [
+        PlanLimitDimension._1,
+        PlanLimitDimension._2,
+        PlanLimitDimension._3,
+        PlanLimitDimension._4,
+        PlanLimitDimension._5,
+        PlanLimitDimension._6,
+    ];
+
+    private bool _disposed;
+    private bool _loading;
+    private int _loadVersion;
+    private CancellationTokenSource? _loadCts;
+
+    private readonly List<PlanCatalogItemModel> _plans = [];
+    private CurrentSubscriptionModel? _subscription;
+    private string? _catalogError;
+    private string? _subscriptionError;
+
+    private string? _selectedPlanCode;
+    private string? _actionError;
+    private QuotaExceededDetail? _actionQuota;
+    private string? _actionQuotaMessage;
+
+    private bool _confirming;
+    private PlanCatalogItemModel? _confirmPlan;
+    private string? _purchaseIdempotencyKey;
+    private bool _purchasing;
+
+    private PurchaseModel? _purchaseResult;
+    private string? _purchaseLookupWarning;
+    private bool _refreshingPurchase;
+    private ElementReference _confirmCloseRef;
+    private bool _focusConfirmDialog;
+
+    private UserWorkspaceModel? ActiveWorkspace => TenantContext.ActiveWorkspace;
+
+    private bool IsDemoWorkspace => ActiveWorkspace is { } workspace && (int)workspace.TenantType == 3;
+
+    private PlanCatalogItemModel? SelectedPlan
+        => _plans.FirstOrDefault(plan => IsSelected(plan));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.Changed += HandleLanguageChanged;
+        TenantContext.ActiveWorkspaceChanged += HandleWorkspaceChanged;
+
+        if (TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusConfirmDialog && _confirming)
+        {
+            _focusConfirmDialog = false;
+
+            try
+            {
+                await _confirmCloseRef.FocusAsync();
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException)
+            {
+                // The dialog was closed before it could receive focus.
+            }
+        }
+    }
+
+    private void HandleLanguageChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void HandleWorkspaceChanged()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(HandleWorkspaceChangedAsync);
+        }
+    }
+
+    private async Task HandleWorkspaceChangedAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _loadCts?.Cancel();
+        _loadVersion++;
+        _plans.Clear();
+        _subscription = null;
+        _catalogError = null;
+        _subscriptionError = null;
+        _selectedPlanCode = null;
+        _actionError = null;
+        _actionQuota = null;
+        _actionQuotaMessage = null;
+        _confirming = false;
+        _confirmPlan = null;
+        _purchaseIdempotencyKey = null;
+        _purchasing = false;
+        _purchaseResult = null;
+        _purchaseLookupWarning = null;
+        _refreshingPurchase = false;
+        _loading = false;
+        StateHasChanged();
+
+        if (!_disposed && TenantContext.ActiveTenantPublicId is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_loading || _disposed || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        var version = ++_loadVersion;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _loadCts = cts;
+
+        _loading = true;
+        _catalogError = null;
+        _subscriptionError = null;
+        StateHasChanged();
+
+        var plansTask = SubscriptionService.GetPlansAsync(cts.Token);
+        var subscriptionTask = SubscriptionService.GetSubscriptionAsync(cts.Token);
+        await Task.WhenAll(plansTask, subscriptionTask);
+
+        if (_disposed
+            || version != _loadVersion
+            || workspaceVersion != TenantContext.SelectionVersion
+            || TenantContext.ActiveTenantPublicId is null)
+        {
+            return;
+        }
+
+        _loading = false;
+
+        var plansResult = plansTask.Result;
+
+        if (plansResult.IsSuccess && plansResult.Value is not null)
+        {
+            _plans.Clear();
+            _plans.AddRange(plansResult.Value
+                .Where(plan => plan is not null)
+                .OrderBy(plan => plan.SortOrder)
+                .ThenBy(plan => plan.Code, StringComparer.OrdinalIgnoreCase));
+            _catalogError = null;
+        }
+        else
+        {
+            _plans.Clear();
+            _catalogError = plansResult.Message ?? Loc["Plans.Msg.CatalogLoadFailed"];
+        }
+
+        var subscriptionResult = subscriptionTask.Result;
+
+        if (subscriptionResult.IsSuccess && subscriptionResult.Value is not null)
+        {
+            _subscription = subscriptionResult.Value;
+            _subscriptionError = null;
+        }
+        else
+        {
+            _subscription = null;
+            _subscriptionError = subscriptionResult.Message ?? Loc["Plans.Msg.SubscriptionLoadFailed"];
+        }
+
+        EnsureSelection();
+    }
+
+    private void EnsureSelection()
+    {
+        if (_plans.Count == 0)
+        {
+            _selectedPlanCode = null;
+            return;
+        }
+
+        if (_plans.Any(plan => string.Equals(plan.Code, _selectedPlanCode, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        _selectedPlanCode = PickDefaultPlan();
+    }
+
+    private string? PickDefaultPlan()
+    {
+        if (_plans.Count == 0)
+        {
+            return null;
+        }
+
+        var flagged = _plans.FirstOrDefault(plan => plan.IsDefaultSelection && !string.IsNullOrWhiteSpace(plan.Code));
+
+        if (flagged is not null)
+        {
+            return flagged.Code;
+        }
+
+        var free = _plans.FirstOrDefault(plan => (int)plan.PlanType == 1 && !string.IsNullOrWhiteSpace(plan.Code));
+
+        if (free is not null)
+        {
+            return free.Code;
+        }
+
+        var paid = _plans.FirstOrDefault(plan => (int)plan.PlanType == 2 && plan.IsPurchasable && !string.IsNullOrWhiteSpace(plan.Code));
+
+        if (paid is not null)
+        {
+            return paid.Code;
+        }
+
+        return _plans.FirstOrDefault(plan => !string.IsNullOrWhiteSpace(plan.Code))?.Code;
+    }
+
+    private void SelectPlan(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code) || _purchasing)
+        {
+            return;
+        }
+
+        if (!string.Equals(_selectedPlanCode, code, StringComparison.OrdinalIgnoreCase))
+        {
+            _selectedPlanCode = code;
+            _actionError = null;
+            _actionQuota = null;
+            _actionQuotaMessage = null;
+            _confirming = false;
+            _confirmPlan = null;
+            _purchaseResult = null;
+            _purchaseLookupWarning = null;
+        }
+    }
+
+    private void OpenConfirmation(PlanCatalogItemModel plan)
+    {
+        if (!IsPlanActionAllowed(plan))
+        {
+            _actionError = ActionUnavailableReason(plan);
+            _actionQuota = null;
+            _actionQuotaMessage = null;
+            return;
+        }
+
+        _selectedPlanCode = plan.Code;
+        _confirmPlan = plan;
+        _confirming = true;
+        _focusConfirmDialog = true;
+        _purchaseIdempotencyKey = Guid.NewGuid().ToString("N");
+        _actionError = null;
+        _actionQuota = null;
+        _actionQuotaMessage = null;
+    }
+
+    private void CloseConfirmation()
+    {
+        if (_purchasing)
+        {
+            return;
+        }
+
+        _confirming = false;
+        _focusConfirmDialog = false;
+        _confirmPlan = null;
+        _purchaseIdempotencyKey = null;
+    }
+
+    private void HandleDialogKeyDown(KeyboardEventArgs args)
+    {
+        if (string.Equals(args.Key, "Escape", StringComparison.OrdinalIgnoreCase))
+        {
+            CloseConfirmation();
+        }
+    }
+
+    private async Task ConfirmPurchaseAsync()
+    {
+        if (_purchasing || _confirmPlan is not { } plan || !IsPlanActionAllowed(plan))
+        {
+            return;
+        }
+
+        var planCode = plan.Code?.Trim();
+
+        if (string.IsNullOrWhiteSpace(planCode))
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        var idempotencyKey = _purchaseIdempotencyKey;
+        _purchasing = true;
+        _actionError = null;
+        _actionQuota = null;
+        _actionQuotaMessage = null;
+        _purchaseResult = null;
+        _purchaseLookupWarning = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await SubscriptionService.PurchaseAsync(planCode, idempotencyKey);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                if (result.Quota is not null)
+                {
+                    _actionQuota = result.Quota;
+                    _actionQuotaMessage = result.Message;
+                }
+                else
+                {
+                    _actionError = result.Message ?? Loc["Plans.Msg.PurchaseFailed"];
+                }
+
+                _confirming = false;
+                _confirmPlan = null;
+                _purchaseIdempotencyKey = null;
+                return;
+            }
+
+            var purchase = result.Value;
+
+            if (purchase.PublicId != Guid.Empty)
+            {
+                var lookup = await SubscriptionService.GetPurchaseAsync(purchase.PublicId);
+
+                if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+                {
+                    return;
+                }
+
+                if (lookup.IsSuccess && lookup.Value is not null)
+                {
+                    purchase = lookup.Value;
+                }
+                else if (!string.IsNullOrWhiteSpace(lookup.Message))
+                {
+                    _purchaseLookupWarning = Loc["Plans.Msg.PurchaseLookupFailed", lookup.Message];
+                }
+            }
+
+            _purchaseResult = purchase;
+            _confirming = false;
+            _confirmPlan = null;
+            _purchaseIdempotencyKey = null;
+
+            if ((int)purchase.Status == 2)
+            {
+                SubscriptionNotifier.NotifyChanged();
+                _loading = false;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            if (workspaceVersion == TenantContext.SelectionVersion && !_disposed)
+            {
+                _purchasing = false;
+            }
+        }
+    }
+
+    private async Task RefreshPurchaseStatusAsync()
+    {
+        if (_refreshingPurchase || _purchaseResult is not { } current || current.PublicId == Guid.Empty)
+        {
+            return;
+        }
+
+        var workspaceVersion = TenantContext.SelectionVersion;
+        _refreshingPurchase = true;
+        _purchaseLookupWarning = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await SubscriptionService.GetPurchaseAsync(current.PublicId);
+
+            if (_disposed || workspaceVersion != TenantContext.SelectionVersion)
+            {
+                return;
+            }
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                _purchaseLookupWarning = Loc["Plans.Msg.PurchaseLookupFailed", result.Message ?? Loc["Plans.Msg.PurchaseLoadFailed"]];
+                return;
+            }
+
+            _purchaseResult = result.Value;
+
+            if ((int)result.Value.Status == 2)
+            {
+                SubscriptionNotifier.NotifyChanged();
+                _loading = false;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            if (workspaceVersion == TenantContext.SelectionVersion && !_disposed)
+            {
+                _refreshingPurchase = false;
+            }
+        }
+    }
+
+    private void DismissActionError()
+    {
+        _actionError = null;
+        _actionQuota = null;
+        _actionQuotaMessage = null;
+    }
+
+    private void DismissPurchaseResult()
+    {
+        _purchaseResult = null;
+        _purchaseLookupWarning = null;
+    }
+
+    private bool IsSelected(PlanCatalogItemModel plan)
+        => !string.IsNullOrWhiteSpace(plan.Code)
+           && string.Equals(plan.Code, _selectedPlanCode, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsCurrentPlan(PlanCatalogItemModel plan)
+        => _subscription is { } subscription
+           && !string.IsNullOrWhiteSpace(plan.Code)
+           && string.Equals(plan.Code?.Trim(), subscription.PlanCode?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private bool IsPlanActionAllowed(PlanCatalogItemModel plan)
+    {
+        if (string.IsNullOrWhiteSpace(plan.Code))
+        {
+            return false;
+        }
+
+        if (ActiveWorkspace is not { IsOwner: true } || IsDemoWorkspace)
+        {
+            return false;
+        }
+
+        return (int)plan.PlanType switch
+        {
+            1 => true,
+            2 => plan.IsPurchasable
+                 && plan.PriceAmount > 0
+                 && !string.IsNullOrWhiteSpace(plan.Currency)
+                 && (int)plan.BillingPeriodType != 0
+                 && plan.BillingPeriodMonths is > 0,
+            3 => false,
+            _ => false,
+        };
+    }
+
+    private string ActionUnavailableReason(PlanCatalogItemModel plan)
+    {
+        if (ActiveWorkspace is not { IsOwner: true })
+        {
+            return Loc["Plans.Notice.OwnerOnly"];
+        }
+
+        if (IsDemoWorkspace)
+        {
+            return Loc["Plans.Notice.DemoWorkspace"];
+        }
+
+        return (int)plan.PlanType switch
+        {
+            3 => Loc["Plans.Demo.NotPurchasable"],
+            2 when !plan.IsPurchasable => Loc["Plans.Msg.PaidNotPurchasable"],
+            2 when plan.PriceAmount <= 0 || string.IsNullOrWhiteSpace(plan.Currency)
+                   || (int)plan.BillingPeriodType == 0 || plan.BillingPeriodMonths is not > 0
+                => Loc["Plans.Msg.PricingUnavailable"],
+            _ => Loc["Plans.Msg.ActionUnavailable"],
+        };
+    }
+
+    private string ActionLabel(PlanCatalogItemModel plan)
+    {
+        if ((int)plan.PlanType == 1)
+        {
+            return IsCurrentPlan(plan) ? Loc["Plans.Action.ActivateFreeAgain"] : Loc["Plans.Action.ActivateFree"];
+        }
+
+        if ((int)plan.PlanType == 2)
+        {
+            return IsCurrentPlan(plan) ? Loc["Plans.Action.RenewPaid"] : Loc["Plans.Action.BuyPaid"];
+        }
+
+        if ((int)plan.PlanType == 3)
+        {
+            return Loc["Plans.Action.DemoUnavailable"];
+        }
+
+        return Loc["Plans.Msg.ActionUnavailable"];
+    }
+
+    private static string PlanName(PlanCatalogItemModel plan)
+        => string.IsNullOrWhiteSpace(plan.Name) ? (string.IsNullOrWhiteSpace(plan.Code) ? "—" : plan.Code!) : plan.Name!.Trim();
+
+    private static string PlanCardCss(PlanCatalogItemModel plan)
+        => (int)plan.PlanType switch
+        {
+            1 => "is-free",
+            2 => "is-paid",
+            3 => "is-demo",
+            _ => string.Empty,
+        };
+
+    private static string PlanTypeBadgeCss(PlanCatalogItemModel plan)
+        => (int)plan.PlanType switch
+        {
+            1 => "is-free",
+            2 => "is-paid",
+            3 => "is-demo",
+            _ => string.Empty,
+        };
+
+    private static bool HasDemoInterval(PlanCatalogItemModel plan)
+        => plan.Rules is not null
+           && plan.Rules.Any(rule => (int)rule.PeriodType == 4
+                                     && (rule.IntervalMonths is > 0 || rule.IntervalDays is > 0));
+
+    private static bool HasAnyLimit(PlanCatalogItemModel plan)
+        => (plan.Rules is { Count: > 0 }) || (plan.Limits is { Count: > 0 });
+
+    private IReadOnlyList<string> PlanLimitItems(PlanCatalogItemModel plan, PlanLimitDimension dimension)
+    {
+        var items = new List<string>();
+
+        if (plan.Rules is { Count: > 0 })
+        {
+            foreach (var rule in plan.Rules
+                         .Where(rule => rule.Dimension == dimension)
+                         .OrderBy(rule => (int)rule.PeriodType)
+                         .ThenBy(rule => rule.IntervalMonths)
+                         .ThenBy(rule => rule.IntervalDays))
+            {
+                items.Add($"{AccountFormat.PlanRuleValue(dimension, rule.Value, Loc)} · {AccountFormat.PlanRulePeriod(rule, Loc)}");
+            }
+        }
+
+        if (items.Count > 0)
+        {
+            return items;
+        }
+
+        var legacy = plan.Limits?.FirstOrDefault(limit => limit.Dimension == dimension);
+
+        if (legacy is not null)
+        {
+            items.Add(AccountFormat.PlanRuleValue(dimension, legacy.Value, Loc));
+        }
+
+        return items;
+    }
+
+    private string ResultTitle(int status)
+        => status switch
+        {
+            1 => Loc["Plans.Result.PendingTitle"],
+            2 => Loc["Plans.Result.SucceededTitle"],
+            3 => Loc["Plans.Result.FailedTitle"],
+            4 => Loc["Plans.Result.CancelledTitle"],
+            5 => Loc["Plans.Result.ExpiredTitle"],
+            _ => Loc["Plans.Result.UnknownTitle"],
+        };
+
+    private string ResultMessage(PurchaseModel purchase)
+    {
+        var plan = string.IsNullOrWhiteSpace(purchase.PlanName)
+            ? Loc["Plans.Fields.Plan"]
+            : purchase.PlanName!.Trim();
+
+        return (int)purchase.Status switch
+        {
+            1 => Loc["Plans.Result.PendingText", plan],
+            2 => (int)purchase.PlanType == 1
+                ? Loc["Plans.Result.FreeSucceededText", plan]
+                : Loc["Plans.Result.SucceededText", plan],
+            3 => !string.IsNullOrWhiteSpace(purchase.FailureMessage)
+                ? purchase.FailureMessage!.Trim()
+                : Loc["Plans.Result.FailedText", plan],
+            4 => Loc["Plans.Result.CancelledText", plan],
+            5 => Loc["Plans.Result.ExpiredText", plan],
+            _ => Loc["Plans.Result.UnknownText"],
+        };
+    }
+
+    private static string ResultCssClass(int status)
+        => status switch
+        {
+            2 => "is-success",
+            1 => "is-pending",
+            _ => "is-error",
+        };
+
+    private string WorkspaceInitial(UserWorkspaceModel workspace)
+    {
+        var name = WorkspaceDisplay.Name(workspace, Loc).Trim();
+        return name.Length == 0 ? "W" : name[..1].ToUpperInvariant();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Loc.Changed -= HandleLanguageChanged;
+        TenantContext.ActiveWorkspaceChanged -= HandleWorkspaceChanged;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+    }
+}

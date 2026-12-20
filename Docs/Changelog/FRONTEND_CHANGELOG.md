@@ -6,6 +6,217 @@
 
 ---
 
+## [Task 1.8] Frontend Plans, Subscription, Purchase & Usage Integration
+- **Date:** 2026-12-20
+
+### Summary
+Implemented the complete frontend subscription workflow against the running Backend: live plan catalog
+(`/plans`), plan comparison, default/preselected metadata, current-plan highlighting, confirmation
+dialog, Free/Demo/Paid awareness, Backend-authoritative purchase/activation, purchase result/details,
+simulated Mock Payment notice, subscription dashboard on `/usage`, six-dimension quota UX with
+percentages/exhausted explanations/upgrade links, structured quota error notices across uploads,
+members and chat streaming, and workspace-isolated reloads. Frontend-only: no Backend source, database,
+SQL, generated NSwag file or test project changes; no automated tests written or executed.
+
+### Pages and components
+- **Added `/plans`** (`Components/Pages/Plans.razor` + `.razor.css`): workspace-gated page with
+  Backend catalog cards, Free/Demo/Paid badges, current/default badges, price/currency/billing period,
+  validity duration, configured limit rules for all six dimensions, Demo session notes, comparison
+  table, selected-plan summary, confirmation dialog (focus management + Escape), in-flight/double-submit
+  protection, idempotency key, purchase result panel, pending-status refresh, success/error/quota
+  notices, owner/Demo-workspace gating and responsive RTL/LTR theme styling.
+- **Updated `/usage`** (`Components/Pages/Usage.razor` + `.razor.css`): new subscription dashboard card
+  (plan name/code/type, subscription state, serviceability, start/end dates, billing period from
+  catalog/latest purchase, source, latest purchase summary and full purchase details, state notices,
+  view/upgrade/change/renew action), six quota dimensions with percentage badges, multi-rule rows,
+  zero/unavailable explanations, exhausted explanation + upgrade/renew link, structured quota notices
+  for load failures, and workspace-change clearing/reload.
+- **Added shared quota UI** (`Components/Account/QuotaExceededNotice.razor` + `.razor.css`): displays
+  localized dimension, used/limit/remaining, period/start/end/next reset, recommended action, clear
+  explanation and `/plans` action from `QuotaExceededDetail`.
+- **Updated error surfaces:** Documents upload dialog shows structured quota notice instead of generic
+  message when quota detail exists; Organization add-member form shows structured quota notice; Chat
+  streaming shows dismissible structured quota notice instead of generic composer error. Non-quota
+  handling preserved.
+- **Navigation/SEO:** `NavMenu` adds Plans link; Account active-workspace card adds Plans link;
+  `SeoCatalog` adds `/plans` (`noindex, nofollow`, not indexable); `robots.txt` disallows `/plans`.
+- **Localization:** added keys for plans, quota notices, subscription states/sources, purchase fields,
+  and usage states to both `SharedResources.resx` and `SharedResources.fa.resx`; 184 new keys each,
+  parity verified at 840 keys each with no missing keys used by code.
+
+### Actual API endpoints integrated
+- `GET api/account/plans` via `PlansGETAsync` — **tenant-independent** (classifier returns
+  TenantIndependent; no `X-Tenant-Id` attached).
+- `GET api/account/workspaces/current/subscription` via `SubscriptionGETAsync` — **tenant-scoped**
+  (`X-Tenant-Id` required via existing tenant pipeline).
+- `POST api/account/purchases` via `PurchasesPOSTAsync` with `CreatePurchaseRequest { PlanCode,
+  IdempotencyKey }` — **tenant-scoped**; used for Free activation and Paid purchase.
+- `GET api/account/purchases/{id}` via `PurchasesGETAsync` — **tenant-scoped**; used to retrieve actual
+  purchase state after submission and for the latest purchase shown on `/usage`.
+- Existing `GET api/account/workspaces/current/limits` and `.../usage` preserved and extended with
+  quota-aware results.
+- Live Swagger at `https://localhost:7189/swagger/v1/swagger.json` was inspected; the generated client
+  already contained matching plan/purchase/subscription/quota DTOs and operations, so it was **not**
+  regenerated or manually edited.
+
+### Plan catalog and default selection behavior
+- All catalog plans are displayed with live Backend name, description, type, price, currency, billing
+  period/months, configured legacy limits and rules; no prices/quotas are hardcoded.
+- Default selection uses `IsDefaultSelection` from Backend when present; otherwise selects Free if
+  available, then a purchasable Paid plan, then the first catalog plan. Selection is UI-only and never
+  activates a plan. Demo plans show available session/interval rule information; the catalog currently
+  returns no fixed Demo expiry timestamp, which is noted in UI copy.
+
+### Free, Demo and Paid purchase workflows
+- **Free:** uses `POST api/account/purchases` (Backend returns Succeeded, `paymentProvider=none`,
+  `isTestTransaction=false`); confirmation states no payment transaction is created. No fake payment.
+- **Paid:** shown with provisional test/demo pricing warning; confirmation explicitly labels the
+  simulated Mock Payment test transaction; only plans with Backend `isPurchasable=true`, price > 0,
+  currency, billing period and months are enabled in UI; success shown only after a successful Backend
+  response and `PurchaseStatus.Succeeded`; failed/cancelled/expired states render Backend failure fields
+  and never claim activation; pending allows refreshing purchase status.
+- **Demo:** displayed in catalog with Demo notice but never purchasable/activatable from the page
+  (Backend rejects Demo purchases with `Demo plans cannot be purchased or activated through this
+  workflow.`); no fake transaction or activation.
+- Owner-only gating in UI for non-owner members and Demo workspaces, consistent with Backend 403.
+
+### Subscription dashboard
+- Shows current plan name/code/type, subscription state/status, activation/start date, expiration date
+  (or explicit no-expiration text), billing period, subscription source, latest purchase id/status and
+  full latest-purchase details when `GetPurchaseAsync` succeeds, serviceability badge, state
+  explanations for Unavailable/Pending/Suspended/Cancelled/Expired, and Upgrade/Change/Renew action
+  linking to `/plans`. Reflects Backend effective access; never assumes paid features for non-serviceable
+  or inactive states.
+
+### All six quota dimensions and displayed fields
+- `MaxDocuments`, `MaxFileSizeBytes`, `MaxTotalStorageBytes`, `MaxMembers`, `MaxChatMessages`,
+  `MaxDocumentUploads` are shown from Backend usage/limit data with used, limit, remaining, percentage,
+  ARIA progress bar, source, period type, period start/end, next reset, clamped system maximum, and
+  multiple rule rows per dimension (e.g. daily + calendar month). Byte values use binary units; counts
+  use invariant grouping; dates use Jalali/Gregorian Asia/Tehran formatting. `0`/non-positive or
+  unserviceable quotas are shown as unavailable (never unlimited); exhausted quotas show a readable
+  explanation and upgrade/renew action; missing values are never guessed and resets are only displayed
+  from Backend fields.
+
+### Structured quota error handling
+- Added `QuotaExceededParser` to parse the additive `quota` object from Backend envelope/error bodies;
+  `AccountResult`, `DocumentResult`, `ChatResult`, `ChatServiceException`, `ChatStreamingException` and
+  `DocumentUploadApiResult` now carry `QuotaExceededDetail`. Document upload 200 failure envelope,
+  typed exception responses, organization member add failures and Chat 409 stream failures preserve
+  quota details. UI shows structured quota notice (dimension, used/limit/remaining, period/reset,
+  recommended action, plans link) instead of a generic error when quota details are present. Existing
+  non-quota error paths unchanged.
+
+### Workspace isolation
+- `TenantRequestClassifier` now classifies `GET api/account/plans` as tenant-independent and
+  `api/account/purchases*` as tenant-required; `api/account/workspaces/current*` remains tenant-required.
+- `/plans` and `/usage` subscribe to `ActiveWorkspaceChanged`, cancel in-flight loads, increment
+  load/selection versions, clear previous workspace catalog/subscription/latest purchase/usage/errors/
+  confirmation/result state and discard stale responses. Purchase results are cleared on workspace
+  change; no cross-workspace leakage.
+
+### Live API verification results (2026-12-20; Backend at `https://localhost:7189`)
+- **Test records created (API only; no existing data modified/deleted; credentials/tokens not stored in
+  source or docs):** account `ra_ui_sub_test_20261220120229` (user ID 7, Personal workspace
+  `1b746845-3dd3-497f-8907-231a4be6aa26`), organization `RA-UI-Subscription-Test-Org-20261220120229`
+  (tenant `1e7c0fb5-791e-4ceb-b03a-8d2952d79f5c`), member account
+  `ra_ui_member_test_20261220120229` (user ID 8, added to org with default `user` role), and quota
+  test account `ra_ui_quota_test_20261220120715`.
+- **Catalog:** HTTP 200 without tenant header; 3 plans (`free` Free, `ra-high` Paid, `ra-basic` Paid),
+  all `isDefaultSelection=false`; Free rules verified; both Paid plans returned `priceAmount=0`,
+  `billingPeriodType=0`, `billingPeriodMonths=null`, `isPurchasable=false`; no Demo plan present.
+- **Initial subscription/usage:** Personal workspace returned Free (state=1, source=1, serviceable,
+  start date, no end, latest purchase empty); usage returned all six dimensions including multi-rule
+  rows for chat messages and document uploads with periods/resets.
+- **Free flow [Live API Verified]:** `POST api/account/purchases { planCode: "free" }` → HTTP 200
+  `isSuccess=true`, purchase status 2 (Succeeded), provider `none`, `isTestTransaction=false`;
+  `GET api/account/purchases/{id}` returned the same record; subscription then reported latest purchase
+  id/status 2; limits/usage returned Free limits/serviceable.
+- **Paid flow [Pending / Blocked by plan configuration]:** no purchasable Paid plan exists. Attempt
+  against `ra-high` returned HTTP 400 `The request is invalid.` / errors
+  `["This plan is not available for purchase."]`; UI correctly disables Paid plans with incomplete
+  pricing and shows the reason. Mock Payment provider purchase could not be completed without
+  configuring pricing on a Paid plan through supported platform APIs.
+- **Demo flow [Pending]:** no Demo plan exists in the live catalog; UI displays Demo metadata only
+  when present and never activates Demo plans. Backend purchase workflow rejects Demo plans (code
+  inspection).
+- **Structured quota error [Live API Verified]:** upload of a 3 MiB PDF to Personal Free workspace
+  (2 MiB MaxFileSizeBytes) returned HTTP 200 `isSuccess=false`, message `The file exceeds the
+  workspace file-size limit.`, and `quota` object `{ dimension: "MaxFileSizeBytes", currentUsage:
+  3145728, limit: 2097152, remaining: 0, periodType: "Current", isExhausted: true,
+  recommendedAction: "RenewPlan" }`, matching the parser/notice contract.
+- **Tenant isolation [Live API Verified]:** `GET api/account/purchases/{personalPurchaseId}` using the
+  organization tenant header returned HTTP 404 `The purchase was not found.`.
+- **Owner restrictions [Live API Verified]:** member added to organization; member listed the
+  organization workspace with `isOwner=false`; member `GET subscription` succeeded (HTTP 200);
+  member `POST api/account/purchases` returned HTTP 403 `Only the workspace owner can purchase or
+  change the workspace subscription.`.
+- **UI/browser:** no browser automation or runtime UI interaction was performed; rendering/interaction
+  behavior is static/build verified only. The live Backend contract and JSON envelopes were verified
+  over HTTP.
+
+### Backend issues / gaps (documented, not modified)
+1. `PlanCatalogItemModel` does not expose explicit Demo duration/expiration timestamp fields; only
+   rule period/interval fields are available. UI shows available Demo session rules and notes the
+   missing fixed expiry rather than inventing one. If explicit demo expiry metadata is required, add
+   fields to the catalog contract/Backend response.
+2. Existing Paid plans (`ra-basic`, `ra-high`) have no pricing/billing period and
+   `isPurchasable=false`; `POST api/account/purchases` returns HTTP 400 with
+   `This plan is not available for purchase.` until configured through supported platform APIs.
+3. No Demo plan exists in the current live catalog; Demo purchase is intentionally unsupported by
+   `POST api/account/purchases` (Backend returns validation error). No Demo workspace creation API
+   exists in the frontend scope.
+4. No dedicated frontend API is available to list purchase history; only `GET purchases/{id}` and the
+   latest purchase id/status in the subscription are available, so `/usage` fetches the latest purchase
+   by id.
+
+### Files added
+- `RagAssistant.Web/Account/QuotaExceededParser.cs`
+- `RagAssistant.Web/Account/ISubscriptionService.cs`
+- `RagAssistant.Web/Account/SubscriptionService.cs`
+- `RagAssistant.Web/Account/SubscriptionNotifier.cs`
+- `RagAssistant.Web/Components/Account/QuotaExceededNotice.razor`
+- `RagAssistant.Web/Components/Account/QuotaExceededNotice.razor.css`
+- `RagAssistant.Web/Components/Pages/Plans.razor`
+- `RagAssistant.Web/Components/Pages/Plans.razor.css`
+
+### Files modified
+- `RagAssistant.Web/Account/AccountFormat.cs`, `AccountResult.cs`, `AccountApiResults.cs`,
+  `AccountService.cs`, `OrganizationService.cs`, `PlanUsageService.cs`
+- `RagAssistant.Web/Documents/DocumentResult.cs`, `DocumentService.cs`, `DocumentUploadApi.cs`
+- `RagAssistant.Web/Chat/ChatResult.cs`, `ChatService.cs`, `ChatServiceException.cs`
+- `RagAssistant.Client/Streaming/ChatStreamingClient.cs`, `ChatStreamingException.cs`
+- `RagAssistant.Web/Tenancy/TenantRequestClassifier.cs`
+- `RagAssistant.Web/Program.cs`, `Components/_Imports.razor`
+- `RagAssistant.Web/Components/Layout/NavMenu.razor`
+- `RagAssistant.Web/Components/Pages/Account.razor`, `Usage.razor`, `Usage.razor.css`,
+  `Documents.razor`, `Organization.razor`
+- `RagAssistant.Web/Components/Pages/Chat/Chat.razor`, `Chat.razor.css`
+- `RagAssistant.Web/Seo/SeoCatalog.cs`, `wwwroot/robots.txt`
+- `RagAssistant.Web/Resources/SharedResources.resx`, `SharedResources.fa.resx`
+- Documentation: `Docs/Ai/FRONTEND_RULES.md`, `Docs/Ai/FRONTEND_ARCHITECTURE.md`,
+  `Docs/Ai/FRONTEND_PROGRESS.md`, `Docs/Guides/FRONTEND_USER_GUIDE.md`,
+  `Docs/Changelog/FRONTEND_CHANGELOG.md`
+
+### Build/verification
+- **Build Verified:** `dotnet build RagAssistant.Web.csproj --nologo -v minimal` → **Build succeeded,
+  0 Warning(s), 0 Error(s)**.
+- **Static Verified:** localization key parity 840 EN/840 FA with 0 missing keys used by code;
+  `TenantRequestClassifier` classification; no generated NSwag file modified; no Backend/database/SQL
+  files modified.
+- **Live API Verified:** catalog/subscription/limits/usage reads, Free purchase + purchase GET +
+  subscription refresh, owner 403 restriction, cross-tenant purchase 404, structured quota upload
+  refusal response.
+- **Pending/Blocked:** live Paid Mock Payment purchase (requires Paid plan pricing configuration),
+  live Demo plan display/activation (no Demo plan in catalog), browser-level UI interaction/rendering.
+
+### Testing
+- No automated tests were written, modified, deleted or executed; no test project was created,
+  recreated or modified; no testing frameworks/packages were added. Only build and permitted live HTTP
+  integration checks were performed.
+
+---
+
 ## [Task 1.5] Complete Chat Experience & Main User Workflow
 - **Date:** 2026-12-18
 

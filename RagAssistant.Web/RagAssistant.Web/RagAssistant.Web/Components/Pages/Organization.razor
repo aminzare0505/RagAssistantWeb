@@ -330,6 +330,11 @@
                         <div class="org-inline-note" role="note">@_rolesUnavailableNote</div>
                     }
 
+                    @if (_addQuota is not null)
+                    {
+                        <QuotaExceededNotice Quota="_addQuota" Message="@_addQuotaMessage" />
+                    }
+
                     @if (_addError is not null)
                     {
                         <div class="org-inline-error" role="alert">
@@ -381,6 +386,8 @@
     private bool _addingMember;
     private string? _addError;
     private List<string> _addErrorDetails = [];
+    private QuotaExceededDetail? _addQuota;
+    private string? _addQuotaMessage;
 
     private long? _editingMembershipId;
     private readonly HashSet<long> _editRoleIds = [];
@@ -459,6 +466,8 @@
         _addingMember = false;
         _addError = null;
         _addErrorDetails = [];
+        _addQuota = null;
+        _addQuotaMessage = null;
         _editingMembershipId = null;
         _editRoleIds.Clear();
         _savingRoles = false;
@@ -623,6 +632,8 @@
         _actionError = null;
         _addError = null;
         _addErrorDetails = [];
+        _addQuota = null;
+        _addQuotaMessage = null;
 
         if (!long.TryParse(_addUserIdText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var userId)
             || userId <= 0)
@@ -646,6 +657,13 @@
 
             if (!result.IsSuccess || result.Value is null)
             {
+                if (result.Quota is not null)
+                {
+                    _addQuota = result.Quota;
+                    _addQuotaMessage = result.Message;
+                    return;
+                }
+
                 _addError = result.Message ?? Loc["Org.Msg.AddMemberFailed"];
                 _addErrorDetails = result.Errors.ToList();
                 return;

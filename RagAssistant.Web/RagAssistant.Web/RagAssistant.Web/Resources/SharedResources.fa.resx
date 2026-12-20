@@ -1980,4 +1980,556 @@
   <data name="Usage.Msg.UsageLoadFailed" xml:space="preserve">
     <value>بارگذاری مصرف فضای کاری ممکن نشد.</value>
   </data>
+  <data name="NavPlans" xml:space="preserve">
+    <value>طرح‌ها</value>
+  </data>
+  <data name="Account.OpenPlans" xml:space="preserve">
+    <value>طرح‌ها و خرید</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>بستن</value>
+  </data>
+  <data name="Plans.Eyebrow" xml:space="preserve">
+    <value>طرح‌ها</value>
+  </data>
+  <data name="Plans.Title" xml:space="preserve">
+    <value>طرح‌ها و خرید</value>
+  </data>
+  <data name="Plans.Subtitle" xml:space="preserve">
+    <value>طرح‌های موجود را مقایسه کنید، اشتراک فعلی را ببینید و طرحی را برای فضای کاری انتخاب‌شده فعال کنید.</value>
+  </data>
+  <data name="Plans.OpenUsage" xml:space="preserve">
+    <value>مشاهده مصرف</value>
+  </data>
+  <data name="Plans.Refresh" xml:space="preserve">
+    <value>به‌روزرسانی</value>
+  </data>
+  <data name="Plans.Notice.ProvisionalPricing" xml:space="preserve">
+    <value>قیمت‌های نمایش‌داده‌شده موقت و آزمایشی هستند و قیمت نهایی تجاری نیستند.</value>
+  </data>
+  <data name="Plans.Notice.SimulatedPayment" xml:space="preserve">
+    <value>خرید طرح‌های پرداختی در این محیط از درگاه پرداخت شبیه‌سازی‌شده آزمایشی استفاده می‌کند و هیچ پول واقعی جابه‌جا نمی‌شود.</value>
+  </data>
+  <data name="Plans.Notice.OwnerCanChange" xml:space="preserve">
+    <value>شما می‌توانید اشتراک این فضای کاری را تغییر دهید.</value>
+  </data>
+  <data name="Plans.Notice.OwnerOnly" xml:space="preserve">
+    <value>فقط مالک فضای کاری می‌تواند طرح این فضای کاری را خریداری یا فعال کند.</value>
+  </data>
+  <data name="Plans.Notice.DemoWorkspace" xml:space="preserve">
+    <value>این فضای کاری نمایشی است. طرح‌ها برای فضای کاری نمایشی قابل خرید یا تغییر نیستند.</value>
+  </data>
+  <data name="Plans.Loading" xml:space="preserve">
+    <value>در حال بارگذاری طرح‌ها و اشتراک...</value>
+  </data>
+  <data name="Plans.LoadFailedTitle" xml:space="preserve">
+    <value>بارگذاری طرح‌ها ناموفق بود</value>
+  </data>
+  <data name="Plans.Retry" xml:space="preserve">
+    <value>تلاش دوباره</value>
+  </data>
+  <data name="Plans.Result.Eyebrow" xml:space="preserve">
+    <value>نتیجه خرید</value>
+  </data>
+  <data name="Plans.Fields.PurchaseId" xml:space="preserve">
+    <value>شناسه خرید</value>
+  </data>
+  <data name="Plans.Fields.Plan" xml:space="preserve">
+    <value>طرح</value>
+  </data>
+  <data name="Plans.Fields.PlanType" xml:space="preserve">
+    <value>نوع طرح</value>
+  </data>
+  <data name="Plans.Fields.Price" xml:space="preserve">
+    <value>قیمت</value>
+  </data>
+  <data name="Plans.Fields.BillingPeriod" xml:space="preserve">
+    <value>دوره صورتحساب</value>
+  </data>
+  <data name="Plans.Fields.Status" xml:space="preserve">
+    <value>وضعیت</value>
+  </data>
+  <data name="Plans.Fields.PaymentProvider" xml:space="preserve">
+    <value>درگاه پرداخت</value>
+  </data>
+  <data name="Plans.Fields.TestTransaction" xml:space="preserve">
+    <value>تراکنش آزمایشی</value>
+  </data>
+  <data name="Plans.Fields.CreatedAt" xml:space="preserve">
+    <value>زمان ایجاد</value>
+  </data>
+  <data name="Plans.Fields.CompletedAt" xml:space="preserve">
+    <value>زمان تکمیل</value>
+  </data>
+  <data name="Plans.Fields.SubscriptionStart" xml:space="preserve">
+    <value>شروع اشتراک</value>
+  </data>
+  <data name="Plans.Fields.SubscriptionEnd" xml:space="preserve">
+    <value>پایان اشتراک</value>
+  </data>
+  <data name="Plans.Fields.FailureCode" xml:space="preserve">
+    <value>کد خطا</value>
+  </data>
+  <data name="Plans.Fields.FailureMessage" xml:space="preserve">
+    <value>پیام خطا</value>
+  </data>
+  <data name="Plans.Fields.ValidityDuration" xml:space="preserve">
+    <value>مدت اعتبار</value>
+  </data>
+  <data name="Plans.Fields.Purchasable" xml:space="preserve">
+    <value>قابل فعال‌سازی یا خرید</value>
+  </data>
+  <data name="Plans.Fields.Workspace" xml:space="preserve">
+    <value>فضای کاری</value>
+  </data>
+  <data name="Plans.TestTransaction.Yes" xml:space="preserve">
+    <value>بله (پرداخت آزمایشی شبیه‌سازی‌شده)</value>
+  </data>
+  <data name="Plans.TestTransaction.No" xml:space="preserve">
+    <value>خیر</value>
+  </data>
+  <data name="Plans.Price.Unknown" xml:space="preserve">
+    <value>قیمت موجود نیست</value>
+  </data>
+  <data name="Plans.Type.Free" xml:space="preserve">
+    <value>رایگان</value>
+  </data>
+  <data name="Plans.Type.Paid" xml:space="preserve">
+    <value>پرداختی</value>
+  </data>
+  <data name="Plans.Type.Demo" xml:space="preserve">
+    <value>نمایشی</value>
+  </data>
+  <data name="Plans.Type.Unknown" xml:space="preserve">
+    <value>نوع طرح نامشخص</value>
+  </data>
+  <data name="Plans.Billing.None" xml:space="preserve">
+    <value>بدون دوره صورتحساب</value>
+  </data>
+  <data name="Plans.Billing.Monthly" xml:space="preserve">
+    <value>ماهانه</value>
+  </data>
+  <data name="Plans.Billing.Quarterly" xml:space="preserve">
+    <value>سه‌ماهه</value>
+  </data>
+  <data name="Plans.Billing.Yearly" xml:space="preserve">
+    <value>سالانه</value>
+  </data>
+  <data name="Plans.Billing.CustomMonths" xml:space="preserve">
+    <value>دوره سفارشی ({0} ماه)</value>
+  </data>
+  <data name="Plans.Billing.Custom" xml:space="preserve">
+    <value>بازه سفارشی</value>
+  </data>
+  <data name="Plans.Billing.Unknown" xml:space="preserve">
+    <value>دوره صورتحساب نامشخص</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Pending" xml:space="preserve">
+    <value>در انتظار</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Succeeded" xml:space="preserve">
+    <value>موفق</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Failed" xml:space="preserve">
+    <value>ناموفق</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Cancelled" xml:space="preserve">
+    <value>لغوشده</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Expired" xml:space="preserve">
+    <value>منقضی‌شده</value>
+  </data>
+  <data name="Plans.PurchaseStatus.Unknown" xml:space="preserve">
+    <value>وضعیت نامشخص</value>
+  </data>
+  <data name="Plans.Result.PendingTitle" xml:space="preserve">
+    <value>خرید در انتظار است</value>
+  </data>
+  <data name="Plans.Result.SucceededTitle" xml:space="preserve">
+    <value>خرید موفق بود</value>
+  </data>
+  <data name="Plans.Result.FailedTitle" xml:space="preserve">
+    <value>خرید ناموفق بود</value>
+  </data>
+  <data name="Plans.Result.CancelledTitle" xml:space="preserve">
+    <value>خرید لغو شد</value>
+  </data>
+  <data name="Plans.Result.ExpiredTitle" xml:space="preserve">
+    <value>خرید منقضی شد</value>
+  </data>
+  <data name="Plans.Result.UnknownTitle" xml:space="preserve">
+    <value>وضعیت خرید موجود نیست</value>
+  </data>
+  <data name="Plans.Result.PendingText" xml:space="preserve">
+    <value>بک‌اند هنوز خرید {0} را پردازش می‌کند. برای بررسی دوباره وضعیت را به‌روزرسانی کنید.</value>
+  </data>
+  <data name="Plans.Result.FreeSucceededText" xml:space="preserve">
+    <value>طرح {0} توسط بک‌اند برای این فضای کاری فعال شد.</value>
+  </data>
+  <data name="Plans.Result.SucceededText" xml:space="preserve">
+    <value>طرح {0} توسط بک‌اند فعال شد و اشتراک آن به‌روزرسانی شد.</value>
+  </data>
+  <data name="Plans.Result.FailedText" xml:space="preserve">
+    <value>بک‌اند خرید {0} را تکمیل نکرد. اشتراک فضای کاری تغییر نکرد.</value>
+  </data>
+  <data name="Plans.Result.CancelledText" xml:space="preserve">
+    <value>خرید {0} لغو شد. اشتراک فضای کاری تغییر نکرد.</value>
+  </data>
+  <data name="Plans.Result.ExpiredText" xml:space="preserve">
+    <value>خرید {0} پیش از تکمیل منقضی شد. اشتراک فضای کاری تغییر نکرد.</value>
+  </data>
+  <data name="Plans.Result.UnknownText" xml:space="preserve">
+    <value>نتیجه خرید قابل تفسیر نبود. جزئیات خرید و صفحه مصرف را بررسی کنید.</value>
+  </data>
+  <data name="Plans.Result.Refreshing" xml:space="preserve">
+    <value>در حال به‌روزرسانی...</value>
+  </data>
+  <data name="Plans.Result.RefreshStatus" xml:space="preserve">
+    <value>به‌روزرسانی وضعیت خرید</value>
+  </data>
+  <data name="Plans.EmptyTitle" xml:space="preserve">
+    <value>طرحی موجود نیست</value>
+  </data>
+  <data name="Plans.EmptyText" xml:space="preserve">
+    <value>بک‌اند هنوز طرحی برای فهرست بازنگردانده است.</value>
+  </data>
+  <data name="Plans.CatalogTitle" xml:space="preserve">
+    <value>طرح‌های موجود</value>
+  </data>
+  <data name="Plans.CatalogDescription" xml:space="preserve">
+    <value>همه طرح‌های زیر از کاتالوگ زنده بک‌اند می‌آیند. قیمت و محدودیت‌ها در رابط کاربری ثابت نشده‌اند.</value>
+  </data>
+  <data name="Plans.CurrentPlanBadge" xml:space="preserve">
+    <value>طرح فعلی: {0}</value>
+  </data>
+  <data name="Plans.CurrentPlanBadgeShort" xml:space="preserve">
+    <value>طرح فعلی</value>
+  </data>
+  <data name="Plans.DefaultBadge" xml:space="preserve">
+    <value>پیشنهاد پیش‌فرض</value>
+  </data>
+  <data name="Plans.ProvisionalPriceNote" xml:space="preserve">
+    <value>قیمت موقت آزمایشی — قیمت نهایی تجاری نیست.</value>
+  </data>
+  <data name="Plans.Demo.Info" xml:space="preserve">
+    <value>طرح‌های نمایشی مخصوص فضاهای کاری نمایشی هستند و از مسیر خرید قابل تهیه نیستند.</value>
+  </data>
+  <data name="Plans.Demo.IntervalNote" xml:space="preserve">
+    <value>اطلاعات بازه نمایشی در قواعد طرح زیر آمده است.</value>
+  </data>
+  <data name="Plans.Demo.NoExpiryProvided" xml:space="preserve">
+    <value>کاتالوگ طرح‌ها زمان انقضای ثابتی برای طرح نمایشی برنمی‌گرداند؛ دوره نشست نمایشی اعمال می‌شود.</value>
+  </data>
+  <data name="Plans.Demo.NotPurchasable" xml:space="preserve">
+    <value>طرح‌های نمایشی از این صفحه قابل خرید یا فعال‌سازی نیستند.</value>
+  </data>
+  <data name="Plans.Purchasable.Yes" xml:space="preserve">
+    <value>در دسترس</value>
+  </data>
+  <data name="Plans.Purchasable.No" xml:space="preserve">
+    <value>در دسترس نیست</value>
+  </data>
+  <data name="Plans.NoLimitsConfigured" xml:space="preserve">
+    <value>هیچ محدودیت سهمیه‌ای برای این طرح تنظیم نشده است.</value>
+  </data>
+  <data name="Plans.SelectButton" xml:space="preserve">
+    <value>انتخاب طرح</value>
+  </data>
+  <data name="Plans.SelectedButton" xml:space="preserve">
+    <value>انتخاب‌شده</value>
+  </data>
+  <data name="Plans.SelectedTitle" xml:space="preserve">
+    <value>طرح انتخاب‌شده</value>
+  </data>
+  <data name="Plans.SelectedDescription" xml:space="preserve">
+    <value>طرح انتخاب‌شده را بررسی کنید و به مرحله تأیید بروید. تا زمانی که تأیید نکنید و بک‌اند موفق نشود، چیزی فعال نمی‌شود.</value>
+  </data>
+  <data name="Plans.SelectedHint" xml:space="preserve">
+    <value>پیش از ارسال هر درخواست، مرحله تأیید نمایش داده می‌شود.</value>
+  </data>
+  <data name="Plans.Action.ActivateFree" xml:space="preserve">
+    <value>فعال‌سازی طرح رایگان</value>
+  </data>
+  <data name="Plans.Action.ActivateFreeAgain" xml:space="preserve">
+    <value>فعال‌سازی دوباره طرح رایگان</value>
+  </data>
+  <data name="Plans.Action.BuyPaid" xml:space="preserve">
+    <value>خرید طرح پرداختی (پرداخت شبیه‌سازی‌شده)</value>
+  </data>
+  <data name="Plans.Action.RenewPaid" xml:space="preserve">
+    <value>تمدید یا خرید دوباره (پرداخت شبیه‌سازی‌شده)</value>
+  </data>
+  <data name="Plans.Action.DemoUnavailable" xml:space="preserve">
+    <value>طرح نمایشی در دسترس نیست</value>
+  </data>
+  <data name="Plans.Confirm.Eyebrow" xml:space="preserve">
+    <value>تأیید</value>
+  </data>
+  <data name="Plans.Confirm.Title" xml:space="preserve">
+    <value>تأیید فعال‌سازی یا خرید طرح</value>
+  </data>
+  <data name="Plans.Confirm.SimulatedPayment" xml:space="preserve">
+    <value>پرداخت شبیه‌سازی‌شده: این یک تراکنش آزمایشی از طریق درگاه پرداخت آزمایشی بک‌اند است و هیچ پول واقعی کسر نمی‌شود.</value>
+  </data>
+  <data name="Plans.Confirm.ProvisionalPrice" xml:space="preserve">
+    <value>قیمت نمایش‌داده‌شده موقت و آزمایشی است و قیمت نهایی تجاری نیست.</value>
+  </data>
+  <data name="Plans.Confirm.FreeNoPayment" xml:space="preserve">
+    <value>هیچ تراکنش پرداختی ایجاد نمی‌شود. بک‌اند طرح رایگان را مستقیماً فعال می‌کند.</value>
+  </data>
+  <data name="Plans.Confirm.BackendAuthoritative" xml:space="preserve">
+    <value>بک‌اند تنها مرجع نتیجه فعال‌سازی و خرید است. موفقیت فقط پس از پاسخ موفق بک‌اند نمایش داده می‌شود.</value>
+  </data>
+  <data name="Plans.Confirm.Cancel" xml:space="preserve">
+    <value>انصراف</value>
+  </data>
+  <data name="Plans.Confirm.Submitting" xml:space="preserve">
+    <value>در حال ارسال...</value>
+  </data>
+  <data name="Plans.CompareTitle" xml:space="preserve">
+    <value>مقایسه طرح‌ها</value>
+  </data>
+  <data name="Plans.CompareDescription" xml:space="preserve">
+    <value>قیمت و هر شش بعد سهمیه برگشتی از کاتالوگ بک‌اند را مقایسه کنید.</value>
+  </data>
+  <data name="Plans.CompareFeature" xml:space="preserve">
+    <value>ویژگی</value>
+  </data>
+  <data name="Plans.Rule.IntervalMonths" xml:space="preserve">
+    <value>{0} ماه</value>
+  </data>
+  <data name="Plans.Rule.IntervalDays" xml:space="preserve">
+    <value>{0} روز</value>
+  </data>
+  <data name="Plans.MonthsCount" xml:space="preserve">
+    <value>{0} ماه</value>
+  </data>
+  <data name="Plans.Msg.CatalogLoadFailed" xml:space="preserve">
+    <value>بارگذاری کاتالوگ طرح‌ها ناموفق بود.</value>
+  </data>
+  <data name="Plans.Msg.SubscriptionLoadFailed" xml:space="preserve">
+    <value>بارگذاری اشتراک فعلی فضای کاری ناموفق بود.</value>
+  </data>
+  <data name="Plans.Msg.PlanCodeRequired" xml:space="preserve">
+    <value>کد طرح الزامی است.</value>
+  </data>
+  <data name="Plans.Msg.IdempotencyInvalid" xml:space="preserve">
+    <value>کلید درخواست خرید نامعتبر است.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseFailed" xml:space="preserve">
+    <value>درخواست خرید ناموفق بود.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseNotFound" xml:space="preserve">
+    <value>خرید یافت نشد.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseLoadFailed" xml:space="preserve">
+    <value>بارگذاری جزئیات خرید ناموفق بود.</value>
+  </data>
+  <data name="Plans.Msg.PurchaseLookupFailed" xml:space="preserve">
+    <value>جزئیات خرید به‌روزرسانی نشد: {0}</value>
+  </data>
+  <data name="Plans.Msg.PaidNotPurchasable" xml:space="preserve">
+    <value>این طرح پرداختی برای خرید در دسترس نیست.</value>
+  </data>
+  <data name="Plans.Msg.PricingUnavailable" xml:space="preserve">
+    <value>قیمت‌گذاری این طرح کامل نیست.</value>
+  </data>
+  <data name="Plans.Msg.ActionUnavailable" xml:space="preserve">
+    <value>این طرح قابل فعال‌سازی یا خرید نیست.</value>
+  </data>
+  <data name="Quota.Title.Exhausted" xml:space="preserve">
+    <value>سهمیه تمام شد: {0}</value>
+  </data>
+  <data name="Quota.Title.Unavailable" xml:space="preserve">
+    <value>سهمیه در دسترس نیست: {0}</value>
+  </data>
+  <data name="Quota.Dimension" xml:space="preserve">
+    <value>سهمیه</value>
+  </data>
+  <data name="Quota.RecommendedAction" xml:space="preserve">
+    <value>اقدام پیشنهادی</value>
+  </data>
+  <data name="Quota.Explanation.ExhaustedWithReset" xml:space="preserve">
+    <value>عملیات نیازمند این سهمیه تا زمان بازنشانی در {0} یا تغییر طرح فضای کاری مسدود است.</value>
+  </data>
+  <data name="Quota.Explanation.Exhausted" xml:space="preserve">
+    <value>عملیات نیازمند این سهمیه تا زمان بازنشانی یا تغییر طرح فضای کاری مسدود است.</value>
+  </data>
+  <data name="Quota.Explanation.Unavailable" xml:space="preserve">
+    <value>بک‌اند گزارش می‌دهد این سهمیه برای اشتراک فعلی فضای کاری در دسترس نیست.</value>
+  </data>
+  <data name="Quota.Action.WaitForReset" xml:space="preserve">
+    <value>انتظار برای بازنشانی سهمیه</value>
+  </data>
+  <data name="Quota.Action.RenewPlan" xml:space="preserve">
+    <value>تمدید یا تغییر طرح فضای کاری</value>
+  </data>
+  <data name="Quota.Action.Retry" xml:space="preserve">
+    <value>تلاش دوباره عملیات در زمان مناسب</value>
+  </data>
+  <data name="Quota.Action.ActivatePlan" xml:space="preserve">
+    <value>فعال‌سازی طرح مناسب</value>
+  </data>
+  <data name="Quota.Action.ViewPlans" xml:space="preserve">
+    <value>مشاهده طرح‌های موجود</value>
+  </data>
+  <data name="Usage.ManagePlan" xml:space="preserve">
+    <value>مدیریت طرح</value>
+  </data>
+  <data name="Usage.SubscriptionTitle" xml:space="preserve">
+    <value>اشتراک</value>
+  </data>
+  <data name="Usage.SubscriptionDescription" xml:space="preserve">
+    <value>اشتراک فعلی فضای کاری و وضعیت دسترسی برگشتی از بک‌اند.</value>
+  </data>
+  <data name="Usage.SubscriptionUnavailable" xml:space="preserve">
+    <value>اطلاعات اشتراک برای این فضای کاری در دسترس نیست.</value>
+  </data>
+  <data name="Usage.PlanType" xml:space="preserve">
+    <value>نوع طرح</value>
+  </data>
+  <data name="Usage.SubscriptionStatus" xml:space="preserve">
+    <value>وضعیت اشتراک</value>
+  </data>
+  <data name="Usage.ActivationDate" xml:space="preserve">
+    <value>تاریخ فعال‌سازی / شروع</value>
+  </data>
+  <data name="Usage.ExpirationDate" xml:space="preserve">
+    <value>تاریخ انقضا</value>
+  </data>
+  <data name="Usage.NoExpiration" xml:space="preserve">
+    <value>بدون تاریخ انقضا</value>
+  </data>
+  <data name="Usage.BillingPeriod" xml:space="preserve">
+    <value>دوره صورتحساب</value>
+  </data>
+  <data name="Usage.SubscriptionSource" xml:space="preserve">
+    <value>منبع اشتراک</value>
+  </data>
+  <data name="Usage.LatestPurchase" xml:space="preserve">
+    <value>آخرین خرید</value>
+  </data>
+  <data name="Usage.LatestPurchaseTitle" xml:space="preserve">
+    <value>جزئیات آخرین خرید</value>
+  </data>
+  <data name="Usage.PurchaseId" xml:space="preserve">
+    <value>شناسه خرید</value>
+  </data>
+  <data name="Usage.PurchaseStatus" xml:space="preserve">
+    <value>وضعیت خرید</value>
+  </data>
+  <data name="Usage.PurchasePlan" xml:space="preserve">
+    <value>طرح خریداری‌شده</value>
+  </data>
+  <data name="Usage.PurchaseAmount" xml:space="preserve">
+    <value>مبلغ</value>
+  </data>
+  <data name="Usage.PurchaseProvider" xml:space="preserve">
+    <value>درگاه پرداخت</value>
+  </data>
+  <data name="Usage.PurchaseTestTransaction" xml:space="preserve">
+    <value>تراکنش آزمایشی</value>
+  </data>
+  <data name="Usage.PurchaseCreatedAt" xml:space="preserve">
+    <value>زمان ایجاد</value>
+  </data>
+  <data name="Usage.PurchaseCompletedAt" xml:space="preserve">
+    <value>زمان تکمیل</value>
+  </data>
+  <data name="Usage.PurchaseFailure" xml:space="preserve">
+    <value>خطا</value>
+  </data>
+  <data name="Usage.LatestPurchaseSummary" xml:space="preserve">
+    <value>آخرین خرید {0} — وضعیت: {1}</value>
+  </data>
+  <data name="Usage.PercentUsed" xml:space="preserve">
+    <value>{0}% مصرف‌شده</value>
+  </data>
+  <data name="Usage.ZeroLimitNote" xml:space="preserve">
+    <value>طرح فعلی برای این سهمیه محدودیت صفر یا ناموجود تعریف کرده است.</value>
+  </data>
+  <data name="Usage.UnavailableQuotaNote" xml:space="preserve">
+    <value>این سهمیه برای اشتراک فعلی فضای کاری در دسترس نیست و دسترسی مؤثر توسط بک‌اند تعیین می‌شود.</value>
+  </data>
+  <data name="Usage.ExhaustedExplanationWithReset" xml:space="preserve">
+    <value>سهمیه {0} تمام شده است. عملیات مرتبط تا {1} یا تا ارتقا یا تمدید طرح فضای کاری مسدود است.</value>
+  </data>
+  <data name="Usage.ExhaustedExplanation" xml:space="preserve">
+    <value>سهمیه {0} تمام شده است. عملیات مرتبط تا بازنشانی سهمیه یا ارتقا یا تمدید طرح فضای کاری مسدود است.</value>
+  </data>
+  <data name="Usage.Action.ViewPlans" xml:space="preserve">
+    <value>مشاهده طرح‌ها</value>
+  </data>
+  <data name="Usage.Action.RenewPlan" xml:space="preserve">
+    <value>تمدید طرح</value>
+  </data>
+  <data name="Usage.Action.UpgradePlan" xml:space="preserve">
+    <value>ارتقای طرح</value>
+  </data>
+  <data name="Usage.Action.ChangePlan" xml:space="preserve">
+    <value>تغییر طرح</value>
+  </data>
+  <data name="Usage.Action.UpgradeOrRenew" xml:space="preserve">
+    <value>ارتقا یا تمدید</value>
+  </data>
+  <data name="Usage.State.Unavailable" xml:space="preserve">
+    <value>در دسترس نیست</value>
+  </data>
+  <data name="Usage.State.Free" xml:space="preserve">
+    <value>رایگان</value>
+  </data>
+  <data name="Usage.State.Active" xml:space="preserve">
+    <value>فعال</value>
+  </data>
+  <data name="Usage.State.Pending" xml:space="preserve">
+    <value>در انتظار</value>
+  </data>
+  <data name="Usage.State.Suspended" xml:space="preserve">
+    <value>معلق</value>
+  </data>
+  <data name="Usage.State.Cancelled" xml:space="preserve">
+    <value>لغوشده</value>
+  </data>
+  <data name="Usage.State.Expired" xml:space="preserve">
+    <value>منقضی‌شده</value>
+  </data>
+  <data name="Usage.State.Demo" xml:space="preserve">
+    <value>نمایشی</value>
+  </data>
+  <data name="Usage.StateNotice.Unavailable" xml:space="preserve">
+    <value>هیچ اشتراک قابل استفاده‌ای برای این فضای کاری موجود نیست.</value>
+  </data>
+  <data name="Usage.StateNotice.Pending" xml:space="preserve">
+    <value>اشتراک در انتظار فعال‌سازی است. تا زمانی که بک‌اند اشتراک را قابل سرویس گزارش نکند، امکانات پرداختی فرض نمی‌شوند.</value>
+  </data>
+  <data name="Usage.StateNotice.Suspended" xml:space="preserve">
+    <value>اشتراک معلق است. امکانات پرداختی تا تمدید یا فعال‌سازی دوباره در دسترس نیست.</value>
+  </data>
+  <data name="Usage.StateNotice.Cancelled" xml:space="preserve">
+    <value>اشتراک لغو شده است. امکانات پرداختی تا فعال‌سازی طرح جدید در دسترس نیست.</value>
+  </data>
+  <data name="Usage.StateNotice.Expired" xml:space="preserve">
+    <value>اشتراک منقضی شده است. برای بازگرداندن امکانات پرداختی طرح را تمدید کنید.</value>
+  </data>
+  <data name="Usage.SubSource.None" xml:space="preserve">
+    <value>در دسترس نیست</value>
+  </data>
+  <data name="Usage.SubSource.FreePlan" xml:space="preserve">
+    <value>طرح رایگان</value>
+  </data>
+  <data name="Usage.SubSource.DemoPlan" xml:space="preserve">
+    <value>طرح نمایشی</value>
+  </data>
+  <data name="Usage.SubSource.ManualAdminTest" xml:space="preserve">
+    <value>تخصیص دستی یا آزمایشی</value>
+  </data>
+  <data name="Usage.SubSource.Payment" xml:space="preserve">
+    <value>پرداخت</value>
+  </data>
+  <data name="Usage.Msg.SubscriptionLoadFailed" xml:space="preserve">
+    <value>بارگذاری اشتراک فضای کاری ناموفق بود.</value>
+  </data>
+  <data name="Usage.Msg.LatestPurchaseLoadFailed" xml:space="preserve">
+    <value>بارگذاری جزئیات آخرین خرید ناموفق بود.</value>
+  </data>
 </root>

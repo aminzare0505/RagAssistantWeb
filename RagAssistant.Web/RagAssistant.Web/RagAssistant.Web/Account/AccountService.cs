@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.RegularExpressions;
 using RagAssistant.Client.Generated;
 using RagAssistant.Web.Localization;
@@ -56,7 +56,8 @@ public sealed class AccountService : IAccountService
                     response?.Message,
                     AccountApiResults.ToErrors(response?.Errors),
                     _loc["Account.Msg.CreateOrgFailed"],
-                    _loc);
+                    _loc,
+                    response?.Quota);
             }
 
             return AccountResult<UserWorkspaceModel>.Success(response.Value, response.Message);
@@ -64,6 +65,7 @@ public sealed class AccountService : IAccountService
         catch (ApiException exception)
         {
             var (message, errors) = AccountApiResults.Extract(exception);
+            var quota = QuotaExceededParser.FromApiException(exception);
 
             if (exception.StatusCode != (int)HttpStatusCode.Unauthorized)
             {
@@ -77,7 +79,8 @@ public sealed class AccountService : IAccountService
                 message,
                 errors,
                 _loc["Account.Msg.CreateOrgFailed"],
-                _loc);
+                _loc,
+                quota);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -102,3 +105,4 @@ public sealed class AccountService : IAccountService
         }
     }
 }
+

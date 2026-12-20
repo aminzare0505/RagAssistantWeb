@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using RagAssistant.Client.Generated;
 using RagAssistant.Client.Streaming;
+using RagAssistant.Web.Account;
 using RagAssistant.Web.Localization;
 using RagAssistant.Web.Tenancy;
 
@@ -51,7 +52,8 @@ public sealed class ChatService : IChatService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        _loc["Chat.Msg.ListFailed"]);
+                        _loc["Chat.Msg.ListFailed"],
+                        response?.Quota);
                 }
 
                 return ChatResult<ChatConversationDtoPagedResult>.Success(response.Value);
@@ -77,7 +79,8 @@ public sealed class ChatService : IChatService
                         response?.Message,
                         response?.Errors,
                         response?.StatusCode,
-                        _loc["Chat.Msg.DetailsFailed"]);
+                        _loc["Chat.Msg.DetailsFailed"],
+                        response?.Quota);
                 }
 
                 return ChatResult<ChatDetailsDto>.Success(response.Value);
@@ -145,7 +148,8 @@ public sealed class ChatService : IChatService
             ChatStreamingException streaming => new ChatServiceException(
                 MapStatus(streaming.StatusCode, streaming.Message),
                 streaming.StatusCode,
-                streaming),
+                streaming,
+                streaming.Quota),
             HttpRequestException transport => new ChatServiceException(
                 _loc["Chat.Msg.NetworkError"],
                 null,
@@ -205,33 +209,40 @@ public sealed class ChatService : IChatService
     private ChatResult<T> ApiFailure<T>(ApiException exception, string fallbackMessage)
     {
         var (message, errors) = ExtractEnvelope(exception);
+        var quota = QuotaExceededParser.FromApiException(exception);
 
         return exception.StatusCode switch
         {
             (int)HttpStatusCode.BadRequest => ChatResult<T>.Failure(
                 FirstMessage(message, _loc["Chat.Msg.ValidationFailed"]),
                 errors,
-                exception.StatusCode),
+                exception.StatusCode,
+                quota),
             (int)HttpStatusCode.Unauthorized => ChatResult<T>.Failure(
                 _loc["Chat.Msg.SessionExpired"],
                 null,
-                exception.StatusCode),
+                exception.StatusCode,
+                quota),
             (int)HttpStatusCode.Forbidden => ChatResult<T>.Failure(
                 _loc["Chat.Msg.Forbidden"],
                 null,
-                exception.StatusCode),
+                exception.StatusCode,
+                quota),
             (int)HttpStatusCode.NotFound => ChatResult<T>.Failure(
                 FirstMessage(message, _loc["Chat.Msg.NotFound"]),
                 null,
-                exception.StatusCode),
+                exception.StatusCode,
+                quota),
             >= 500 => ChatResult<T>.Failure(
                 _loc["Chat.Msg.ServerError"],
                 null,
-                exception.StatusCode),
+                exception.StatusCode,
+                quota),
             _ => ChatResult<T>.Failure(
                 FirstMessage(message, fallbackMessage),
                 errors,
-                exception.StatusCode),
+                exception.StatusCode,
+                quota),
         };
     }
 
@@ -254,12 +265,14 @@ public sealed class ChatService : IChatService
         string? message,
         ICollection<string>? errors,
         int? statusCode,
-        string fallbackMessage)
+        string fallbackMessage,
+        QuotaExceededDetail? quota = null)
     {
         return ChatResult<T>.Failure(
             MapStatus(statusCode, message, fallbackMessage),
             ToErrors(errors),
-            statusCode);
+            statusCode,
+            quota);
     }
 
     private string MapStatus(int? statusCode, string? message, string? fallbackMessage = null)

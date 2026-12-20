@@ -1,8 +1,11 @@
+using RagAssistant.Client.Generated;
+
 namespace RagAssistant.Web.Documents;
 
 /// <summary>
-/// Outcome of a document use case. Carries a user-facing message, the backend validation errors
-/// and the HTTP status code (when one was received) so the UI never has to inspect exceptions.
+/// Outcome of a document use case. Carries a user-facing message, the backend validation errors,
+/// the HTTP status code (when one was received) and the optional structured quota detail, so the
+/// UI never has to inspect exceptions.
 /// </summary>
 public sealed class DocumentResult<T>
 {
@@ -11,13 +14,15 @@ public sealed class DocumentResult<T>
         T? value,
         string? message,
         IReadOnlyList<string> errors,
-        int? statusCode)
+        int? statusCode,
+        QuotaExceededDetail? quota)
     {
         IsSuccess = isSuccess;
         Value = value;
         Message = message;
         Errors = errors;
         StatusCode = statusCode;
+        Quota = quota;
     }
 
     public bool IsSuccess { get; }
@@ -30,12 +35,15 @@ public sealed class DocumentResult<T>
 
     public int? StatusCode { get; }
 
+    public QuotaExceededDetail? Quota { get; }
+
     public static DocumentResult<T> Success(T value, string? message = null)
-        => new(true, value, message, [], null);
+        => new(true, value, message, [], null, null);
 
     public static DocumentResult<T> Failure(
         string message,
         IReadOnlyList<string>? errors = null,
-        int? statusCode = null)
-        => new(false, default, message, errors ?? [], statusCode);
+        int? statusCode = null,
+        QuotaExceededDetail? quota = null)
+        => new(false, default, message, errors ?? [], statusCode, quota);
 }

@@ -484,6 +484,11 @@
                     }
                 </div>
 
+                @if (_uploadQuota is not null)
+                {
+                    <QuotaExceededNotice Quota="_uploadQuota" Message="@_uploadQuotaMessage" />
+                }
+
                 @if (_uploadErrors.Count > 0)
                 {
                     <div class="documents-form-error" role="alert" aria-live="assertive">
@@ -798,6 +803,8 @@
     private readonly List<string> _loadErrors = [];
     private readonly List<string> _uploadErrors = [];
     private readonly List<string> _editErrors = [];
+    private QuotaExceededDetail? _uploadQuota;
+    private string? _uploadQuotaMessage;
 
     private DocumentDtoPagedResult? _pageData;
     private string _search = string.Empty;
@@ -1136,12 +1143,16 @@
         _uploadCollection = null;
         _uploadVisibilityValue = DocumentVisibilityInfo.PrivateValue;
         _uploadErrors.Clear();
+        _uploadQuota = null;
+        _uploadQuotaMessage = null;
         _ = FocusDialogAsync();
     }
 
     private void OnFileSelected(InputFileChangeEventArgs args)
     {
         _uploadErrors.Clear();
+        _uploadQuota = null;
+        _uploadQuotaMessage = null;
         _uploadFile = args.File;
         _uploadTypeValue = (int)DocumentTypeInfo.TypeFromFileName(args.File.Name);
 
@@ -1164,6 +1175,8 @@
 
         var workspaceVersion = TenantContext.SelectionVersion;
         _uploadErrors.Clear();
+        _uploadQuota = null;
+        _uploadQuotaMessage = null;
 
         if (_uploadFile is null)
         {
@@ -1232,6 +1245,13 @@
 
             if (!result.IsSuccess || result.Value is null)
             {
+                if (result.Quota is not null)
+                {
+                    _uploadQuota = result.Quota;
+                    _uploadQuotaMessage = result.Message;
+                    return;
+                }
+
                 _uploadErrors.Add(result.Message ?? Loc["Doc.Msg.UploadFailed"]);
                 _uploadErrors.AddRange(result.Errors);
                 return;
@@ -1303,6 +1323,8 @@
         _uploadCollection = null;
         _uploadVisibilityValue = DocumentVisibilityInfo.PrivateValue;
         _uploadErrors.Clear();
+        _uploadQuota = null;
+        _uploadQuotaMessage = null;
     }
 
     private void CloseUploadFromBackdrop()

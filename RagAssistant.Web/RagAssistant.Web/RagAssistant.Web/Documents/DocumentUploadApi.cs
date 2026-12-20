@@ -2,6 +2,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using RagAssistant.Client.Generated;
+using RagAssistant.Web.Account;
 using RagAssistant.Web.Authentication;
 
 namespace RagAssistant.Web.Documents;
@@ -19,7 +21,8 @@ public sealed record DocumentUploadApiResult(
     int? DocumentId,
     string? Message,
     IReadOnlyList<string> Errors,
-    int? StatusCode);
+    int? StatusCode,
+    QuotaExceededDetail? Quota = null);
 
 public interface IDocumentUploadApi
 {
@@ -122,6 +125,7 @@ internal sealed class DocumentUploadApi : IDocumentUploadApi
             var message = GetString(root, "message");
             var errors = GetErrors(root);
             var id = GetInt(root, "id");
+            var quota = QuotaExceededParser.ParseElement(root);
 
             if (isSuccess == true)
             {
@@ -145,7 +149,8 @@ internal sealed class DocumentUploadApi : IDocumentUploadApi
                 id,
                 message,
                 errors,
-                (int)HttpStatusCode.OK);
+                (int)HttpStatusCode.OK,
+                quota);
         }
         catch (JsonException)
         {
@@ -157,6 +162,7 @@ internal sealed class DocumentUploadApi : IDocumentUploadApi
     {
         string? message = null;
         IReadOnlyList<string> errors = [];
+        QuotaExceededDetail? quota = null;
 
         if (!string.IsNullOrWhiteSpace(body))
         {
@@ -171,6 +177,7 @@ internal sealed class DocumentUploadApi : IDocumentUploadApi
                               ?? GetString(root, "detail")
                               ?? GetString(root, "title");
                     errors = GetErrors(root);
+                    quota = QuotaExceededParser.ParseElement(root);
                 }
             }
             catch (JsonException)
@@ -184,7 +191,8 @@ internal sealed class DocumentUploadApi : IDocumentUploadApi
             null,
             message,
             errors,
-            (int)statusCode);
+            (int)statusCode,
+            quota);
     }
 
     private static DocumentUploadApiResult InvalidResponse()

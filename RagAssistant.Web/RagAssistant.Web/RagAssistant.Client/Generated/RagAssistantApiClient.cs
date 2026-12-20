@@ -43,6 +43,11 @@ namespace RagAssistant.Client.Generated
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PlanCatalogItemModelIReadOnlyListApiResponse> PlansGETAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<JwtTokenResultApiResponse> LoginAsync(LoginRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
@@ -123,12 +128,12 @@ namespace RagAssistant.Client.Generated
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<PlanModelIReadOnlyListApiResponse> PlansGETAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<PlanModelIReadOnlyListApiResponse> PlansGET2Async(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<PlanModelApiResponse> PlansGET2Async(string code, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<PlanModelApiResponse> PlansGET3Async(string code, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
@@ -143,12 +148,22 @@ namespace RagAssistant.Client.Generated
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<TenantPlanAssignmentModelApiResponse> SubscriptionAsync(System.Guid tenantPublicId, AssignTenantPlanRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<TenantPlanAssignmentModelApiResponse> SubscriptionPUTAsync(System.Guid tenantPublicId, AssignTenantPlanRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<TenantEffectiveLimitsModelApiResponse> OverridesAsync(System.Guid tenantPublicId, SetTenantOverridesRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PurchaseModelApiResponse> PurchasesPOSTAsync(CreatePurchaseRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PurchaseModelApiResponse> PurchasesGETAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
@@ -284,6 +299,11 @@ namespace RagAssistant.Client.Generated
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<TenantUsageModelApiResponse> UsageAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<CurrentSubscriptionModelApiResponse> SubscriptionGETAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
     }
 
@@ -500,6 +520,97 @@ namespace RagAssistant.Client.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<UserWorkspaceModelApiResponse>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<PlanCatalogItemModelIReadOnlyListApiResponse> PlansGETAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/account/plans"
+                    urlBuilder_.Append("api/account/plans");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PlanCatalogItemModelIReadOnlyListApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PlanCatalogItemModelIReadOnlyListApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PlanCatalogItemModelIReadOnlyListApiResponse>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2226,7 +2337,7 @@ namespace RagAssistant.Client.Generated
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<PlanModelIReadOnlyListApiResponse> PlansGETAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<PlanModelIReadOnlyListApiResponse> PlansGET2Async(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -2327,7 +2438,7 @@ namespace RagAssistant.Client.Generated
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<PlanModelApiResponse> PlansGET2Async(string code, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<PlanModelApiResponse> PlansGET3Async(string code, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             if (code == null)
                 throw new System.ArgumentNullException("code");
@@ -2697,7 +2808,7 @@ namespace RagAssistant.Client.Generated
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<TenantPlanAssignmentModelApiResponse> SubscriptionAsync(System.Guid tenantPublicId, AssignTenantPlanRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<TenantPlanAssignmentModelApiResponse> SubscriptionPUTAsync(System.Guid tenantPublicId, AssignTenantPlanRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             if (tenantPublicId == null)
                 throw new System.ArgumentNullException("tenantPublicId");
@@ -2953,6 +3064,246 @@ namespace RagAssistant.Client.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<TenantEffectiveLimitsModelApiResponse>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<PurchaseModelApiResponse> PurchasesPOSTAsync(CreatePurchaseRequest? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/account/purchases"
+                    urlBuilder_.Append("api/account/purchases");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Forbidden", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<PurchaseModelApiResponse> PurchasesGETAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/account/purchases/{id}"
+                    urlBuilder_.Append("api/account/purchases/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<PurchaseModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<PurchaseModelApiResponse>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -6059,6 +6410,107 @@ namespace RagAssistant.Client.Generated
             }
         }
 
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<CurrentSubscriptionModelApiResponse> SubscriptionGETAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/account/workspaces/current/subscription"
+                    urlBuilder_.Append("api/account/workspaces/current/subscription");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<CurrentSubscriptionModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<CurrentSubscriptionModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<CurrentSubscriptionModelApiResponse>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<CurrentSubscriptionModelApiResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<CurrentSubscriptionModelApiResponse>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
         protected struct ObjectResponseResult<T>
         {
             public ObjectResponseResult(T responseObject, string responseText)
@@ -6222,6 +6674,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("endsAtUtc")]
         public System.DateTimeOffset? EndsAtUtc { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public TenantSubscriptionStatus Status { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6273,6 +6728,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6293,6 +6751,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -6381,6 +6842,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6422,6 +6886,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -6545,6 +7012,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6578,6 +7048,18 @@ namespace RagAssistant.Client.Generated
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CreatePurchaseRequest
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("planCode")]
+        public string? PlanCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("idempotencyKey")]
+        public string? IdempotencyKey { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CreateRoleRequest
     {
 
@@ -6586,6 +7068,66 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CurrentSubscriptionModel
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("planCode")]
+        public string? PlanCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("planName")]
+        public string? PlanName { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionState")]
+        public SubscriptionState SubscriptionState { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionSource")]
+        public SubscriptionSource SubscriptionSource { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("startsAtUtc")]
+        public System.DateTimeOffset? StartsAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("endsAtUtc")]
+        public System.DateTimeOffset? EndsAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isServiceable")]
+        public bool IsServiceable { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("latestPurchasePublicId")]
+        public System.Guid? LatestPurchasePublicId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("latestPurchaseStatus")]
+        public PurchaseStatus LatestPurchaseStatus { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CurrentSubscriptionModelApiResponse
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("isSuccess")]
+        public bool IsSuccess { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public CurrentSubscriptionModel Value { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        public string? Message { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public System.Collections.Generic.ICollection<string>? Errors { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
+        public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -6638,6 +7180,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6679,6 +7224,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -6741,6 +7289,18 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("source")]
         public PlanLimitSource Source { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionState")]
+        public SubscriptionState SubscriptionState { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionSource")]
+        public SubscriptionSource SubscriptionSource { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionStartsAtUtc")]
+        public System.DateTimeOffset? SubscriptionStartsAtUtc { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("isServiceable")]
         public bool IsServiceable { get; set; } = default!;
 
@@ -6776,6 +7336,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -6863,6 +7426,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6912,6 +7478,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6944,6 +7513,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -6984,6 +7556,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7022,6 +7597,91 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("isActive")]
         public bool IsActive { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum PlanBillingPeriod
+    {
+
+        _0 = 0,
+
+        _1 = 1,
+
+        _2 = 2,
+
+        _3 = 3,
+
+        _4 = 4,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PlanCatalogItemModel
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("code")]
+        public string? Code { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("description")]
+        public string? Description { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("sortOrder")]
+        public int SortOrder { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("priceAmount")]
+        public double PriceAmount { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("currency")]
+        public string? Currency { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodType")]
+        public PlanBillingPeriod BillingPeriodType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodMonths")]
+        public int? BillingPeriodMonths { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isPurchasable")]
+        public bool IsPurchasable { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isDefaultSelection")]
+        public bool IsDefaultSelection { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("limits")]
+        public System.Collections.Generic.ICollection<PlanLimitModel>? Limits { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("rules")]
+        public System.Collections.Generic.ICollection<PlanLimitRuleModel>? Rules { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PlanCatalogItemModelIReadOnlyListApiResponse
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("isSuccess")]
+        public bool IsSuccess { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public System.Collections.Generic.ICollection<PlanCatalogItemModel>? Value { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        public string? Message { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public System.Collections.Generic.ICollection<string>? Errors { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
+        public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -7165,8 +7825,29 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("isDemoPlan")]
         public bool IsDemoPlan { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("sortOrder")]
         public int SortOrder { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("priceAmount")]
+        public double PriceAmount { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("currency")]
+        public string? Currency { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodType")]
+        public PlanBillingPeriod BillingPeriodType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodMonths")]
+        public int? BillingPeriodMonths { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isPurchasable")]
+        public bool IsPurchasable { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isDefaultSelection")]
+        public bool IsDefaultSelection { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("createdAtUtc")]
         public System.DateTimeOffset CreatedAtUtc { get; set; } = default!;
@@ -7201,6 +7882,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7221,6 +7905,23 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum PlanType
+    {
+
+        _0 = 0,
+
+        _1 = 1,
+
+        _2 = 2,
+
+        _3 = 3,
 
     }
 
@@ -7251,6 +7952,139 @@ namespace RagAssistant.Client.Generated
             get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
             set { _additionalProperties = value; }
         }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PurchaseModel
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("publicId")]
+        public System.Guid PublicId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("planCode")]
+        public string? PlanCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("planName")]
+        public string? PlanName { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("priceAmount")]
+        public double PriceAmount { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("currency")]
+        public string? Currency { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodType")]
+        public PlanBillingPeriod BillingPeriodType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodMonths")]
+        public int? BillingPeriodMonths { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public PurchaseStatus Status { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("paymentProvider")]
+        public string? PaymentProvider { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isTestTransaction")]
+        public bool IsTestTransaction { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAtUtc")]
+        public System.DateTimeOffset CreatedAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("completedAtUtc")]
+        public System.DateTimeOffset? CompletedAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionStartsAtUtc")]
+        public System.DateTimeOffset? SubscriptionStartsAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionEndsAtUtc")]
+        public System.DateTimeOffset? SubscriptionEndsAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("failureCode")]
+        public string? FailureCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("failureMessage")]
+        public string? FailureMessage { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PurchaseModelApiResponse
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("isSuccess")]
+        public bool IsSuccess { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public PurchaseModel Value { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        public string? Message { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public System.Collections.Generic.ICollection<string>? Errors { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
+        public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum PurchaseStatus
+    {
+
+        _1 = 1,
+
+        _2 = 2,
+
+        _3 = 3,
+
+        _4 = 4,
+
+        _5 = 5,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class QuotaExceededDetail
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("dimension")]
+        public string? Dimension { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("currentUsage")]
+        public long CurrentUsage { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("limit")]
+        public long Limit { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("remaining")]
+        public long Remaining { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("periodType")]
+        public string? PeriodType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("periodStartUtc")]
+        public System.DateTimeOffset? PeriodStartUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("periodEndUtc")]
+        public System.DateTimeOffset? PeriodEndUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nextResetUtc")]
+        public System.DateTimeOffset? NextResetUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isExhausted")]
+        public bool IsExhausted { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("recommendedAction")]
+        public string? RecommendedAction { get; set; } = default!;
 
     }
 
@@ -7336,6 +8170,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7378,6 +8215,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7398,6 +8238,24 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("sortOrder")]
         public int SortOrder { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("priceAmount")]
+        public double PriceAmount { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("currency")]
+        public string? Currency { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodType")]
+        public PlanBillingPeriod BillingPeriodType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("billingPeriodMonths")]
+        public int? BillingPeriodMonths { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isPurchasable")]
+        public bool IsPurchasable { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isDefaultSelection")]
+        public bool IsDefaultSelection { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("limits")]
         public System.Collections.Generic.ICollection<PlanLimitEntryRequest>? Limits { get; set; } = default!;
@@ -7422,6 +8280,44 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("isActive")]
         public bool IsActive { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum SubscriptionSource
+    {
+
+        _0 = 0,
+
+        _1 = 1,
+
+        _2 = 2,
+
+        _3 = 3,
+
+        _4 = 4,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum SubscriptionState
+    {
+
+        _0 = 0,
+
+        _1 = 1,
+
+        _2 = 2,
+
+        _3 = 3,
+
+        _4 = 4,
+
+        _5 = 5,
+
+        _6 = 6,
+
+        _7 = 7,
 
     }
 
@@ -7464,6 +8360,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -7528,6 +8427,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7548,6 +8450,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -7582,6 +8487,12 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         public TenantSubscriptionStatus Status { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionSource")]
+        public SubscriptionSource SubscriptionSource { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("startsAtUtc")]
         public System.DateTimeOffset StartsAtUtc { get; set; } = default!;
 
@@ -7608,6 +8519,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -7659,6 +8573,21 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("planName")]
         public string? PlanName { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("planType")]
+        public PlanType PlanType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionState")]
+        public SubscriptionState SubscriptionState { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionSource")]
+        public SubscriptionSource SubscriptionSource { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("subscriptionStartsAtUtc")]
+        public System.DateTimeOffset? SubscriptionStartsAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("validUntilUtc")]
+        public System.DateTimeOffset? ValidUntilUtc { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("periodStartUtc")]
         public System.DateTimeOffset PeriodStartUtc { get; set; } = default!;
 
@@ -7691,6 +8620,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -7839,6 +8771,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7880,6 +8815,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
@@ -7932,6 +8870,9 @@ namespace RagAssistant.Client.Generated
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -7952,6 +8893,9 @@ namespace RagAssistant.Client.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("statusCode")]
         public int StatusCode { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("quota")]
+        public QuotaExceededDetail Quota { get; set; } = default!;
 
     }
 
